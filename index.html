@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glorious Intersection</title>
+<meta name="claude:search" content="A 3D comedy game about a traffic conductor in a made-up dictatorship. The player fills in a form to create a conductor with a face, a name and a family, then works a five-day week: two sticks move two arms to direct an almost empty intersection, hold a salute while a giant bronze statue watches, and deal with a very detailed bee. Realistic close-up faces, wet concrete city, crimson banners, classical music that speeds up under pressure. Works with gamepad, keyboard or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script type="module" src="/src/app/main.ts"></script>
+</head>
+<body data-mode="load" data-device="keys">
+<canvas id="view"></canvas>
+<div id="load"><div><b>Constructing the capital</b><div class="track"><i id="loadbar"></i></div><span id="loadtext">Pouring concrete</span></div></div>
+
+<section id="title" class="screen" hidden>
+  <div><h1>Glorious Intersection</h1><p>You are Traffic Conductor No. 7. There are hardly any cars, the statue sees everything, and that is a bee.</p>
+  <div class="go"><button class="main" id="start">Apply for the post</button><button id="renew" hidden>Apply as somebody else</button></div></div>
+  <div id="how">
+    <span class="pad"><kbd>Left stick</kbd> left arm</span><span class="pad"><kbd>Right stick</kbd> right arm</span><span class="pad"><kbd>LB</kbd><kbd>RB</kbd> turn</span><span class="pad"><kbd>A</kbd> swat</span><span class="pad"><kbd>RT</kbd> whistle</span>
+    <span class="keys"><kbd>WASD</kbd> left arm</span><span class="keys"><kbd>Arrows</kbd> right arm</span><span class="keys"><kbd>Q</kbd><kbd>E</kbd> turn</span><span class="keys"><kbd>Space</kbd> swat</span><span class="keys"><kbd>F</kbd> whistle</span>
+    <span class="touch">Left thumb: left arm</span><span class="touch">Right thumb: right arm</span><span id="padstate"></span><button id="settings1" class="plain">Settings</button>
+  </div>
+</section>
+
+<section id="form" class="screen" hidden><form id="apply" class="paper" autocomplete="off">
+  <header><small>Ministry of Roads, form 7-B</small><h2>Application to stand in a road</h2></header>
+  <label id="namerow"><span>Name</span><input id="name" maxlength="22" spellcheck="false"><button type="button" id="dice">Assign one</button></label>
+  <div id="rows"></div>
+  <dl id="file"></dl>
+  <div class="go"><button class="main" id="submit">Sign and submit</button><button type="button" id="formback">Back</button></div><b id="stamp" hidden>Denied</b>
+</form></section>
+
+<section id="week" class="screen" hidden><div class="paper">
+  <header><small id="weekwho"></small><h2>Your week</h2></header>
+  <div class="cols"><ol id="days"></ol><figure><canvas id="wall" width="1200" height="860" role="img"></canvas><figcaption id="wallcap"></figcaption></figure></div>
+  <div class="go"><button id="weekback">Title</button><button id="settings2">Settings</button></div>
+</div></section>
+
+<section id="letter" class="screen" hidden><div class="paper"><header><small>Ministry of Family Continuity</small><h2 id="letterhead"></h2></header><canvas id="letterpic" width="1200" height="860" role="img"></canvas><p id="lettertext"></p><p class="sign">Warmly, but not too warmly,<br><b>The Ministry</b></p><div class="go"><button class="main" id="letterok">Thank the Ministry</button></div></div></section>
+
+<div id="hud">
+  <div id="monitor" hidden><span>State camera 7: face</span></div><div class="zone" id="zoneL"></div><div class="zone" id="zoneR"></div>
+  <div id="top"><div id="dig"><div><span>Dignity</span><span id="pct">100</span></div><div class="track"><i id="bar"></i></div></div><div id="gaze"><i></i><span>The statue is watching</span></div></div>
+  <div id="speaker" role="status"><span id="speech"></span></div><div id="clock" hidden><b>0:34</b><span>of silence remaining</span></div><div id="pops"></div>
+  <div class="chip" data-rel="3" hidden><span></span></div><div class="chip" data-rel="1" hidden><span></span></div><div class="chip" data-rel="2" hidden><span></span> behind you</div><div id="hint" hidden></div>
+  <div class="stick l"><svg id="stL" viewBox="0 0 100 100"><circle class="ring" cx="50" cy="50" r="47"/><path/><circle class="rest" cx="50" cy="50" r="15"/><circle class="dot" cx="50" cy="50" r="9"/></svg><span>At rest</span></div>
+  <div class="stick r"><svg id="stR" viewBox="0 0 100 100"><circle class="ring" cx="50" cy="50" r="47"/><path/><circle class="rest" cx="50" cy="50" r="15"/><circle class="dot" cx="50" cy="50" r="9"/></svg><span>At rest</span></div>
+  <div id="acts"><button data-act="turnL">Turn ↶</button><button data-act="turnR">Turn ↷</button><button data-act="swat">Swat</button><button data-act="whistle">Whistle</button></div><button id="pauseBtn">Pause</button>
+</div>
+
+<section id="news" class="sheet" hidden><article class="paper"><header><b id="mast"></b><small>The only newspaper. The others agreed.</small></header>
+  <div class="cols"><div><div id="photo"></div><h2 id="head"></h2></div><div><p id="sub"></p><dl id="stats"></dl><p id="medal"></p><div class="go"><button class="main" id="newsok">Read your post</button><button id="again">Work it again</button></div></div></div></article></section>
+
+<section id="pause" class="sheet" hidden><div class="paper"><h2 id="pausehead">Paused</h2><button class="main" id="resume">Keep standing</button><button id="mute"></button><button id="music"></button><button id="rumble"></button><button id="quality"></button><button id="quit">Leave your post</button></div></section>
+</body>
+</html>

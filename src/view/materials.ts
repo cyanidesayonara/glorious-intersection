@@ -58,7 +58,7 @@ gPud=smoothstep(.545,.66,big*.62+mid*.42-(mk.b-.9)*.4)*uWet; float damp=smoothst
 
 export function facade(t: Tiles) {
   const m = new THREE.MeshStandardMaterial({ map: t.facade, normalMap: t.facadeN, roughness: 0.9, normalScale: new THREE.Vector2(1.4, 1.4) });
-  patch(m, [['#include <common>', '#include <common>\nuniform sampler2D uMask; uniform float uNight; vec3 gM; varying float vShade;'], ['#include <map_fragment>', '#include <map_fragment>\ngM=texture2D(uMask,vMapUv).rgb; diffuseColor.rgb*=vShade;'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.92,.08,gM.r);'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1.,.66,.30)*gM.g*step(.5,fract(vShade*57.))*(.10+uNight*1.2);']], { uMask: { value: t.facadeM }, uNight: { value: 0.35 } }, 'facade',
+  const night = { value: 0.35 }; m.userData.night = night; patch(m, [['#include <common>', '#include <common>\nuniform sampler2D uMask; uniform float uNight; vec3 gM; varying float vShade;'], ['#include <map_fragment>', '#include <map_fragment>\ngM=texture2D(uMask,vMapUv).rgb; diffuseColor.rgb*=vShade;'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.92,.08,gM.r);'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1.,.66,.30)*gM.g*step(.5,fract(vShade*57.))*(.10+uNight*1.2);']], { uMask: { value: t.facadeM }, uNight: night }, 'facade',
     [['#include <common>', '#include <common>\nattribute float shade; varying float vShade;'], ['#include <begin_vertex>', '#include <begin_vertex>\nvShade=shade;']]);
   return m;
 }

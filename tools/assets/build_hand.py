@@ -1,11 +1,11 @@
-"""Cuts one gloved hand out of the MakeHuman base mesh (CC0) with a light finger rig. Writes public/assets/hand.glove.
+"""Cuts one gloved hand out of the MakeHuman base mesh (CC0) with a light finger rig. Writes public/assets/hand.bin.
 
 Set MAKEHUMAN to a clone of https://github.com/makehumancommunity/makehuman (the inner makehuman/data folder is used).
 Output frame: centimetres, wrist at the origin, fingers along -Y, back of the hand towards +X, thumb towards -Z. Left hand.
 """
 import json, os, struct
 import bpy, numpy as np
-D = os.environ.get('MAKEHUMAN', 'makehuman') + '/makehuman/data/'; OUT = os.path.join(os.path.dirname(__file__), '../../public/assets/hand.glove')
+D = os.environ.get('MAKEHUMAN', 'makehuman') + '/makehuman/data/'; OUT = os.path.join(os.path.dirname(__file__), '../../public/assets/hand.bin')
 V, F, g = [], [], ''
 for l in open(D + '3dobjs/base.obj'):
     if l.startswith('v '): V.append([float(x) for x in l.split()[1:4]])

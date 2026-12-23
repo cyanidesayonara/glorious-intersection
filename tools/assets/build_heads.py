@@ -111,6 +111,6 @@ def cast(d):
 if __name__ == '__main__':
     d = ict.load(); log('loaded')
     v = head(d, 105); np.save(os.environ.get('ASSET_CACHE', '/tmp') + '/conductor.npy', v)
-    h = write('conductor.head', d, v); log('geometry', h['vertices'], 'vertices', os.path.getsize(OUT + 'conductor.head') // 1024, 'KB', h['eyeL'], h['eyeRadius'])
+    h = write('conductor.bin', d, v); log('geometry', h['vertices'], 'vertices', os.path.getsize(OUT + 'conductor.bin') // 1024, 'KB', h['eyeL'], h['eyeRadius'])
     cast(d)
     if '--geometry' not in sys.argv: textures(d, v, 'conductor', SIZE)

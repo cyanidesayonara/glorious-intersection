@@ -1,7 +1,7 @@
 // Gamepad first. Keyboard and touch drive the same two virtual sticks.
 const DEAD = 0.18;
 const KEYS = { left: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], right: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], alt: ['KeyJ', 'KeyL', 'KeyI', 'KeyK'] };
-const BUTTONS = { turnL: [4], turnR: [5], swat: [0, 2], whistle: [1, 7], start: [9] };
+const BUTTONS = { turnL: [4], turnR: [5], swat: [0, 2], whistle: [1, 7], start: [9], up: [12], down: [13], left: [14], right: [15] };
 const KEYBUTTONS = { KeyQ: 'turnL', KeyE: 'turnR', Space: 'swat', KeyF: 'whistle', Enter: 'start', KeyP: 'start', Escape: 'start' };
 
 export class Input {

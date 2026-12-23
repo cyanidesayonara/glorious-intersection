@@ -7,14 +7,14 @@ import { buildSky } from '../view/sky';
 
 const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92; r.shadowMap.enabled = true; document.body.append(r.domElement);
 const scene = new THREE.Scene(), { sun } = buildSky(r, scene), base = import.meta.env.BASE_URL + 'assets/'; scene.environmentIntensity = 0.75;
-const [data, maps] = await Promise.all([FaceData.load(base + 'conductor.head'), loadMaps(base, 'conductor', r)]);
+const [data, maps] = await Promise.all([FaceData.load(base + 'conductor.bin'), loadMaps(base, 'conductor', r)]);
 const head = new Head(data, maps, { tone: Number(q.get('tone') ?? 0xcaa68c), iris: Number(q.get('iris') ?? 0x5b7f8a), hair: 0x1a1512, grey: 0.35, age: 1, stubble: 1 }, { crown: 0x64748a, band: 0xc4405c });
 head.group.scale.setScalar(0.01); head.group.rotation.y = Number(q.get('turn') ?? 0); scene.add(head.group);
 Object.assign(sun.shadow.camera, { left: -0.22, right: 0.22, top: 0.22, bottom: -0.22, near: 1, far: 120 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.0008; sun.shadow.bias = -0.00002; sun.shadow.radius = 2.5;
 const bee = new Bee(); if (q.has('bee')) { const n = data.head.landmarks[30]!; bee.root.position.set(n[0]! + 0.1, n[1]! + 1.15, n[2]! + 0.15); bee.root.rotation.set(0.72, Math.PI - 0.5, 0.1, 'YXZ'); head.group.add(bee.root); bee.update(1.2, q.get('bee') === 'fly' ? 1 : 0, 0); }
 const views: Record<string, [number[], number[], number]> = { face: [[0.10, 0.02, 0.62], [0, 0.028, 0.05], 26], eye: [[0.075, 0.045, 0.30], [0.03, 0.038, 0.09], 16], side: [[0.55, 0.03, 0.30], [0, 0.03, 0.02], 28], mouth: [[-0.05, 0.0, 0.34], [0, -0.022, 0.1], 18], bee: [[0.05, 0.075, 0.27], [0.002, 0.012, 0.135], 15], beeface: [[-0.05, 0.055, 0.21], [0.002, 0.012, 0.135], 15], back: [[-0.45, 0.12, -0.5], [0, 0.03, 0], 32] };
 if (q.has('body')) {
-  const { Conductor } = await import('../view/conductor'); scene.remove(head.group); const c = new Conductor(data, maps, { tone: 0xcaa68c, iris: 0x5b7f8a, hair: 0x1a1512, grey: 0.35, age: 1, stubble: 1 }, await (await fetch(base + 'hand.glove')).arrayBuffer(), { cap: { crown: 0x64748a, band: 0xc4405c }, body: { coat: 0x64748a, trim: 0xc4405c } });
+  const { Conductor } = await import('../view/conductor'); scene.remove(head.group); const c = new Conductor(data, maps, { tone: 0xcaa68c, iris: 0x5b7f8a, hair: 0x1a1512, grey: 0.35, age: 1, stubble: 1 }, await (await fetch(base + 'hand.bin')).arrayBuffer(), { cap: { crown: 0x64748a, band: 0xc4405c }, body: { coat: 0x64748a, trim: 0xc4405c } });
   c.root.rotation.y = Math.PI + Number(q.get('turn') ?? 0); scene.add(c.root); const [a, b2] = (q.get('body') || '0,0,0,0').split(',').map(Number).reduce<{ x: number; y: number }[]>((o, n, i) => { if (i % 2) o[o.length - 1]!.y = n; else o.push({ x: n, y: 0 }); return o; }, []);
   for (let i = 0; i < 30; i++) c.update(0.03, [a!, b2!], { stress: Number(q.get('stress') ?? 0.2), fear: Number(q.get('fear') ?? 0), sweat: 0.4, flail: 0, swat: 0, look: null, grudge: 0 });
   Object.assign(sun.shadow.camera, { left: -1.4, right: 1.4, top: 2.4, bottom: -0.4 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.003;

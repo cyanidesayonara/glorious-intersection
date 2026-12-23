@@ -4,13 +4,13 @@ import * as THREE from 'three';
 export const SUN = new THREE.Vector3(-0.62, 0.52, 0.58).normalize();
 export function skyMaterial() {
   return new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: { value: SUN.clone() }, uWarm: { value: 1 }, uDim: { value: 1 } },
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: { value: SUN.clone() }, uWarm: { value: 1 }, uDim: { value: 1 }, uFog: { value: 0 }, uFogC: { value: new THREE.Color() } },
     vertexShader: 'varying vec3 vD; void main(){ vD=(modelMatrix*vec4(position,0.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*.99999; }',
-    fragmentShader: `varying vec3 vD; uniform vec3 uSun; uniform float uWarm,uDim;
+    fragmentShader: `varying vec3 vD; uniform vec3 uSun; uniform float uWarm,uDim,uFog; uniform vec3 uFogC;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
 void main(){ vec3 d=normalize(vD); float e=max(d.y,0.); vec3 c=mix(vec3(.86,.80,.72),vec3(.30,.44,.62),pow(e,.55)); float s=max(dot(d,uSun),0.);
  vec2 q=d.xz/(e+.16); float cl=smoothstep(.36,.80,fb(q*1.15)+.16*fb(q*4.+3.)); vec3 cc=mix(vec3(.60,.63,.68),vec3(1.18,1.08,.95),smoothstep(.9,.35,fb(q*1.15+uSun.xz*.25))); c=mix(c,cc,cl*smoothstep(.0,.16,e)*.85);
- c+=vec3(1.,.72,.42)*(pow(s,8.)*.35+pow(s,60.)*.9)*uWarm; c+=vec3(1.,.86,.66)*smoothstep(.9985,.9994,s)*14.; if(d.y<0.) c=mix(c,vec3(.30,.285,.27),smoothstep(0.,-.12,d.y)); gl_FragColor=vec4(c*uDim,1.);
+ c+=vec3(1.,.72,.42)*(pow(s,8.)*.35+pow(s,60.)*.9)*uWarm; c+=vec3(1.,.86,.66)*smoothstep(.9985,.9994,s)*14.; if(d.y<0.) c=mix(c,vec3(.30,.285,.27),smoothstep(0.,-.12,d.y)); c*=mix(vec3(1.),vec3(.55,.75,1.25),step(uDim,.5)); gl_FragColor=vec4(mix(c*uDim,uFogC,uFog*smoothstep(.75,.0,d.y)),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`,

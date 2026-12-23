@@ -1,0 +1,3 @@
+// Headlamps on a wet road, as one additive sheet per car: far cheaper than real lights, and they never switch shaders.
+import * as THREE from 'three';
+export function patchBeam() { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0.05 } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 u; uniform float uA; float one(float x,float y){ float w=.05+y*.26; return exp(-(x*x)/(w*w))*smoothstep(0.,.04,y)*pow(1.-y,1.7); } void main(){ float x=u.x-.5,y=u.y; float l=one(x-.07,y)+one(x+.07,y); gl_FragColor=vec4(vec3(1.,.83,.58)*l*uA*1.5,1.); }' }); }

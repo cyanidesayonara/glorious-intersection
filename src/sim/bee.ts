@@ -4,7 +4,7 @@ export type Spot = 'nose' | 'left' | 'right' | 'hat';
 export type BeeState = 'gone' | 'orbit' | 'dive' | 'land' | 'flee' | 'exit';
 /** Where things are, answered by the picture. Tests answer with fixed points. */
 export interface Places { site(spot: Spot, out: Vec): Vec; head(out: Vec): Vec }
-export interface BeeRules { spots: readonly Spot[]; stay: number; rest: number; motion: number }
+export interface BeeRules { spots: readonly Spot[]; stay: number; rest: number; motion: number; /** Stick speed it puts up with. */ calm?: number }
 const set = (a: Vec, x: number, y: number, z: number) => { a.x = x; a.y = y; a.z = z; return a; };
 export const distance = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
@@ -24,7 +24,7 @@ export class Bee {
     else if (this.state === 'land') {
       const s = this.places.site(this.spot, this.tmp); set(p, s.x, s.y, s.z);
       // It tolerates slow corrections. It does not tolerate flicks.
-      this.anger = Math.max(0, this.anger + (r.motion > 1.5 ? Math.min(6, r.motion - 1.5) * 1.1 : -0.3) * dt); if (this.anger >= 1) { const at = this.spot; this.go('flee', r.rest); this.on.sting(at); } else if (this.timer <= 0) this.go('orbit', 2 + this.random() * 2);
+      this.anger = Math.max(0, this.anger + (r.motion > (r.calm ?? 1.5) ? Math.min(6, r.motion - (r.calm ?? 1.5)) * 1.1 : -0.3) * dt); if (this.anger >= 1) { const at = this.spot; this.go('flee', r.rest); this.on.sting(at); } else if (this.timer <= 0) this.go('orbit', 2 + this.random() * 2);
     } else if (this.state === 'flee') { fly(Math.sin(t * 6) * 6, 7, -6 + Math.cos(t * 5) * 3, 2.2); if (this.timer <= 0) this.go('orbit', 2); }
     else { fly(30, 16, -30, 1.1); if (this.timer <= 0) this.state = 'gone'; }
     if (dt > 0) set(this.vel, (p.x - old.x) / dt, (p.y - old.y) / dt, (p.z - old.z) / dt);

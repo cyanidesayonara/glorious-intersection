@@ -1,9 +1,11 @@
-// The working week. Each day is a script; the rules live in sim/shift.ts.
-import type { Script, Shift } from '../sim/shift';
+// Ten shifts and a promotion. Each day is a script; the rules live in sim/shift.ts.
+// Every day adds one idea, and the difficulty (`level`) rises evenly. All of them can be done without a mark.
+import type { Pose, Script, Shift } from '../sim/shift';
 import { NAMES } from './names';
 
 export interface Day { id: string; weekday: string; title: string; order: string; script: (s: Shift) => Script }
 const cleared = (s: Shift) => () => s.traffic.done;
+type Wave = readonly (readonly [number, number])[];
 
 function* lesson(s: Shift): Script {
   s.say(`Good morning, ${NAMES.country}! It is six o’clock. There is no traffic. Well done.`, 6); yield s.sec(4.5);
@@ -11,46 +13,77 @@ function* lesson(s: Shift): Script {
   s.say('Magnificent. Another car, from the right. It is a different car.'); s.spawn(1); yield s.sec(2.5); s.hint('Now the right arm. Drop it to stop the next car', [null, 'out']); yield s.until(cleared(s), 60); s.hint(); yield s.sec(1);
   s.say('A car is behind you. It has been there for some time.'); s.spawn(2, 'car', 50); yield s.sec(2); s.hint('Turn with {turnL} or {turnR}, then point at it'); yield s.until(cleared(s), 60); s.hint(); yield s.sec(1.2);
 }
-function* rush(s: Shift, waves: readonly (readonly [number, number])[], bee = true): Script {
-  for (const [i, [from, gap]] of waves.entries()) { s.spawn(from); if (i === 4) { s.hint('Hold an arm straight up to freeze everybody'); if (bee) s.bee.arrive(); } if (i === 6) s.hint(); yield s.sec(gap); }
-  yield s.until(cleared(s), 34); s.hint(); s.bee.leave(); yield s.sec(1.5);
+/** Cars from the given sides with the given gaps. `at` runs something when a wave starts. */
+function* cars(s: Shift, waves: Wave, at: Record<number, () => void> = {}): Script {
+  for (const [i, [from, gap]] of waves.entries()) { at[i]?.(); s.spawn(from); yield s.sec(gap); }
+  yield s.until(cleared(s), 34); s.hint(); s.hush(); yield s.sec(1.5);
 }
-function* attention(s: Shift, want: Shift['demand'] & object, how: string): Script {
+function* attention(s: Shift, want: [Pose, Pose], how: string): Script {
   s.hint(how, want); yield s.until(() => s.heading === 0 && s.arms.every((a, i) => a.pose === want[i] || want[i] === 'down'), 16); while (s.heading) s.turn(s.heading === 3 ? 1 : -1); s.hint(); s.out.sound('gong'); s.begin(want);
 }
 function* silence(s: Shift): Script {
   s.say(`Sad news. ${NAMES.fish}, goldfish and close adviser to ${NAMES.short}, has passed away.`, 6); s.out.sound('gong'); yield s.sec(5);
   s.say('There will now be a minute of silence, performed by the State Orchestra. Face the statue and salute.', 7); yield* attention(s, ['down', 'salute'], 'Face the statue. Right arm: up and inward to salute. Left arm down');
-  s.silence = 34; s.beeTold = false; yield s.sec(2.5); s.hint('Your arm gets tired and drifts. Steer the dot back into the pink'); yield s.sec(5); s.hint('When the statue looks away, drop your arm and rest'); s.bee.arrive(); yield s.sec(6); s.hint();
+  s.silence = 32; s.beeTold = false; yield s.sec(2.5); s.hint('Your arm gets tired and drifts. Steer the dot back into the pink'); yield s.sec(5); s.hint('When the statue looks away, drop your arm and rest'); s.buzz(); yield s.sec(6); s.hint();
   yield s.until(() => s.silence! < 14); s.out.tip(2); s.out.sound('slap'); yield s.until(() => s.silence! < 3);
-  s.silence! += 32; s.say('By popular demand, the minute has been extended. Please also hold the fish.', 6); s.out.sound('gong'); s.prop = 'fish'; s.begin(['out', 'salute']); s.hint('Left arm out to the side as well'); yield s.sec(5); s.hint(); yield s.until(() => s.silence! <= 0);
-  s.silence = null; s.out.sound('gong'); s.say('The silence was very good. It will be repeated tomorrow, louder.'); yield s.sec(1.2); s.prop = null; s.end(); s.bee.leave(); s.score(10); yield s.sec(4);
+  s.silence! += 24; s.say('By popular demand, the minute has been extended. Please also hold the fish.', 6); s.out.sound('gong'); s.prop = 'fish'; s.call(['out', 'salute'], 3); s.hint('Left arm out to the side as well'); yield s.sec(5); s.hint(); yield s.until(() => s.silence! <= 0);
+  s.silence = null; s.out.sound('gong'); s.say('The silence was very good. It will be repeated tomorrow, louder.'); yield s.sec(1.2); s.prop = null; s.end(); s.hush(); s.score(10); yield s.sec(4);
 }
 function* press(s: Shift): Script {
   s.say('A foreign journalist is visiting. The journalist will write that our streets are full.', 6); yield s.sec(5); s.say('We have three cars. They will go round the block. Please make them look like more.', 6); yield s.sec(3);
-  const loop: { from: number; at: number }[] = [{ from: 3, at: 0 }, { from: 1, at: 1.5 }, { from: 0, at: 6 }]; let t = 0; s.busy = 70; s.hint('Keep something moving. Never let the junction look empty'); let told = false;
+  const loop: { from: number; at: number }[] = [{ from: 3, at: 0 }, { from: 1, at: 1.5 }, { from: 0, at: 6 }]; let t = 0, told = false, asked = false; s.busy = 60; s.hint('Keep something moving. Never let the junction look empty');
   yield dt => {
-    t += dt; for (const c of s.traffic.cars) if (!c.vip && (c.out || c.wreck) && c.d < -30 || c.wreck > 2.9) { c.gone = true; loop.push({ from: Math.floor(s.random() * 4), at: t + 0.4 + s.random() * 1.6 }); }
+    t += dt; for (const c of s.traffic.cars) if (!c.vip && (c.out && c.d < -30 || c.wreck > 2.9)) { c.gone = true; loop.push({ from: Math.floor(s.random() * 4), at: t + 0.4 + s.random() * 1.6 }); }
     for (const l of [...loop]) if (l.at <= t) { loop.splice(loop.indexOf(l), 1); s.spawn(l.from, 'car', 92); }
-    if (t > 8 && !told) { told = true; s.hint(); s.bee.arrive(); } if (Math.abs(t - 35) < dt / 2 + 1e-6) s.say('The journalist asks why every car has the same driver. The driver is popular.', 6); return s.busy! <= 0;
+    if (t > 8 && !told) { told = true; s.hint(); s.buzz(); } if (t > 32 && !asked) { asked = true; s.say('The journalist asks why every car has the same driver. The driver is popular.', 6); } return s.busy! <= 0;
   };
-  s.busy = null; s.bee.leave(); s.say('The journalist has written: “Cars.” We are quoted accurately.', 6); s.score(6); yield s.sec(5);
+  s.busy = null; s.hush(); s.say('The journalist has written: “Cars.” We are quoted accurately.', 6); s.score(6); yield s.sec(5);
 }
-function* motorcade(s: Shift, cars: readonly ('limo' | 'tank' | 'marshal')[], text = `Attention! ${NAMES.leader} is coming. He must not stop. He does not know how.`): Script {
-  s.say(text, 6); s.traffic.cars.forEach(c => { if (!c.out) c.gone = true; }); s.motorcade = true; s.anthem = true; s.out.restart('anthem'); while (s.heading) s.turn(s.heading === 3 ? 1 : -1); s.begin(['out', 'salute']); s.hint('Keep saluting, and wave him through with your left arm'); s.spawn(0); yield s.sec(2.5);
-  for (const type of cars) { s.spawn(3, type); yield s.sec(1.7); if (type === 'tank') { s.hint(); s.bee.arrive(); } } s.hint();
-  yield s.until(() => s.traffic.cars.filter(c => c.vip).every(c => c.out || c.wreck > 0), 50); s.anthem = false; s.motorcade = false; s.end(); s.bee.leave(); s.say('He is gone. You may blink.', 4); yield s.sec(4.5);
+function* crossing(s: Shift): Script {
+  s.say('Today we welcome the Pedestrian. He is made of card and he is very brave.', 6); yield s.sec(4); const gone = () => s.walkers.every(w => w.fallen); s.walk(0, 2.1); s.hint('He is crossing ahead. Keep that road closed: nothing from the front or from behind'); s.spawn(0, 'car', 80); yield s.until(gone, 30); s.hint(); yield s.until(cleared(s), 40);
+  s.say('He enjoyed it. He would like to go again, from all sides.', 5); const at: Record<number, () => void> = { 0: () => s.walk(3, 2.1), 3: () => s.walk(0, 2.2), 4: () => s.buzz(), 6: () => s.walk(1, 2.2), 8: () => s.walk(2, 2.4) };
+  yield* cars(s, [[3, 3], [0, 3], [1, 3], [0, 3.4], [2, 3], [3, 3], [1, 3.2], [0, 3], [2, 3.2], [1, 3]], at); yield s.until(gone, 20); s.say('The Pedestrian has returned to his cupboard. He speaks of nothing else.', 5); yield s.sec(3);
+}
+function* fog(s: Shift): Script {
+  s.fog = 1; s.say('There is no fog today. If you see fog, please report yourself.', 6); yield s.sec(4.5); s.hint('You cannot see far. Listen for engines and horns'); s.spawn(3); yield s.sec(3); s.spawn(1); yield s.sec(4); s.hint();
+  yield* cars(s, [[0, 3], [2, 2.8], [3, 2.6], [1, 2.8], [0, 2.6], [2, 2.4], [3, 2.4], [0, 2.4], [1, 2.4], [3, 2]], { 2: () => s.buzz(), 5: () => s.walk(1, 2.3), 8: () => s.say('A ship has been heard. We have no sea. Disregard the ship.', 5) }); s.say('The fog that was not here has left.', 4); yield s.sec(3); s.fog = 0;
+}
+const MOVES: readonly (readonly [string, Pose, Pose])[] = [['arms out', 'out', 'out'], ['arms up', 'up', 'up'], ['arms down', 'down', 'down'], ['salute', 'down', 'salute'], ['left arm up, right arm out', 'up', 'out'], ['right arm up, left arm out', 'out', 'up'], ['left arm out', 'out', 'down'], ['salute, and wave', 'out', 'salute']];
+function* gymnastics(s: Shift): Script {
+  const who = NAMES.short[0]!.toUpperCase() + NAMES.short.slice(1); s.say(`It is Sunday, the day of rest. Rest is compulsory, and it is done with the arms.`, 6); yield s.sec(5); s.say(`Radio gymnastics! Do it only when you hear “${who} says”.`, 6); yield* attention(s, ['out', 'out'], 'Both arms out to the sides'); s.gym = true; let last = 0;
+  for (let i = 0; i < 15; i++) {
+    const n = 1 + Math.floor(s.random() * (MOVES.length - 1)), m = MOVES[(last + n) % MOVES.length]!, trap = i > 2 && (i === 4 || i === 7 || i === 10 || i === 13), hold = 3.6 - i * 0.07; if (i === 6) s.buzz();
+    s.out.sound('beat'); if (trap) s.say(`${m[0][0]!.toUpperCase()}${m[0].slice(1)}!`, hold); else { last = MOVES.indexOf(m); s.say(`${who} says: ${m[0]}!`, hold); s.call([m[1], m[2]], 1.9 - i * 0.04, i < 9); } yield s.sec(hold);
+  }
+  s.gym = false; s.end(); s.hush(); s.say('Excellent. You are now rested. Do not rest again before Sunday.', 6); s.score(6); yield s.sec(4.5);
+}
+function* motorcade(s: Shift, list: readonly ('limo' | 'tank' | 'marshal')[], text = `Attention! ${NAMES.leader} is coming. He must not stop. He does not know how.`, bees = 1): Script {
+  s.say(text, 6); for (const c of s.traffic.cars) if (!c.out) c.gone = true; s.motorcade = true; s.anthem = true; s.out.restart('anthem'); while (s.heading) s.turn(s.heading === 3 ? 1 : -1); s.begin(['out', 'salute']); s.hint('Keep saluting, and wave him through with your left arm'); s.spawn(0); yield s.sec(2.5);
+  for (const [i, type] of list.entries()) { s.spawn(3, type); yield s.sec(1.7); if (i === 2) { s.hint(); s.buzz(bees); } } s.hint();
+  yield s.until(() => s.traffic.cars.filter(c => c.vip).every(c => c.out || c.wreck > 0), 50); s.anthem = false; s.motorcade = false; s.end(); s.hush(); s.say('He is gone. You may blink.', 4); yield s.sec(4.5);
+}
+function* blackout(s: Shift): Script {
+  s.say('Tonight we celebrate electricity by letting it rest.', 6); yield s.sec(3); s.night = 1; s.out.sound('powerdown'); yield s.sec(3.5); s.hint('Watch for headlamps. The statue lends you its eyes, when it feels like it');
+  yield* cars(s, [[0, 3], [3, 3], [1, 2.8], [2, 2.8], [0, 2.4], [3, 2.4], [1, 2.2], [0, 2.2], [2, 2.2], [3, 2.2], [1, 2], [0, 2]], { 2: () => s.hint(), 4: () => s.buzz(), 6: () => s.walk(3, 2.3) });
+  s.say('The power is back. The street lamp thanks you.', 5); s.night = 0; s.out.sound('gong'); yield s.sec(4);
 }
 function* birthday(s: Shift): Script {
   s.say(`Today ${NAMES.leader} is forty-nine again. Happy birthday, every year, by order.`, 6); yield s.sec(5); s.say('You are the candelabrum. Both arms up. Do not blow.', 6);
-  yield* attention(s, ['up', 'up'], 'Face the statue. Both arms straight up'); s.prop = 'cake'; s.silence = 28; s.beeTold = true; yield s.sec(3); s.bee.arrive(); yield s.until(() => s.silence! < 2); s.silence! += 16; s.say('He has not made a wish yet. He already has everything. Keep holding.', 6); yield s.until(() => s.silence! <= 0); s.silence = null; s.prop = null; s.end(); s.bee.leave(); s.out.sound('gong'); yield s.sec(2);
+  yield* attention(s, ['up', 'up'], 'Face the statue. Both arms straight up'); s.prop = 'cake'; s.silence = 24; s.beeTold = true; yield s.sec(3); s.buzz(); yield s.until(() => s.silence! < 2); s.silence! += 14; s.say('He has not made a wish yet. He already has everything. Keep holding.', 6); yield s.until(() => s.silence! <= 0); s.silence = null; s.prop = null; s.end(); s.hush(); s.out.sound('gong'); yield s.sec(2);
 }
-const off = function* (s: Shift, text = 'The shift is over. Your replacement will arrive when there is one.'): Script { s.say(text); yield s.sec(4); };
+function* off(s: Shift, text = 'The shift is over. Your replacement will arrive when there is one.'): Script { s.say(text); yield s.sec(4); }
+const day = (id: string, weekday: string, title: string, order: string, script: (s: Shift) => Script): Day => ({ id, weekday, title, order, script });
 
 export const DAYS: readonly Day[] = [
-  { id: 'rush', weekday: 'Monday', title: 'Rush Hour', order: 'Direct all eleven cars. If there are twelve, report the twelfth.', script: function* (s) { yield* lesson(s); s.say('Citizens, it is rush hour. We expect as many as eleven cars.', 6); yield* rush(s, [[0, 2.5], [1, 2.4], [3, 3.2], [2, 2.6], [3, 2.6], [1, 3], [0, 2], [2, 2.6], [3, 2.6], [0, 2.4], [1, 2]]); yield* off(s); } },
-  { id: 'silence', weekday: 'Tuesday', title: 'A Minute of Silence', order: 'A goldfish has died. Grieve upright.', script: function* (s) { s.say('Good morning. It is Tuesday again, by decree.'); yield* rush(s, [[3, 2.6], [1, 2.6], [0, 2.8], [2, 2.4]], false); yield* silence(s); yield* off(s); } },
-  { id: 'press', weekday: 'Wednesday', title: 'The Foreign Press', order: 'Make three cars look like a traffic jam.', script: function* (s) { yield* press(s); yield* off(s, 'The shift is over. The journalist has been given a turnip.'); } },
-  { id: 'motorcade', weekday: 'Thursday', title: 'The Motorcade', order: 'Salute with one arm, wave with the other. Do not mix them up.', script: function* (s) { s.say('Something important is on its way. First, some things that are not.'); yield* rush(s, [[0, 2.2], [2, 1.6], [1, 2.4], [3, 2], [0, 2], [1, 2.2]]); yield* motorcade(s, ['limo', 'limo', 'tank', 'limo', 'marshal', 'limo']); yield* off(s); } },
-  { id: 'birthday', weekday: 'Friday', title: 'His Birthday', order: 'Be a candelabrum. Then be a conductor. Then be grateful.', script: function* (s) { yield* birthday(s); s.say('The guests are arriving. Both of them, several times.'); yield* rush(s, [[3, 1.8], [0, 1.8], [1, 1.8], [2, 1.8], [3, 1.6], [0, 1.6], [1, 1.6], [2, 1.6], [3, 1.6], [1, 1.6]]); yield* motorcade(s, ['tank', 'limo', 'tank', 'limo', 'tank', 'marshal', 'tank'], 'And now the cake. It is coming by tank.'); yield* off(s, 'The week is over. It was the best one this week.'); } },
+  day('first', 'Monday', 'First Day', 'Direct a car. If it goes well, direct another.', function* (s) { yield* lesson(s); s.say('It is getting busy. Four cars. Do not panic. Panic is on Thursdays.', 5); yield* cars(s, [[3, 4], [1, 4], [0, 4], [3, 3]]); yield* off(s); }),
+  day('rush', 'Tuesday', 'Rush Hour', 'Direct all eleven cars. If there are twelve, report the twelfth.', function* (s) { s.say('Citizens, it is rush hour. We expect as many as eleven cars.', 6); yield s.sec(2); yield* cars(s, [[0, 3], [1, 2.8], [3, 3.2], [2, 2.8], [3, 2.8], [1, 3], [0, 2.4], [2, 2.6], [3, 2.6], [0, 2.4], [1, 2]], { 4: () => { s.hint('Hold an arm straight up to freeze everybody'); s.buzz(); }, 6: () => s.hint() }); yield* off(s); }),
+  day('silence', 'Wednesday', 'A Minute of Silence', 'A goldfish has died. Grieve upright.', function* (s) { s.say('Good morning. It is Wednesday, by decree.'); yield* cars(s, [[3, 2.8], [1, 2.6], [0, 2.8]]); yield* silence(s); yield* off(s); }),
+  day('press', 'Thursday', 'The Foreign Press', 'Make three cars look like a traffic jam.', function* (s) { yield* press(s); yield* off(s, 'The shift is over. The journalist has been given a turnip.'); }),
+  day('crossing', 'Friday', 'The Pedestrian', 'Get him across. He is the only one we have.', function* (s) { yield* crossing(s); yield* off(s); }),
+  day('fog', 'Saturday', 'No Fog', 'There is no fog. Do not hit anything in it.', function* (s) { yield* fog(s); yield* off(s, 'The shift is over. If you can hear this, you are facing the right way.'); }),
+  day('gym', 'Sunday', 'Compulsory Rest', 'Rest vigorously, and only when told.', function* (s) { yield* gymnastics(s); yield* off(s, 'Sunday is over. It was brought forward.'); }),
+  day('motorcade', 'Monday, again', 'The Motorcade', 'Salute with one arm, wave with the other. Do not mix them up.', function* (s) { s.say('Something important is on its way. First, some things that are not.'); yield* cars(s, [[0, 2.4], [2, 2], [1, 2.4], [3, 2.2], [0, 2], [1, 2.2]]); yield* motorcade(s, ['limo', 'limo', 'tank', 'limo', 'marshal', 'limo']); yield* off(s); }),
+  day('blackout', 'Tuesday, again', 'Festival of Electricity', 'Work in the dark. It is festive.', function* (s) { yield* blackout(s); yield* off(s); }),
+  day('birthday', 'His Birthday', 'His Birthday', 'Be a candelabrum. Then be a conductor. Then be grateful.', function* (s) { yield* birthday(s); s.say('The guests are arriving. Both of them, several times.'); yield* cars(s, [[3, 2.2], [0, 2.2], [1, 2], [2, 2], [3, 2], [0, 1.9], [1, 1.9], [2, 1.9]], { 3: () => s.walk(0, 2.4) }); yield* motorcade(s, ['tank', 'limo', 'tank', 'limo', 'tank', 'marshal', 'tank'], 'And now the cake. It is coming by tank.', 2); yield* off(s, 'He has noticed you. Please remain where you are.'); }),
 ];
+export const level = (i: number) => i / (DAYS.length - 1);

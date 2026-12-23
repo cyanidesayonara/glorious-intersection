@@ -1,27 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS } from '../src/data/days';
+import { DAYS, level } from '../src/data/days';
 import type { Places, Vec } from '../src/sim/bee';
 import { readPose, Shift, type Act, type Hands, type PhotoKind, type Pose, type Reporter } from '../src/sim/shift';
 import { Traffic } from '../src/sim/traffic';
 
 function rng(seed: number) { let a = seed; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; }
 const places: Places = { site: (_, o) => Object.assign(o, { x: 0, y: 2.2, z: -0.2 }), head: o => Object.assign(o, { x: 0, y: 2.2, z: 0 }) as Vec };
-function reporter() { const log = { said: [] as string[], photos: [] as PhotoKind[] }; const n = () => {}; const out: Reporter = { say: t => log.said.push(t), hint: n, pop: n, sound: n, bump: n, photo: k => log.photos.push(k), honk: n, tip: n, crash: n, restart: n }; return { log, out }; }
+function reporter() { const log = { said: [] as string[], photos: [] as PhotoKind[] }; const n = () => {}; const out: Reporter = { say: t => log.said.push(t), hint: n, pop: n, sound: n, bump: n, photo: k => log.photos.push(k), honk: n, tip: n, crash: n, restart: n, folded: n }; return { log, out }; }
 const AIM: Record<Pose, [number, number]> = { out: [1, 0], up: [0, 1], salute: [-0.77, 0.64], down: [0, 0], mid: [0.7, 0.7] };
 
 /** Plays a day like a careful person: corrects drift late, faces cars, swats when unseen. */
-function play(day: number, seed: number, skill: 'good' | 'idle') {
-  const { log, out } = reporter(), s = new Shift(DAYS[day]!.script, places, out, rng(seed)), sticks = [{ x: 0, y: 0 }, { x: 0, y: 0 }], speed = [0, 0], acts = new Set<Act>(), dt = 1 / 60; let think = 0;
+function play(day: number, seed: number, skill: 'good' | 'clumsy' | 'idle') {
+  const { log, out } = reporter(), s = new Shift(DAYS[day]!.script, places, out, rng(seed), level(day)), slow = skill === 'clumsy', luck = rng(seed + 9), sticks = [{ x: 0, y: 0 }, { x: 0, y: 0 }], speed = [0, 0], acts = new Set<Act>(), dt = 1 / 60; let think = 0, aim = [0, 0];
   const hands: Hands = { sticks, speed, drift: 1, take: a => acts.delete(a) }; let want: [Pose, Pose] = ['down', 'down'];
   while (!s.over && !s.cone && s.t < 400) {
-    if (skill === 'good') {
+    if (skill !== 'idle') {
       if ((think -= dt) <= 0) {
-        think = 0.25; const z = s.demand ?? (s.hintZones?.every(p => p) ? s.hintZones as [Pose, Pose] : null);
+        think = slow ? 0.45 + luck() * 0.9 : 0.25; aim = slow ? [(luck() - 0.5) * 0.95, (luck() - 0.5) * 0.95] : [0, 0]; const slip = slow && luck() < 0.07; const z = s.demand ?? (s.hintZones?.every(p => p) ? s.hintZones as [Pose, Pose] : null);
         if (z) { want = [...z]; if (s.heading && !s.demand) acts.add('turnR'); }
-        else { const inside = s.traffic.cars.filter(c => !c.wreck && c.committed && c.d > -14), ax = inside[0] ? inside[0].from % 2 : -1, q = s.traffic.cars.filter(c => !c.committed && !c.wreck && c.d < 60).sort((a, b) => b.wait - a.wait || a.d - b.d).find(c => ax < 0 || c.from % 2 === ax); want = ['down', 'down']; if (q) { const rel = (q.from - s.heading + 4) % 4; if (rel === 3) want[0] = 'out'; else if (rel === 1) want[1] = 'out'; else if (!inside.length) acts.add('turnR'); } }
-        if (s.bee.state === 'land' && !s.watch) acts.add('swat');
+        else { const inside = s.traffic.cars.filter(c => !c.wreck && c.committed && c.d > -14), ax = inside[0] ? inside[0].from % 2 : -1, q = s.traffic.cars.filter(c => !c.committed && !c.wreck && c.d < 60).sort((a, b) => b.wait - a.wait || a.d - b.d).find(c => (ax < 0 || c.from % 2 === ax || slow && luck() < 0.12) && !s.walkers.some(w => !w.fallen && w.side % 2 === c.from % 2 && !(slow && luck() < 0.1))); want = ['down', 'down']; if (q) { const rel = (q.from - s.heading + 4) % 4; if (rel === 3) want[0] = 'out'; else if (rel === 1) want[1] = 'out'; else if (!inside.length) acts.add('turnR'); } }
+        if (slip) want.reverse();
+        if (s.bee.state === 'land' && (!s.watch || slow && luck() < 0.06)) acts.add('swat');
       }
-      want.forEach((p, i) => { const [x, y] = AIM[p], tx = i ? x : -x, st = sticks[i]!, a = s.arms[i]!, m = Math.hypot(a.x, a.y) > 0.4 && p !== 'down', ex = m ? tx - a.x : tx - st.x, ey = m ? y - a.y : y - st.y, k = Math.min(1, dt * 5); const nx = st.x + ex * k, ny = st.y + ey * k, l = Math.max(1, Math.hypot(nx, ny)); speed[i]! += (Math.hypot(nx / l - st.x, ny / l - st.y) / dt - speed[i]!) * 0.2; st.x = nx / l; st.y = ny / l; });
+      want.forEach((p, i) => { const [x0, y0] = AIM[p], ca = Math.cos(aim[i]!), sa = Math.sin(aim[i]!), x = x0 * ca - y0 * sa, y = x0 * sa + y0 * ca, tx = i ? x : -x, st = sticks[i]!, a = s.arms[i]!, m = Math.hypot(a.x, a.y) > 0.4 && p !== 'down', ex = m ? tx - a.x : tx - st.x, ey = m ? y - a.y : y - st.y, k = Math.min(1, dt * (s.gym ? 9 : slow ? 4 : 5)); const nx = st.x + ex * k, ny = st.y + ey * k, l = Math.max(1, Math.hypot(nx, ny)); speed[i]! += (Math.hypot(nx / l - st.x, ny / l - st.y) / dt - speed[i]!) * 0.2; st.x = nx / l; st.y = ny / l; });
     }
     s.step(dt, hands); expect(Number.isFinite(s.dignity)).toBe(true);
   }
@@ -36,9 +37,8 @@ describe('traffic', () => {
   it('crashes when crossed', () => { const t = new Traffic(rng(2)); t.spawn(3, 'car', 40); t.spawn(0, 'car', 33.5); let n = 0; for (let i = 0; i < 400; i++) t.update(1 / 60, [true, true, true, true], false, false, { crash: () => { n++; } }); expect(n).toBe(1); });
 });
 describe('the week', () => {
-  it.each(DAYS.map((d, i) => [d.title, i] as const))('%s can be finished by a careful player', (_, i) => {
-    const runs = [11, 222, 3333].map(seed => play(i, seed, 'good')); console.log(DAYS[i]!.id, runs.map(r => `${Math.round(r.s.t)}s dignity ${Math.round(r.s.dignity)} crashes ${r.s.stats.crashes} stings ${r.s.stats.stings}`).join(' | '));
-    expect(runs.filter(r => r.s.over).length).toBe(3); for (const r of runs) expect(r.s.t).toBeLessThan(240);
-  });
-  it('doing nothing makes you a cone on ceremony days', () => { for (const i of [1, 3, 4]) { const { s, log } = play(i, 5, 'idle'); expect(s.cone, DAYS[i]!.id).toBe(true); expect(log.photos.length).toBeGreaterThan(0); } });
+  const line = (r: ReturnType<typeof play>[]) => r.map(({ s }) => `${s.cone ? 'CONE' : Math.round(s.dignity)} in ${Math.round(s.t)}s, ${s.stats.crashes}c ${s.stats.stings}s`).join(' | ');
+  it.each(DAYS.map((d, i) => [d.title, i] as const))('%s can be finished well by a careful player', (_, i) => { const runs = [11, 222, 3333, 44].map(seed => play(i, seed, 'good')); console.log('careful', DAYS[i]!.id, line(runs)); for (const r of runs) { expect(r.s.over).toBe(true); expect(r.s.dignity).toBeGreaterThan(60); expect(r.s.t).toBeLessThan(180); } });
+  it('gets harder for a clumsy one, but not hopeless', () => { const mean = DAYS.map((d, i) => { const runs = [1, 2, 3, 4, 5, 6].map(n => play(i, n * 101, 'clumsy')); console.log('clumsy ', d.id, line(runs)); return runs.reduce((a, r) => a + r.s.dignity, 0) / runs.length; }), avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length; console.log('mean', mean.map(Math.round).join(' ')); expect(avg(mean.slice(0, 2))).toBeGreaterThan(avg(mean.slice(-3))); expect(Math.min(...mean)).toBeGreaterThan(5); });
+  it('doing nothing makes you a cone on ceremony days', () => { for (const i of [2, 6, 7, 9]) { const { s, log } = play(i, 5, 'idle'); expect(s.cone, DAYS[i]!.id).toBe(true); expect(log.photos.length).toBeGreaterThan(0); } });
 });

@@ -43,6 +43,10 @@ export class Sound {
   slap() { this.hiss(0.08, 2600, 0.7, 'highpass'); this.tone(240, 0.06, 'triangle', 0.2, 100); }
   tut() { this.tone(147, 0.22, 'sawtooth', 0.14, 140); this.tone(139, 0.4, 'sawtooth', 0.14, 104, 0.2); }
   good() { this.tone(660, 0.07, 'triangle', 0.1); this.tone(990, 0.12, 'triangle', 0.1, 990, 0.07); }
+  beat() { this.tone(196, 0.12, 'triangle', 0.22, 150); this.hiss(0.05, 3000, 0.1, 'highpass', 0.3); }
+  click() { this.hiss(0.03, 2400, 0.4, 'highpass'); this.tone(160, 0.07, 'square', 0.12, 80); }
+  powerdown() { this.tone(420, 1.6, 'sawtooth', 0.12, 28); this.tone(210, 1.9, 'triangle', 0.2, 24); }
+  stamp() { this.hiss(0.12, 500, 0.8, 'lowpass'); this.tone(95, 0.14, 'triangle', 0.35, 50); }
   gong() { this.tone(98, 2.6, 'sine', 0.3, 94); this.tone(233, 1.8, 'sine', 0.09, 229); this.tone(371, 1.2, 'sine', 0.05, 366); }
   // A loudspeaker voice: the tone is clear, the words are not.
   babble(n) {

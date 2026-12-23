@@ -14,10 +14,11 @@ export class FaceData {
   readonly groups = new Map<string, { start: number; count: number }>(); readonly index: Uint32Array; readonly weld: Uint32Array;
   readonly position: Float32Array; readonly normal: Float32Array; readonly grow: Record<'beard' | 'scalp' | 'fuzz', Uint8Array>; private welded: Float32Array; private last = new Map<string, number>();
 
-  constructor(buf: ArrayBuffer, readonly head: Header, at: number) {
+  private marks: number[] = [];
+  constructor(private buf: ArrayBuffer, readonly head: Header, private at: number, base?: Float32Array) {
     const f = (o: number, n: number) => new Float32Array(buf, at + o, n), u = (o: number, n: number) => new Uint32Array(buf, at + o, n);
     const mask = (k: 'beard' | 'scalp' | 'fuzz') => new Uint8Array(buf, at + head.grow[k], head.vertices); this.grow = { beard: mask('beard'), scalp: mask('scalp'), fuzz: mask('fuzz') };
-    this.base = f(head.position, head.vertices * 3); this.index = u(head.index, head.indices); this.weld = u(head.weld, head.vertices);
+    this.base = base ?? f(head.position, head.vertices * 3); this.index = u(head.index, head.indices); this.weld = u(head.weld, head.vertices);
     this.position = this.base.slice(); this.normal = new Float32Array(head.vertices * 3);
     this.welded = new Float32Array((this.weld.reduce((a, b) => Math.max(a, b), 0) + 1) * 3);
     for (const [n, start, count] of head.groups) this.groups.set(n, { start, count });
@@ -30,6 +31,14 @@ export class FaceData {
   static async load(url: string): Promise<FaceData> {
     const buf = await (await fetch(url)).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
     return new FaceData(buf, JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Header, 4 + n);
+  }
+
+  /** The same head with another person's bones. `offsets` moves each scan point, in centimetres. */
+  variant(offsets: Float32Array): FaceData {
+    const base = this.base.slice(), h: Header = structuredClone(this.head); for (let i = 0; i < this.weld.length; i++) for (let k = 0; k < 3; k++) base[i * 3 + k]! += offsets[this.weld[i]! * 3 + k]!;
+    if (!this.marks.length) this.marks = h.landmarks.map(l => this.nearest(...l)); h.landmarks = this.marks.map(v => [base[v * 3]!, base[v * 3 + 1]!, base[v * 3 + 2]!]);
+    for (const [eye, part] of [['eyeL', 'scleraL'], ['eyeR', 'scleraR']] as const) { const r = this.groups.get(part)!, d = [0, 0, 0]; for (let i = r.start; i < r.start + r.count; i++) for (let k = 0; k < 3; k++) d[k]! += offsets[this.weld[this.index[i]!]! * 3 + k]! / r.count; h[eye] = [h[eye][0] + d[0]!, h[eye][1] + d[1]!, h[eye][2] + d[2]!]; }
+    return new FaceData(this.buf, h, this.at, base);
   }
 
   /** Leaves out the shoulders of the scan, which the uniform replaces. */

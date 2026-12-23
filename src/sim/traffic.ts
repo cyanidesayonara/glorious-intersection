@@ -9,7 +9,7 @@ export interface TrafficEvents { honk(c: Car): void; through(c: Car): void; scre
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 export class Traffic {
-  cars: Car[] = []; private n = 0;
+  cars: Car[] = []; /** Seconds a driver waits before using the horn. */ patience = 6.5; private n = 0;
   constructor(private random: () => number) {}
   clear() { this.cars = []; }
   spawn(from: number, type: CarType = 'car', d = END): Car {
@@ -30,7 +30,7 @@ export class Traffic {
       let want = Math.min(vmax, limit === Infinity ? vmax : Math.sqrt(Math.max(0, 2 * 15 * limit))); if (halt && c.committed && c.d > -STOP) want = 0;
       const old = c.v; c.v += clamp(want - c.v, -34 * dt, 12 * dt); if (old > 9 && c.v < old - 0.3 && !c.screeched && c.committed && halt) { c.screeched = true; ev.screech?.(); }
       c.d -= c.v * dt; this.place(c); c.pitch += (clamp((old - c.v) / Math.max(dt, 0.004) * 0.0035, -0.045, 0.085) - c.pitch) * Math.min(1, dt * 10); c.stuck = c.v < 0.6 && c.d > -STOP;
-      if (c.stuck) { c.wait += dt; c.honk -= dt; if (c.wait > 6.5 && c.honk <= 0 && !c.vip) { c.honk = 2.2 + this.random() * 1.6; ev.honk?.(c); } } else if (c.v > 3) c.wait = Math.max(0, c.wait - dt * 3);
+      if (c.stuck) { c.wait += dt; c.honk -= dt; if (c.wait > this.patience && c.honk <= 0 && !c.vip) { c.honk = 2.2 + this.random() * 1.6; ev.honk?.(c); } } else if (c.v > 3) c.wait = Math.max(0, c.wait - dt * 3);
       if (!c.out && c.d < -STOP) { c.out = true; ev.through?.(c); } if (c.d < -END) c.gone = true;
     }
     const live = this.cars.filter(c => !c.wreck && Math.abs(c.d) < STOP + 4);
