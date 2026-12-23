@@ -1,18 +1,18 @@
 // The whole head: skin, eyes, mouth, hair and cap, driven by a small set of feelings.
 import * as THREE from 'three';
 import { buildCap, type CapColors } from './cap';
-import { buildFlatCap, buildScarf } from './hats';
+import { buildBobble, buildFlatCap, buildScarf } from './hats';
 import { rng } from './cloth';
 import { Eye } from './eyes';
 import { FaceData } from './faceData';
 import { SkinMaterial } from './skin';
 import { Strands, type Strand } from './strands';
 
-export interface HeadLook { tone: number; iris: number; hair: number; grey: number; age: number; stubble: number; hat?: 'cap' | 'scarf' | 'flat' | 'bare'; hatColor?: number }
+export interface HeadLook { tone: number; iris: number; hair: number; grey: number; age: number; stubble: number; hat?: 'cap' | 'scarf' | 'flat' | 'bobble'; hatColor?: number }
 export interface HeadMaps { face: Record<'color' | 'normal' | 'mask', THREE.Texture>; back: Record<'color' | 'normal' | 'mask', THREE.Texture> }
 
-export async function loadMaps(base: string, name: string, renderer: THREE.WebGLRenderer): Promise<HeadMaps> {
-  const l = new THREE.TextureLoader(), one = async (p: string, k: string) => { const t = await l.loadAsync(`${base}${name}_${p}_${k}.webp`); if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
+export async function loadMaps(base: string, name: string, renderer: THREE.WebGLRenderer, fine = false): Promise<HeadMaps> {
+  const l = new THREE.TextureLoader(), one = async (p: string, k: string) => { const t = await l.loadAsync(`${base}${name}_${p}_${k}${fine && p === 'face' && k !== 'mask' ? '_4k' : ''}.webp`); if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
   const set = async (p: string) => { const [color, normal, mask] = await Promise.all(['color', 'normal', 'mask'].map(k => one(p, k))); return { color: color!, normal: normal!, mask: mask! }; };
   const [face, back] = await Promise.all([set('face'), set('back')]); return { face, back };
 }
@@ -28,7 +28,7 @@ export class Head {
     const wet = add('fluid', new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, roughness: 0.03, depthWrite: false })); wet.castShadow = false;
     this.eyes = [new Eye(h.eyeL, h.eyeRadius * 0.992, 1), new Eye(h.eyeR, h.eyeRadius * 0.992, -1)]; this.eyes.forEach(e => this.group.add(e.pivot));
     this.lids = [[42, 43, 44, 45, 46, 47], [36, 37, 38, 39, 40, 41]].map(a => a.map(i => data.nearest(...h.landmarks[i]!)));
-    this.grow(look.hat ?? 'cap'); this.cap = !look.hat || look.hat === 'cap' ? buildCap(data, cap) : look.hat === 'scarf' ? buildScarf(data, look.hatColor ?? 0xc0304c) : look.hat === 'flat' ? buildFlatCap(data, look.hatColor ?? 0x5b5148) : new THREE.Group(); this.group.add(this.cap); this.look(look); this.gaze(0, 0);
+    this.grow(look.hat ?? 'cap'); this.cap = !look.hat || look.hat === 'cap' ? buildCap(data, cap) : look.hat === 'scarf' ? buildScarf(data, look.hatColor ?? 0xc0304c) : look.hat === 'flat' ? buildFlatCap(data, look.hatColor ?? 0x5b5148) : buildBobble(data, look.hatColor ?? 0x3f6470); this.group.add(this.cap); this.look(look); this.gaze(0, 0);
   }
 
   look(l: HeadLook) {
@@ -67,7 +67,7 @@ export class Head {
     const jitter = (k: number) => new THREE.Vector3(sr() * k, sr() * k, sr() * k), flat = (n: THREE.Vector3, d2: THREE.Vector3) => d2.addScaledVector(n, -d2.dot(n)).normalize();
     const beard = scatter('face', 'beard', 62, (p, n, v, w) => r() > w ? null : on(p, v, flat(n, new THREE.Vector3(p.x * 0.05, -1, 0.2)).multiplyScalar(0.75).add(n.clone().multiplyScalar(0.65)).add(jitter(0.3)).normalize(), new THREE.Vector3(), 0.035 + 0.065 * r(), 0.008));
     const fuzz = scatter('face', 'fuzz', 42, (p, n, v) => on(p, v, flat(n, new THREE.Vector3(p.x * 0.22, -1, -0.1)).multiplyScalar(0.8).add(n.clone().multiplyScalar(0.55)).add(jitter(0.25)).normalize(), n.clone().multiplyScalar(-0.35), 0.1 + 0.16 * r(), 0.0035));
-    const lock = (p: THREE.Vector3, n: THREE.Vector3, v: number, w: number) => p.y > L[19]![1] + (hat === 'bare' ? 99 : hat === 'flat' ? 4.2 : 3.4) || hat === 'scarf' || r() > w * 1.4 ? null : on(p, v, flat(n, new THREE.Vector3(p.y > 11 ? 0.6 : p.z > 0 ? 0 : -p.x * 0.05, p.y > 11 ? 0 : -1, p.y > 11 ? 0.8 : p.z > 0 ? -0.35 : -0.05)).add(n.clone().multiplyScalar(0.30)).add(jitter(0.16)).normalize(), n.clone().multiplyScalar(-0.22), (0.5 + 0.55 * r()) * (0.45 + 0.55 * w), 0.012);
+    const lock = (p: THREE.Vector3, n: THREE.Vector3, v: number, w: number) => p.y > L[19]![1] + (hat === 'flat' ? 4.2 : hat === 'bobble' ? 1.8 : 3.4) || hat === 'scarf' || r() > w * 1.4 ? null : on(p, v, flat(n, new THREE.Vector3(p.y > 11 ? 0.6 : p.z > 0 ? 0 : -p.x * 0.05, p.y > 11 ? 0 : -1, p.y > 11 ? 0.8 : p.z > 0 ? -0.35 : -0.05)).add(n.clone().multiplyScalar(0.30)).add(jitter(0.16)).normalize(), n.clone().multiplyScalar(-0.22), (0.5 + 0.55 * r()) * (0.45 + 0.55 * w), 0.012);
     const scalp = [...scatter('back', 'scalp', 62, lock), ...scatter('face', 'scalp', 62, lock)];
     this.hair = [new Strands(d, brows, 6, { keep: 0.6 }), new Strands(d, lashes, 6, { follow: 1.5, grey: 0, keep: 0.8 }), new Strands(d, beard, 2), new Strands(d, scalp, 4, { keep: 0.4 })];
     const f = new Strands(d, fuzz, 2, { opacity: 0.30 }); f.uniforms.uColor.value.set(0xd8b896); f.uniforms.uGrey.value = 0.1; this.fuzz = f.mesh; this.follow = [this.hair[0]!, this.hair[1]!, this.hair[2]!, f];

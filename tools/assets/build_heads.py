@@ -93,10 +93,12 @@ def textures(d, v, name, size, **kw):
         # Bleed the edges so mip-maps never pull in black.
         from scipy.ndimage import distance_transform_edt
         ii = distance_transform_edt(hit == 0, return_distances=False, return_indices=True); fill = lambda a: a[ii[0], ii[1]]
-        skin.save(skin.srgb(fill(col)), f'{OUT}{name}_{part}_color.webp', 88); skin.save(fill(nm) * .5 + .5, f'{OUT}{name}_{part}_normal.webp', 86)
+        # The face also gets a full-size pair, loaded only by strong machines: 4096 costs four times the video memory.
+        c8, n8 = skin.srgb(fill(col)), fill(nm) * .5 + .5; skin.save(c8, f'{OUT}{name}_{part}_color.webp', 88, min(sz, 2048)); skin.save(n8, f'{OUT}{name}_{part}_normal.webp', 86, min(sz, 2048))
+        if part == 'face' and sz > 2048: skin.save(c8, f'{OUT}{name}_{part}_color_4k.webp', 88); skin.save(n8, f'{OUT}{name}_{part}_normal_4k.webp', 84)
         masks = {k: buf[..., 6 + i] for i, k in enumerate(keys)}
         # R roughness, G cavity, B thinness (ears, nose wings): how much light comes through, A five o'clock shadow.
-        orm = np.stack([ro, cav * .8, np.clip(masks['ears'] + .35 * masks['red'] + .3 * masks['lips'], 0, 1), 1 - shadow * .9], -1); skin.save(fill(orm), f'{OUT}{name}_{part}_mask.webp', 86, max(1024, sz // 2)); log(name, part, 'painted')
+        orm = np.stack([ro, cav * .8, np.clip(masks['ears'] + .35 * masks['red'] + .3 * masks['lips'], 0, 1), 1 - shadow * .9], -1); skin.save(fill(orm), f'{OUT}{name}_{part}_mask.webp', 86, min(2048, max(1024, sz // 2))); log(name, part, 'painted')
 
 
 CAST = [105, 101, 107, 112, 122, 125, 118, 131]  # seeds of the faces on the application form; the first is the default

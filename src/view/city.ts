@@ -1,4 +1,4 @@
-// Grummgrad: avenues for a million cars, of which there are eleven. Built once and merged, so it costs a few draw calls.
+// The capital: avenues for a million cars, of which there are eleven. Built once and merged, so it costs a few draw calls.
 import * as THREE from 'three';
 import type { Walker } from '../sim/shift';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -38,7 +38,7 @@ export class City {
     }
     for (let i = 0; i < 26; i++) { const a = r() * Math.PI * 2, d = 175 + r() * 110, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.min(Math.abs(x), Math.abs(z)) < 34) continue; slab(x, z, 22 + r() * 24, 44 + r() * 52, 15, Math.floor(r() * 2) * Math.PI / 2); }
     // Triumphal arches at the end of three avenues, each celebrating a different thing that has not happened.
-    const slogans = [[''], ['THERE IS NO', 'TRAFFIC'], ['YOU ARE', 'NOT LOST'], ['TOMORROW IS', 'ALREADY LATE']];
+    const slogans = [[''], ['THERE IS NO', 'TRAFFIC'], ['YOU ARE', 'NOT LOST'], ['WE STAND', 'CORRECTED']];
     for (let k = 0; k < 4; k++) {
       const ry = [0, -Math.PI / 2, Math.PI, Math.PI / 2][k]!, at = (x: number, z: number) => new THREE.Vector3(x, 0, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry), D = k === 0 ? 62 : 104, H = k === 0 ? 17 : 21, place = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const p = at(x, z); put(g, m, p.x, y, p.z, ry); };
       const s = new THREE.Shape(); const W = k ? 24 : 21; s.moveTo(-W, 0); s.lineTo(-W, H); s.lineTo(W, H); s.lineTo(W, 0); s.lineTo(9.5, 0); s.lineTo(9.5, H - 10.5); s.absarc(0, H - 10.5, 9.5, 0, Math.PI, false); s.lineTo(-9.5, 0); s.closePath(); if (k) for (const e of [-1, 1]) { const h = new THREE.Path(); h.moveTo(e * 16.8 - 2.6, 0.2); h.lineTo(e * 16.8 - 2.6, 8); h.absarc(e * 16.8, 8, 2.6, Math.PI, 0, true); h.lineTo(e * 16.8 + 2.6, 0.2); h.closePath(); s.holes.push(h); }

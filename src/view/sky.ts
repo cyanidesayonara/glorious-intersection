@@ -1,4 +1,4 @@
-// The sky over Stagnia: high thin cloud and a low sun. Also lights everything else, through a pre-filtered copy.
+// The sky over the capital: high thin cloud and a low sun. Also lights everything else, through a pre-filtered copy.
 import * as THREE from 'three';
 
 export const SUN = new THREE.Vector3(-0.62, 0.52, 0.58).normalize();

@@ -43,7 +43,7 @@ export class FaceData {
 
   /** Leaves out the shoulders of the scan, which the uniform replaces. */
   private trimmed(r: { start: number; count: number }) {
-    const chin = this.head.landmarks[8]![1], p = this.base, out: number[] = [], bad = (v: number) => p[v * 3 + 1]! < chin - 4.2 && Math.hypot(p[v * 3]!, p[v * 3 + 2]! + 0.5) > 8.4;
+    const chin = this.head.landmarks[8]![1], p = this.base, out: number[] = [], bad = (v: number) => p[v * 3 + 1]! < chin - 4.2 && Math.hypot(p[v * 3]!, p[v * 3 + 2]! + 0.5) > 8.4 || p[v * 3 + 1]! < chin + 1 && Math.abs(p[v * 3]!) > 8.6 || p[v * 3 + 1]! < chin - 9;
     for (let i = r.start; i < r.start + r.count; i += 3) if (![0, 1, 2].some(k => bad(this.index[i + k]!))) out.push(this.index[i]!, this.index[i + 1]!, this.index[i + 2]!); return out;
   }
 
