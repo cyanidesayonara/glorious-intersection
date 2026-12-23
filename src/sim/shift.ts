@@ -1,0 +1,101 @@
+// One shift: the rules of standing in a road. No pictures, sounds or page elements here, so tests can play whole days in milliseconds.
+import { Bee, type Places, type Spot } from './bee';
+import { Traffic, type Car, type CarType } from './traffic';
+
+export type Pose = 'down' | 'out' | 'up' | 'salute' | 'mid';
+export type Act = 'turnL' | 'turnR' | 'swat' | 'whistle';
+export type PhotoKind = 'vipcrash' | 'sting' | 'whistle' | 'crash' | 'caught' | 'vipstop' | 'drop' | 'empty' | 'none';
+export interface Hands { sticks: readonly { x: number; y: number }[]; speed: readonly number[]; take(a: Act): boolean; /** Below 1 the arm drifts less: keys cannot make fine corrections. */ drift: number }
+export interface Reporter { say(text: string, secs?: number): void; hint(raw: string): void; pop(text: string, bad?: boolean): void; sound(name: string, arg?: number): void; bump(strong: number, weak: number, ms: number): void; photo(kind: PhotoKind, severity: number, delay: number, at?: [number, number]): void; honk(side: number): void; tip(i: number): void; crash(x: number, z: number): void; restart(track: string): void }
+export type Wait = (dt: number) => boolean;
+export type Script = Generator<Wait, void, unknown>;
+const DEG = 180 / Math.PI, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+
+export function readPose(i: number, x: number, y: number): Pose {
+  if (Math.hypot(x, y) < 0.5) return 'down'; const a = Math.atan2(y, x * (i ? 1 : -1)) * DEG;
+  if (Math.abs(a) < 32) return 'out'; if (Math.abs(a - 90) <= 24) return 'up'; if (a > 114 && a < 166) return 'salute'; if (a < -58 && a > -122) return 'down'; return 'mid';
+}
+const wander = (t: number, i: number) => (Math.sin(t * 0.83 + i * 2) + Math.sin(t * 1.37 + i * 5) * 0.7 + Math.sin(t * 2.9 + i) * 0.3) / 1.7;
+
+export class Shift {
+  t = 0; dignity = 100; over = false; cone = false; heading = 0;
+  /** What the statue demands right now, left hand then right. Null outside ceremonies. */
+  demand: [Pose, Pose] | null = null; hintZones: [Pose | null, Pose | null] | null = null;
+  silence: number | null = null; motorcade = false; anthem = false; busy: number | null = null; prop: 'fish' | 'cake' | null = null; night = false;
+  watch = true; yaw = 0; turning = false; private yawTo = 0; private watchT = 5; private fake = false;
+  arms = [{ x: 0, y: 0, pose: 'down' as Pose }, { x: 0, y: 0, pose: 'down' as Pose }]; tired = [0, 0]; flail = 0; swat = 0; hurry = 0; ok = true; still = 0; bestStill = 0; quiet = 0; emptyT = 0;
+  readonly stats = { through: 0, crashes: 0, stings: 0, honks: 0 }; readonly traffic: Traffic; readonly bee: Bee; beeTold = false; open = [false, false, false, false];
+  private script: Script | null; private wait: Wait | null = null; private dropT = 0; private vipStop = 0; private scold = 0; private crispT = 0; private lastDown = [0, 0]; private was: Pose[] = ['down', 'down'];
+  constructor(script: (s: Shift) => Script, places: Places, readonly out: Reporter, readonly random: () => number = Math.random) {
+    this.traffic = new Traffic(random); this.bee = new Bee(places, random, { land: s => this.landed(s), sting: () => this.stung() }); this.script = script(this);
+  }
+  get ceremony() { return this.demand !== null; }
+
+  // Words for the day scripts.
+  sec(n: number): Wait { let t = n; return dt => (t -= dt) <= 0; }
+  until(fn: () => boolean, max = 1e9): Wait { let t = max; return dt => (t -= dt) <= 0 || fn(); }
+  say(text: string, secs = 5) { this.out.say(text, secs); }
+  hint(raw = '', zones: Shift['hintZones'] = null) { this.hintZones = zones ?? this.demand; this.out.hint(raw); }
+  spawn(from: number, type?: CarType, d?: number) { return this.traffic.spawn(from, type, d); }
+  begin(demand: [Pose, Pose]) { this.demand = demand; this.hintZones = demand; this.watch = true; this.watchT = 5.5; this.yawTo = 0; }
+  end() { this.demand = null; this.hintZones = null; }
+  score(n: number, text?: string) { this.dignity = clamp(this.dignity + n, 0, 100); if (text) this.out.pop(text, n < 0); }
+  turn(k: number) { this.heading = (this.heading + k + 4) % 4; }
+
+  private landed(_: Spot) { this.out.bump(0, 0.6, 120); if (!this.beeTold) { this.beeTold = true; this.out.hint(this.ceremony ? 'Bee! Move slowly. Press {swat}, but only while the statue looks away' : 'Bee! Sudden moves make it sting. Press {swat} while the statue looks away'); } }
+  private stung() { this.stats.stings++; this.flail = 1.35; this.quiet = 1.5; this.score(-10, 'Stung'); this.out.sound('sting'); this.out.bump(1, 1, 900); this.still = 0; this.out.photo('sting', 8, 0.33); }
+  private readonly events = {
+    honk: (c: Car) => { this.stats.honks++; this.out.sound('horn', c.id); this.out.bump(0.1, 0.35, 180); this.score(-1); this.out.honk((c.from - this.heading + 4) % 4); },
+    through: (c: Car) => { this.stats.through++; if (!c.vip) { this.score(2); this.out.sound('good'); } },
+    screech: () => this.out.sound('screech'),
+    crash: (x: number, z: number, a: Car, b: Car) => { this.stats.crashes++; const vip = a.vip || b.vip; this.score(vip ? -30 : -14, vip ? 'That was the motorcade' : 'Collision'); this.out.sound('crash'); this.out.bump(1, 1, 480); this.out.crash(x, z); this.out.photo(vip ? 'vipcrash' : 'crash', vip ? 9 : 6, 0.22, [x, z]); this.out.tip(Math.floor(this.random() * 7)); },
+  };
+
+  private lookAround(dt: number) {
+    this.watchT -= dt; if (this.motorcade) this.yawTo = 0;
+    else if (this.watchT <= 0) {
+      if (this.fake) { this.yawTo = 0; this.fake = false; this.watchT = 3 + this.random() * 2; }
+      else if (this.yawTo === 0) { const side = this.random() < 0.5 ? -1 : 1; this.fake = this.ceremony && this.random() < 0.28; this.yawTo = side * (this.fake ? 0.3 : 1.25); this.watchT = this.fake ? 0.8 : this.ceremony ? 3.4 + this.random() * 1.6 : 6 + this.random() * 3; }
+      else { this.yawTo = 0; this.watchT = this.ceremony ? 5 + this.random() * 3.5 : 5 + this.random() * 2; }
+    }
+    const d = this.yawTo - this.yaw; this.turning = Math.abs(d) > 0.01; this.yaw += clamp(d, -1.5 * dt, 1.5 * dt); this.watch = Math.abs(this.yaw) < 0.42;
+  }
+
+  step(dt: number, hands: Hands) {
+    this.t += dt; const alive = !this.cone && !this.over;
+    if (this.script && alive && (!this.wait || this.wait(dt))) { const n = this.script.next(); if (n.done) { this.script = null; this.wait = null; this.over = true; } else this.wait = n.value; }
+    this.flail = Math.max(0, this.flail - dt); this.swat = Math.max(0, this.swat - dt); this.quiet -= dt; this.lookAround(dt); const landed = this.bee.state === 'land';
+    this.arms.forEach((st, i) => {
+      const r = hands.sticks[i]!, up = Math.hypot(r.x, r.y) > 0.4; let x = r.x, y = r.y; this.tired[i] = clamp(this.tired[i]! + dt * (up ? (this.ceremony ? 1 / 11 : 1 / 45) : -1 / 1.8), 0, 1);
+      // Tiredness makes the arm drift; correcting it is the player's job.
+      if (up && alive) { const f = this.tired[i]! ** 1.2, a = (f * (this.ceremony ? (i ? 46 : 26) : 14) * wander(this.t, i) * (landed ? 1.3 : 1) * hands.drift + Math.sin(this.t * 47 + i) * f * 2.2) / DEG, c = Math.cos(a), s = Math.sin(a); x = r.x * c - r.y * s; y = r.x * s + r.y * c; }
+      if (!alive) x = y = 0; if (this.flail > 0) { const p = this.t * 21 + i; x = Math.cos(p); y = Math.sin(p); } st.x = x; st.y = y; st.pose = readPose(i, x, y); if (st.pose === 'down') this.lastDown[i] = this.t;
+      if (st.pose !== this.was[i]) { const since = this.t - this.lastDown[i]!; if (alive && this.flail <= 0 && ['out', 'up', 'salute'].includes(st.pose)) { if (since < 0.15 && this.t > this.crispT && !this.ceremony) { this.crispT = this.t + 2.5; this.score(1, 'Crisp'); } if (since < 0.4) { this.out.sound('snap'); this.out.bump(0, 0.35, 70); } } this.was[i] = st.pose; }
+    });
+    if (!alive) { this.traffic.update(dt, [true, false, true, false], false, false, {}); this.bee.leave(); this.bee.update(dt, { spots: ['nose'], stay: 1, rest: 9, motion: 0 }); return; }
+    if (this.flail <= 0) this.acts(hands, landed); else for (const a of ['turnL', 'turnR', 'swat', 'whistle'] as const) hands.take(a);
+    this.hurry = Math.max(0, this.hurry - dt);
+    // Arms pointing out release the road on that side. A flailing conductor releases all of them.
+    const h = this.heading, open = [false, false, false, false]; if (this.arms[0]!.pose === 'out') open[(h + 3) % 4] = true; if (this.arms[1]!.pose === 'out') open[(h + 1) % 4] = true; if (this.flail > 0) open.fill(true); if (this.silence !== null) open.fill(false);
+    this.open = open; this.traffic.update(dt, open, this.flail <= 0 && !this.ceremony && this.arms.some(a => a.pose === 'up'), this.hurry > 0, this.events);
+    if (this.demand) this.ceremonyRules(dt, this.demand); else this.ok = true; if (this.busy !== null) this.busyRules(dt); if (this.silence !== null) this.silence = Math.max(0, this.silence - dt);
+    this.bee.update(dt, { spots: this.ceremony ? ['nose', 'nose', 'nose', 'right', 'hat'] : ['nose', 'left', 'right', 'hat'], stay: this.ceremony ? 9 : 6, rest: this.ceremony ? 7 : 10, motion: Math.max(...hands.speed) });
+    if (this.dignity <= 0) { this.cone = true; this.end(); this.silence = null; this.busy = null; this.anthem = this.motorcade = false; this.prop = null; this.script = null; this.out.hint(''); this.out.photo('drop', 1, 0); }
+  }
+  private acts(hands: Hands, landed: boolean) {
+    for (const [act, k] of [['turnL', -1], ['turnR', 1]] as const) if (hands.take(act)) { if (this.ceremony) { if (this.watch) { this.score(-2, 'Do not turn your back'); this.out.sound('tut'); } } else { this.turn(k); this.out.sound('heel'); this.out.bump(0.25, 0, 80); if (landed) this.bee.anger += 0.5; } }
+    if (hands.take('swat')) { this.swat = 0.34; this.still = 0; this.out.sound('slap'); this.out.bump(0.5, 0.3, 110); const hit = this.bee.swat(this.ceremony ? 5 + this.random() * 3 : 9); if (this.watch) { this.score(-8, 'He saw that'); this.out.sound('tut'); this.out.photo('caught', 5, 0.08); } else if (hit) this.out.pop('Unseen'); }
+    if (hands.take('whistle')) { this.out.sound('whistle'); this.out.bump(0, 0.8, 380); if (this.silence !== null) { this.score(-12, 'It was a minute of silence'); this.out.photo('whistle', 7, 0.1); } else { this.hurry = 2; for (const c of this.traffic.cars) c.wait = 0; } }
+  }
+  private ceremonyRules(dt: number, want: [Pose, Pose]) {
+    const ok = this.ok = this.arms.every((a, i) => a.pose === want[i]) && this.swat <= 0 && this.flail <= 0;
+    if (this.watch && !ok && this.flail <= 0) { this.dropT += dt; if (this.dropT > 0.35) { this.score(-(this.motorcade ? 4 : 6) * dt); if (this.t > this.scold) { this.scold = this.t + 1.8; this.out.pop('Hold the pose', true); this.out.sound('tut'); } if (this.dropT > 1) this.out.photo('drop', 3, 0.05); } } else this.dropT = 0;
+    if (ok) { this.still += dt; this.score(0.8 * dt); this.bestStill = Math.max(this.bestStill, this.still); } else if (this.watch) this.still = 0;
+    if (this.motorcade && this.traffic.cars.some(c => c.vip && c.stuck && c.d < 20)) { this.vipStop += dt; this.score(-9 * dt); if (this.vipStop > 0.5 && this.t > this.scold) { this.scold = this.t + 1.8; this.out.pop('The motorcade has stopped', true); } if (this.vipStop > 1) this.out.photo('vipstop', 4, 0.05); } else this.vipStop = 0;
+  }
+  /** The foreign press is here: something must be moving through the junction at all times. The cars go round the block. */
+  private busyRules(dt: number) {
+    this.busy = Math.max(0, this.busy! - dt); const lively = this.traffic.cars.some(c => !c.wreck && c.v > 3 && Math.abs(c.d) < 34); this.emptyT = lively ? 0 : this.emptyT + dt;
+    if (this.emptyT > 2.2) { this.score(-6 * dt); if (this.t > this.scold) { this.scold = this.t + 2; this.out.pop('It looks empty', true); this.out.sound('tut'); } if (this.emptyT > 3) this.out.photo('empty', 4, 0.05); }
+  }
+}
