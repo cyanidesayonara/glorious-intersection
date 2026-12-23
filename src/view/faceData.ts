@@ -32,11 +32,17 @@ export class FaceData {
     return new FaceData(buf, JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Header, 4 + n);
   }
 
+  /** Leaves out the shoulders of the scan, which the uniform replaces. */
+  private trimmed(r: { start: number; count: number }) {
+    const chin = this.head.landmarks[8]![1], p = this.base, out: number[] = [], bad = (v: number) => p[v * 3 + 1]! < chin - 4.2 && Math.hypot(p[v * 3]!, p[v * 3 + 2]! + 0.5) > 8.4;
+    for (let i = r.start; i < r.start + r.count; i += 3) if (![0, 1, 2].some(k => bad(this.index[i + k]!))) out.push(this.index[i]!, this.index[i + 1]!, this.index[i + 2]!); return out;
+  }
+
   /** One material group as its own geometry, sharing every buffer. */
   part(name: string): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry(), r = this.groups.get(name); if (!r) throw new Error(`No part ${name}`);
     for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, this.geometry.getAttribute(k));
-    g.setIndex(this.geometry.index); g.setDrawRange(r.start, r.count); g.boundingSphere = this.geometry.boundingSphere; return g;
+    if (name === 'face' || name === 'back') g.setIndex(this.trimmed(r)); else { g.setIndex(this.geometry.index); g.setDrawRange(r.start, r.count); } g.boundingSphere = this.geometry.boundingSphere; return g;
   }
 
   nearest(x: number, y: number, z: number, part = 'face'): number {

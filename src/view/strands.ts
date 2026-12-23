@@ -1,13 +1,15 @@
 // Hair as real strands. Each strand is one instance: a root on the face, a direction and a bend, thinning to a point.
 import * as THREE from 'three';
-import type { FaceData } from './faceData';
 
-export interface Strand { vert: number; offset: THREE.Vector3; dir: THREE.Vector3; bend: THREE.Vector3; length: number; width: number; tint: number }
+/** Anything hair can grow on. */
+export interface Surface { position: Float32Array; normal: Float32Array }
+
+export interface Strand { vert: number; offset: THREE.Vector3; dir: THREE.Vector3; bend: THREE.Vector3; length: number; width: number; tint: number; color?: THREE.Color }
 
 export class Strands {
   readonly mesh: THREE.Mesh; readonly uniforms = { uColor: { value: new THREE.Color(0x14100e) }, uGrey: { value: 0.25 } };
   private root: THREE.InstancedBufferAttribute; private twist: THREE.InstancedBufferAttribute; private n0: Float32Array;
-  constructor(private face: FaceData, private list: Strand[], segments = 5, opts: { opacity?: number; follow?: number; grey?: number } = {}) {
+  constructor(private face: Surface, private list: Strand[], segments = 5, opts: { opacity?: number; follow?: number; grey?: number; keep?: number } = {}) {
     this.greyScale = opts.grey ?? 1;
     const g = new THREE.InstancedBufferGeometry(), pos: number[] = [], idx: number[] = [], N = list.length; this.follow = opts.follow ?? 1;
     for (let i = 0; i <= segments; i++) pos.push(-1, i / segments, 0, 1, i / segments, 0);
@@ -16,24 +18,24 @@ export class Strands {
     const inst = (n: number, f: (s: Strand, i: number) => number[]) => new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(f)), n);
     this.root = inst(3, () => [0, 0, 0]).setUsage(THREE.DynamicDrawUsage); this.twist = inst(4, () => [0, 0, 0, 1]).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('iRoot', this.root); g.setAttribute('iTwist', this.twist);
-    g.setAttribute('iDir', inst(4, s => [s.dir.x, s.dir.y, s.dir.z, s.length])); g.setAttribute('iBend', inst(4, s => [s.bend.x, s.bend.y, s.bend.z, s.width])); g.setAttribute('iTint', inst(1, s => [s.tint]));
+    g.setAttribute('iDir', inst(4, s => [s.dir.x, s.dir.y, s.dir.z, s.length])); g.setAttribute('iBend', inst(4, s => [s.bend.x, s.bend.y, s.bend.z, s.width])); g.setAttribute('iTint', inst(1, s => [s.tint])); g.setAttribute('iCol', inst(3, s => s.color ? [s.color.r, s.color.g, s.color.b] : [1, 1, 1]));
     this.n0 = Float32Array.from(list.flatMap(s => [0, 1, 2].map(k => face.normal[s.vert * 3 + k]!)));
     const m = new THREE.ShaderMaterial({
-      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uOpacity: { value: opts.opacity ?? 1 } }, lights: true, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: (opts.opacity ?? 1) > 0.5,
+      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uOpacity: { value: opts.opacity ?? 1 }, uKeep: { value: opts.keep ?? 1 } }, lights: true, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: (opts.opacity ?? 1) > 0.5,
       vertexShader: `#include <common>
 #include <fog_pars_vertex>
-attribute vec3 iRoot; attribute vec4 iTwist, iDir, iBend; attribute float iTint; varying vec3 vT, vV; varying float vA, vTint, vCover; uniform vec2 uPixel;
+attribute vec3 iRoot; attribute vec4 iTwist, iDir, iBend; attribute float iTint; attribute vec3 iCol; varying vec3 vCol; varying vec3 vT, vV; varying float vA, vTint, vCover; uniform vec2 uPixel;
 vec3 rot(vec4 q, vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
 void main(){ float t=position.y; vec3 p=iRoot+rot(iTwist, iDir.xyz*iDir.w*t + iBend.xyz*iDir.w*t*t); vec3 T=rot(iTwist, iDir.xyz+iBend.xyz*2.*t);
  vec4 mv=modelViewMatrix*vec4(p,1.); vec3 Tv=normalize(normalMatrix*T); vec3 side=normalize(cross(Tv,normalize(-mv.xyz))); float sc=length(modelMatrix[0].xyz); float w=iBend.w*sc*(1.-.85*t*t);
- float px=-mv.z*uPixel.x; vCover=clamp(w/(px*.75),.0,1.); w=max(w,px*.75); mv.xyz+=side*position.x*w*.5; vT=Tv; vV=normalize(-mv.xyz); vA=t; vTint=iTint; vec4 mvPosition=mv; gl_Position=projectionMatrix*mv;
+ float px=-mv.z*uPixel.x; vCover=clamp(w/(px*.75),.0,1.); w=max(w,px*.75); mv.xyz+=side*position.x*w*.5; vT=Tv; vV=normalize(-mv.xyz); vA=t; vTint=iTint; vCol=iCol; vec4 mvPosition=mv; gl_Position=projectionMatrix*mv;
  #include <fog_vertex>
 }`,
       fragmentShader: `#include <common>
 #include <lights_pars_begin>
 #include <fog_pars_fragment>
-varying vec3 vT, vV; varying float vA, vTint, vCover; uniform vec3 uColor; uniform float uGrey, uOpacity;
-void main(){ vec3 base=mix(uColor*(.7+.6*fract(vTint*7.)), vec3(.34,.33,.32), step(1.-uGrey,vTint)); vec3 c=base*(ambientLightColor*.35);
+varying vec3 vT, vV, vCol; varying float vA, vTint, vCover; uniform vec3 uColor; uniform float uGrey, uOpacity, uKeep;
+void main(){ vec3 base=mix(uColor*vCol*(.7+.6*fract(vTint*7.)), vec3(.34,.33,.32), step(1.-uGrey,vTint)); vec3 c=base*(ambientLightColor*.35);
  #if NUM_HEMI_LIGHTS > 0
  c+=base*mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,.6)*.32;
  #endif
@@ -41,7 +43,7 @@ void main(){ vec3 base=mix(uColor*(.7+.6*fract(vTint*7.)), vec3(.34,.33,.32), st
  vec3 L=directionalLights[0].direction; float tl=dot(vT,L), tv=dot(vT,vV); float sl=sqrt(max(0.,1.-tl*tl)), sv=sqrt(max(0.,1.-tv*tv)); float sp=max(0.,sl*sv-tl*tv);
  c+=directionalLights[0].color*(base*sl*.28 + vec3(.05)*pow(sp,60.) + base*.7*pow(sp,14.)) ;
  #endif
- gl_FragColor=vec4(c, vCover*uOpacity*smoothstep(1.02,.75,vA)*smoothstep(0.,.08,vA+.04));
+ gl_FragColor=vec4(c, pow(vCover,uKeep)*uOpacity*smoothstep(1.02,.75,vA)*smoothstep(0.,.08,vA+.04));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  #include <fog_fragment>

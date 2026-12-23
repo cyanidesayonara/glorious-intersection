@@ -20,21 +20,22 @@ if (!SHADOW_LINE.test(THREE.ShaderChunk.lights_fragment_begin)) throw new Error(
 const SHADOWED = THREE.ShaderChunk.lights_fragment_begin.replace(SHADOW_LINE, '{ float s_ = ( directLight.visible && receiveShadow ) ? $1 : 1.0; if ( UNROLLED_LOOP_INDEX == 0 ) gShadow = s_; directLight.color *= s_; }');
 
 export class SkinMaterial extends THREE.MeshPhysicalMaterial {
-  readonly u = { uTone: { value: new THREE.Vector3(0.6, 0.405, 0.315) }, uAge: { value: 1 }, uSweat: { value: 0 }, uFlush: { value: 0 }, uMask: { value: null as THREE.Texture | null }, uTime: { value: 0 } };
+  readonly u = { uTone: { value: new THREE.Vector3(0.6, 0.405, 0.315) }, uAge: { value: 1 }, uSweat: { value: 0 }, uFlush: { value: 0 }, uBeard: { value: 1 }, uMask: { value: null as THREE.Texture | null }, uTime: { value: 0 } };
   constructor(maps: { color: THREE.Texture; normal: THREE.Texture; mask: THREE.Texture }) {
     super({ map: maps.color, normalMap: maps.normal, roughness: 1, ior: 1.42, specularIntensity: 0.85, clearcoat: 1, clearcoatRoughness: 0.34 });
     this.normalScale.set(1.15, 1.15); this.u.uMask.value = maps.mask;
     patch(this, [
       ['#include <common>', `#include <common>
-uniform vec3 uTone; uniform float uAge, uSweat, uFlush, uTime; uniform sampler2D uMask; vec3 gSkin; float gThin;
+uniform vec3 uTone; uniform float uAge, uSweat, uFlush, uTime, uBeard; uniform sampler2D uMask; vec3 gSkin; float gThin;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 // Beads of sweat: xy slope, z coverage.
 vec3 beads(vec2 uv, float n, float amount){ vec2 g=uv*n, id=floor(g), f=fract(g)-.5; float r=h21(id); vec2 o=(vec2(h21(id+7.),h21(id+13.))-.5)*.5; vec2 d=f-o; float R=.10+.22*fract(r*17.); float on=step(1.-amount,r); float q=length(d)/R; return vec3(d/R*step(q,1.)*on*1.5, smoothstep(1.,.75,q)*on); }`],
-      ['#include <map_fragment>', `vec3 mk = texture2D(uMask, vMapUv).rgb; gThin = mk.b;
+      ['#include <map_fragment>', `vec4 mk4 = texture2D(uMask, vMapUv); vec3 mk = mk4.rgb; gThin = mk.b; float shadowHair = clamp((1.-mk4.a)*1.1, 0., 1.)*uBeard;
 vec3 painted = texture2D(map, vMapUv).rgb; vec3 ratio = painted / vec3(${PAINTED.toArray().join(',')});
 float deep = 1. - smoothstep(.10,.55, dot(uTone, vec3(.4,.4,.2)));                 // darker skin hides redness, keeps relief
 ratio = mix(ratio, vec3(dot(ratio, vec3(.33))), deep*.55); ratio = mix(vec3(1.), ratio, 1.);
 diffuseColor.rgb = uTone * ratio; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(1.16,.70,.66), uFlush*smoothstep(.0,.35,gThin)*(1.-deep*.5));
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*.35 + vec3(.035,.04,.045), shadowHair*.9);
 gSkin = diffuseColor.rgb;`],
       ['#include <roughnessmap_fragment>', `float sz = 1./max(length(fwidth(vMapUv)), 1e-6); vec3 bd = beads(vMapUv, 80., uSweat*.30)*smoothstep(80.*3.,80.*9.,sz) + beads(vMapUv+.37, 170., uSweat*.34)*smoothstep(170.*3.,170.*9.,sz); bd *= 1.-smoothstep(.25,.1,vMapUv.y)*.9; float wet = clamp(bd.z,0.,1.); float shine = uSweat*.16*(1.-mk.r);
 float roughnessFactor = clamp(mix(mk.r + .02 - shine, .06, wet), .05, 1.);`],
@@ -64,5 +65,5 @@ material.clearcoat = mix(.16 + .10*(1.-mk.r) + uSweat*.22, 1., wet); material.cl
       ['#include <aomap_fragment>', `float cav = clamp(mk.g*1.25, 0., 1.); reflectedLight.indirectDiffuse *= mix(vec3(1.), pow(vec3(cav), vec3(.8,1.2,1.35)), .9); reflectedLight.indirectSpecular *= cav*cav; reflectedLight.directSpecular *= cav; clearcoatSpecularIndirect *= cav*cav;`],
     ], this.u, 'skin');
   }
-  look(l: SkinLook) { this.u.uTone.value.set(l.tone.r, l.tone.g, l.tone.b); this.u.uAge.value = l.age; }
+  look(l: SkinLook) { this.u.uTone.value.set(l.tone.r, l.tone.g, l.tone.b); this.u.uAge.value = l.age; this.u.uBeard.value = l.stubble; }
 }

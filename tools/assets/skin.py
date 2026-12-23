@@ -177,9 +177,9 @@ def paint(P, N, hit, masks, lm, surf=None, age=1., tone=(.60, .405, .315), stubb
     mix((.50, .20, .17), masks['ears'] * .45)
     veins = bump(np.abs(fbm(P, 2.6, 4, 111)), .035) * masks['red']; mix((.50, .10, .11), veins * .42)
     mix((.40, .245, .25), masks['bags'] * .55 * (.8 + .4 * mott)); mix((.47, .24, .21), lids * .35)
-    beard = masks['beard']; mix((.40, .335, .32), beard * .46 * stubble)
+    beard = masks['beard']; 
     dots = cells(P, 11.5, 121); hair = bump(dots[..., 0], .16) * (dots[..., 2] > .30) * beard * stubble
-    mix((.17, .15, .145), hair * .85); h += .010 * hair
+    shadow = np.clip(beard * .46 + hair * .6, 0, 1); h += .006 * hair
     mix((.20, .165, .15), masks['scalp'] * (.62 + .25 * mott))
     mix((.45, .215, .195), lips * .62); mix((.52, .31, .275), lips * .35 * step(.0, .6, fine))
     spots = step(.34, .16, cells(P, .85, 131)[..., 0]) * (cells(P, .85, 131)[..., 2] > .66); mix((.38, .22, .15), spots * .33 * age * (1 - lips))
@@ -193,7 +193,7 @@ def paint(P, N, hit, masks, lm, surf=None, age=1., tone=(.60, .405, .315), stubb
     ok = (hit > 0) & (dPx < .2) & (dPy < .2); gx = np.where(ok, -grad(h, 1) / np.maximum(dPx, 1e-4), 0); gy = np.where(ok, -grad(h, 0) / np.maximum(dPy, 1e-4), 0)
     n = np.stack([np.clip(gx, -1.5, 1.5), np.clip(gy, -1.5, 1.5), np.ones_like(gx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     cav = np.clip(1 + (h - gaussian_filter(h, size / 512)) / .05, .35, 1.12)
-    return col, np.clip(rough, .2, .9), n, cav, h
+    return col, np.clip(rough, .2, .9), n, cav, shadow
 
 
 def srgb(c): c = np.clip(c, 0, 1); return np.where(c < .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)

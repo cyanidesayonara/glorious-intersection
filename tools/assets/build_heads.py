@@ -89,18 +89,28 @@ def textures(d, v, name, size, **kw):
     # One atlas: the face keeps the full tile; the back of the head shares a smaller one.
     for part, m, off, sz in (('face', 0, (0, 0), size), ('back', 1, (1, 0), size // 4)):
         tr, tu, uv = tile(m, off); buf, hit = skin.raster(uv.astype(np.float64), attr, tr, tu, sz); log(name, part, 'rasterised', f'{(hit > 0).mean():.0%}')
-        col, ro, nm, cav, h = skin.paint(buf[..., :3], buf[..., 3:6], hit, {k: buf[..., 6 + i] for i, k in enumerate(keys)}, v[d['lm']], surf=v[np.unique(d['f'][d['mat'] == 0])], size=sz, **kw)
+        col, ro, nm, cav, shadow = skin.paint(buf[..., :3], buf[..., 3:6], hit, {k: buf[..., 6 + i] for i, k in enumerate(keys)}, v[d['lm']], surf=v[np.unique(d['f'][d['mat'] == 0])], size=sz, **kw)
         # Bleed the edges so mip-maps never pull in black.
         from scipy.ndimage import distance_transform_edt
         ii = distance_transform_edt(hit == 0, return_distances=False, return_indices=True); fill = lambda a: a[ii[0], ii[1]]
         skin.save(skin.srgb(fill(col)), f'{OUT}{name}_{part}_color.webp', 88); skin.save(fill(nm) * .5 + .5, f'{OUT}{name}_{part}_normal.webp', 86)
         masks = {k: buf[..., 6 + i] for i, k in enumerate(keys)}
-        # R roughness, G cavity, B thinness (ears, nose wings): how much light comes through.
-        orm = np.stack([ro, cav * .8, np.clip(masks['ears'] + .35 * masks['red'] + .3 * masks['lips'], 0, 1)], -1); skin.save(fill(orm), f'{OUT}{name}_{part}_mask.webp', 86, max(1024, sz // 2)); log(name, part, 'painted')
+        # R roughness, G cavity, B thinness (ears, nose wings): how much light comes through, A five o'clock shadow.
+        orm = np.stack([ro, cav * .8, np.clip(masks['ears'] + .35 * masks['red'] + .3 * masks['lips'], 0, 1), 1 - shadow * .9], -1); skin.save(fill(orm), f'{OUT}{name}_{part}_mask.webp', 86, max(1024, sz // 2)); log(name, part, 'painted')
+
+
+CAST = [105, 101, 107, 112, 122, 125, 118, 131]  # seeds of the faces on the application form; the first is the default
+
+
+def cast(d):
+    """Every selectable face as small offsets from the default one, in the same vertex order."""
+    base = head(d, CAST[0]); every = np.stack([head(d, s) - base for s in CAST]); sc = float(np.abs(every).max()) / 32767
+    open(OUT + 'faces.bin', 'wb').write(struct.pack('<IIf', len(CAST), base.shape[0], sc) + np.round(every / sc).astype('<i2').tobytes()); log('cast', len(CAST), os.path.getsize(OUT + 'faces.bin') // 1024, 'KB')
 
 
 if __name__ == '__main__':
     d = ict.load(); log('loaded')
     v = head(d, 105); np.save(os.environ.get('ASSET_CACHE', '/tmp') + '/conductor.npy', v)
     h = write('conductor.head', d, v); log('geometry', h['vertices'], 'vertices', os.path.getsize(OUT + 'conductor.head') // 1024, 'KB', h['eyeL'], h['eyeRadius'])
+    cast(d)
     if '--geometry' not in sys.argv: textures(d, v, 'conductor', SIZE)
