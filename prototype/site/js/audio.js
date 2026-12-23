@@ -1,0 +1,59 @@
+// Everything is synthesised. The state could not afford recordings.
+import { Orchestra } from './music.js';
+
+export class Sound {
+  constructor() { this.ctx = null; this.muted = false; this.music = new Orchestra(); }
+  start() {
+    if (this.ctx) { this.ctx.resume?.().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const c = this.ctx = new AC(); c.resume?.().catch(() => {});
+    this.out = c.createGain(); this.out.gain.value = this.muted ? 0 : 0.7;
+    const comp = c.createDynamicsCompressor(); this.out.connect(comp); comp.connect(c.destination);
+    const b = this.noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const loop = (type, f, q) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(); return g; };
+    this.wind = loop('bandpass', 380, 0.8); this.wind.gain.value = 0.05;
+    this.grindG = loop('lowpass', 170, 6);
+    const o = this.beeO = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 210;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.9;
+    this.beeG = c.createGain(); this.beeG.gain.value = 0; this.beeP = c.createStereoPanner?.() || c.createGain();
+    this.music.attach(c, this.out, b);
+    o.connect(f); f.connect(this.beeG); this.beeG.connect(this.beeP); this.beeP.connect(this.out); o.start();
+  }
+  mute(m) { this.muted = m; if (this.ctx) this.out.gain.value = m ? 0 : 0.7; }
+  tone(f, dur, type = 'square', vol = 0.1, to = f, when = 0) {
+    const c = this.ctx; if (!c) return; const t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.02);
+  }
+  hiss(dur, f, vol, type = 'bandpass', when = 0) {
+    const c = this.ctx; if (!c) return; const t = c.currentTime + when, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noiseBuf; fl.type = type; fl.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(this.out); s.start(t, Math.random()); s.stop(t + dur);
+  }
+  bee(vol, pan, pitch, t) { if (!this.ctx) return; const n = this.ctx.currentTime; this.beeG.gain.setTargetAtTime(vol * 0.32, n, 0.05); this.beeO.frequency.setTargetAtTime(pitch + Math.sin(t * 9) * 12, n, 0.04); this.beeP.pan?.setTargetAtTime(Math.max(-1, Math.min(1, pan)), n, 0.05); }
+  grind(v) { if (this.ctx) this.grindG.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+  horn(seed = 0) { const f = [392, 330, 440, 294][seed % 4]; this.tone(f, 0.32, 'square', 0.05); this.tone(f * 1.26, 0.32, 'square', 0.045); }
+  whistle() { for (let i = 0; i < 9; i++) this.tone(2350 + (i % 2) * 170, 0.05, 'sine', 0.16, 2300 + (i % 2) * 170, i * 0.045); }
+  snap() { this.hiss(0.09, 1500, 0.22); this.tone(190, 0.05, 'triangle', 0.14, 90); }
+  heel() { this.tone(120, 0.05, 'square', 0.1, 60); this.tone(150, 0.05, 'square', 0.12, 70, 0.1); }
+  crash() { this.hiss(0.7, 900, 0.8, 'lowpass'); this.tone(90, 0.4, 'sawtooth', 0.25, 30); for (let i = 0; i < 6; i++) this.tone(700 + Math.random() * 1600, 0.12, 'triangle', 0.07, 400, 0.08 + i * 0.09); }
+  screech() { this.tone(1300, 0.28, 'sawtooth', 0.03, 1000); }
+  sting() { this.tone(520, 0.75, 'sawtooth', 0.14, 1250); this.tone(530, 0.75, 'square', 0.05, 1260); }
+  slap() { this.hiss(0.08, 2600, 0.7, 'highpass'); this.tone(240, 0.06, 'triangle', 0.2, 100); }
+  tut() { this.tone(147, 0.22, 'sawtooth', 0.14, 140); this.tone(139, 0.4, 'sawtooth', 0.14, 104, 0.2); }
+  good() { this.tone(660, 0.07, 'triangle', 0.1); this.tone(990, 0.12, 'triangle', 0.1, 990, 0.07); }
+  gong() { this.tone(98, 2.6, 'sine', 0.3, 94); this.tone(233, 1.8, 'sine', 0.09, 229); this.tone(371, 1.2, 'sine', 0.05, 366); }
+  // A loudspeaker voice: the tone is clear, the words are not.
+  babble(n) {
+    const c = this.ctx; if (!c) return; let w = 0.12; this.tone(880, 0.09, 'square', 0.03); this.tone(660, 0.12, 'square', 0.03, 660, 0.09);
+    for (let i = 0; i < Math.min(26, n); i++) {
+      const t = c.currentTime + 0.25 + w, dur = 0.07 + Math.random() * 0.11, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), d = c.createDelay(), dg = c.createGain();
+      o.type = 'sawtooth'; const p = 118 + Math.random() * 46 + (i === n - 1 ? 60 : 0); o.frequency.setValueAtTime(p, t); o.frequency.linearRampToValueAtTime(p * (0.85 + Math.random() * 0.3), t + dur);
+      f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(500 + Math.random() * 900, t); f.frequency.linearRampToValueAtTime(500 + Math.random() * 1100, t + dur);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.34, t + 0.02); g.gain.linearRampToValueAtTime(0, t + dur);
+      d.delayTime.value = 0.21; dg.gain.value = 0.3; o.connect(f); f.connect(g); g.connect(this.out); g.connect(d); d.connect(dg); dg.connect(this.out); o.start(t); o.stop(t + dur);
+      w += dur + 0.02 + (Math.random() < 0.18 ? 0.13 : 0);
+    }
+  }
+}

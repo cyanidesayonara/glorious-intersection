@@ -1,0 +1,6 @@
+node_modules/
+dist/
+out/
+.bundle.js
+__pycache__/
+*.pyc

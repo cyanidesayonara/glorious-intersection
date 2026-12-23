@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glorious Intersection</title>
+<meta name="claude:search" content="A playable 3D comedy game prototype about a traffic conductor in a made-up dictatorship. The player moves two arms with two sticks to send cars through an almost empty grey intersection, holds a salute while a giant statue watches, and deals with a bee. Works with a gamepad with rumble, a keyboard or touch. Grey concrete city, pink uniforms, classical music that speeds up under pressure. A casual job simulator and party-style balancing game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Bowlby+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b2a2d;--pink:#f0627a;--deep:#c0304c;--paper:#f1eee6;--bee:#ffc800;--sky:#cfcdc8;--big:"Bowlby One",Impact,"Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--sky);color:var(--ink);font:500 16px/1.45 Archivo,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+#load{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+button{font:700 16px/1.1 Archivo,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:0;min-height:44px;padding:12px 18px;cursor:pointer;border-radius:3px}
+button:hover{background:#fff}button.main{background:var(--deep);color:#fff}button.main:hover{background:#a82540}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+kbd{font:700 14px/1 Archivo,sans-serif;background:var(--ink);color:#fff;border-radius:3px;padding:3px 7px;white-space:nowrap}
+
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:max(28px,env(safe-area-inset-top)) max(4.5vw,18px) max(20px,env(safe-area-inset-bottom));overflow:auto;touch-action:auto}
+#title h1{font:400 clamp(38px,6.6vw,92px)/.95 var(--big);margin:0;max-width:7.5em;color:var(--deep)}
+#title p{margin:14px 0 0;max-width:24em;font-size:18px;background:var(--paper);padding:10px 14px;width:fit-content}
+#title .go{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+#how{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:24px calc(max(4.5vw,18px)*-1) calc(max(20px,env(safe-area-inset-bottom))*-1);padding:14px max(4.5vw,18px) max(14px,env(safe-area-inset-bottom));background:var(--ink);color:#fff;font-size:15px}
+#how span{white-space:nowrap}#how claude-comment,#how claude-share{--claude-color:#fff;--claude-background:transparent}#how kbd{background:#fff;color:var(--ink);margin-right:3px}#padstate{color:#ffc3cd;flex-basis:100%}
+.pad,.keys,.touch{display:none!important}
+[data-device=pad] .pad,[data-device=keys] .keys,[data-device=touch] .touch{display:inline!important}
+
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+[data-mode=play] #hud{display:block}
+#top{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));display:grid;gap:6px;width:min(230px,44vw)}
+#dig{background:var(--paper);padding:7px 10px 9px;border-radius:3px}
+#dig div:first-child{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+#dig .track{height:9px;background:#cbc7bd;margin-top:4px}
+#bar{height:100%;background:var(--deep);transition:width .15s}#bar.low{background:var(--ink)}
+#gaze{display:flex;gap:8px;align-items:center;background:var(--ink);color:#fff;padding:6px 10px;border-radius:3px;font-size:14px;line-height:1.2}
+#gaze i{flex:none;width:18px;height:3px;background:#fff;border-radius:9px}
+#gaze.watching{background:var(--deep)}#gaze.watching i{height:12px;border-radius:50%;box-shadow:inset 0 0 0 4px #fff;background:var(--ink)}
+#speaker{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));left:50%;translate:-50% -160%;width:min(480px,calc(100vw - 520px));min-width:270px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:3px;text-align:center;font-weight:700;transition:translate .25s}
+#speaker.on{translate:-50% 0}
+#clock{position:absolute;z-index:2;top:92px;left:33%;translate:-50%;text-align:center;font-weight:700}
+#clock b{display:block;font:400 clamp(44px,7vw,84px)/.95 var(--big);color:var(--deep)}
+#hint{position:absolute;z-index:3;bottom:76px;left:50%;translate:-50%;max-width:min(440px,calc(100vw - 32px));width:max-content;background:var(--bee);color:var(--ink);padding:9px 15px;border-radius:3px;font-weight:700;text-align:center}
+.split #hint{left:33%;max-width:max(250px,calc(66vw - 320px))}
+#pops{position:absolute;left:50%;top:38%;z-index:3}
+.pop{position:absolute;translate:calc(-50% + var(--dx)) 0;white-space:nowrap;font:400 22px/1 var(--big);color:var(--ink);background:var(--paper);padding:7px 11px;border-radius:3px;animation:pop 1.4s both}
+.pop.bad{background:var(--deep);color:#fff}
+@keyframes pop{0%{transform:scale(.4)}12%{transform:scale(1.12)}20%{transform:none}75%{opacity:1}100%{transform:translateY(-46px);opacity:0}}
+.stick{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));width:124px;text-align:center;font-weight:700;font-size:15px;z-index:3}
+.stick span{display:inline-block;background:var(--paper);padding:2px 9px;border-radius:3px}
+.stick svg{display:block;width:100%;overflow:visible}
+.stick.l{left:max(18px,env(safe-area-inset-left))}.stick.r{right:max(18px,env(safe-area-inset-right))}
+.stick circle.ring{fill:rgb(43 42 45/.72)}.stick path{fill:none;stroke:var(--pink);stroke-width:17}.stick .rest{fill:var(--pink)}
+.stick .dot{fill:#fff;stroke:var(--ink);stroke-width:2}.stick .dot.off{fill:var(--bee)}
+.chip{position:absolute;background:var(--paper);padding:8px 12px;border-radius:3px;font-weight:700;z-index:2}
+.chip.angry{background:var(--deep);color:#fff}
+.chip[data-rel="3"]{left:14px;top:46%}.chip[data-rel="1"]{right:14px;top:46%}.chip[data-rel="2"]{left:50%;translate:-50%;bottom:max(16px,env(safe-area-inset-bottom))}
+.chip.honk{animation:honk .4s}@keyframes honk{0%,100%{transform:none}20%,60%{transform:scale(1.25) rotate(-4deg)}40%,80%{transform:scale(1.15) rotate(4deg)}}
+#monitor{position:absolute;box-shadow:inset 0 0 0 4px var(--ink);z-index:1}
+#monitor span{position:absolute;left:4px;bottom:4px;background:var(--ink);color:#fff;font-size:13px;padding:3px 8px}
+#monitor.full{box-shadow:inset 5px 0 0 var(--ink)}#monitor.full span{left:5px;bottom:0}.split #speaker{left:calc(33% + 122px);width:calc(66vw - 270px)}
+#pauseBtn{position:absolute;z-index:4;pointer-events:auto;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));padding:10px 14px}
+.zone{position:absolute;bottom:0;width:42%;height:62%;pointer-events:none;touch-action:none}#zoneL{left:0}#zoneR{right:0}
+#acts{display:none}
+[data-device=touch] .zone{pointer-events:auto}
+[data-device=touch] #acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:absolute;z-index:4;left:50%;translate:-50%;bottom:max(14px,env(safe-area-inset-bottom));pointer-events:auto;width:min(196px,calc(100vw - 230px))}
+#acts button{padding:10px 4px;touch-action:none;min-height:48px;font-size:15px}
+[data-device=touch] .chip[data-rel="2"]{bottom:142px}[data-device=touch] .stick{width:96px}[data-device=touch] #hint{bottom:186px}
+
+.sheet{position:fixed;inset:0;z-index:9;display:grid;place-items:safe center;overflow:auto;padding:18px;background:rgb(43 42 45/.62);touch-action:auto}
+#pause>div{background:var(--paper);padding:26px;display:grid;gap:10px;width:min(320px,100%);border-radius:3px}
+#pause h2{font:400 32px/1 var(--big);margin:0 0 6px}#pause button:not(.main){background:#dcd8cd}
+#paper article{background:var(--paper);width:min(860px,100%,max(600px,126vh));max-width:100%;padding:clamp(16px,3vw,30px);rotate:-.7deg;box-shadow:0 14px 0 rgb(0 0 0/.22);animation:slam .35s cubic-bezier(.2,1.5,.5,1) both}
+@keyframes slam{from{transform:scale(1.5) rotate(9deg);opacity:0}}
+#paper header{border-bottom:5px solid var(--ink);padding-bottom:8px;text-align:center}
+#paper header b{font:400 clamp(26px,5.4vw,52px)/1 var(--big);display:block}
+#paper .cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;margin-top:14px}
+#paper h2{font:400 clamp(24px,3.9vw,38px)/1.04 var(--big);margin:12px 0 0;text-wrap:balance}
+#photo canvas{width:100%;display:block}
+#sub{font-size:17px;margin:0 0 14px}
+#stats{margin:0 0 16px;border-top:2px solid var(--ink)}#stats div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #b9b4a8}#stats dd{margin:0;font-weight:700;white-space:nowrap}
+#paper .go{display:grid;gap:8px}#paper .go button:not(.main){background:#dcd8cd}
+@media(max-width:760px){#speaker{top:auto;translate:-50% 40px;opacity:0;top:120px;width:calc(100vw - 28px);transition:opacity .2s}#speaker.on{translate:-50% 0;opacity:1}#paper .cols{grid-template-columns:minmax(0,1fr);gap:12px}#paper article{margin:auto}#title p{font-size:16px}}
+@media(max-aspect-ratio:95/100){#clock{left:50%;top:36%}.split #hint{left:50%;max-width:calc(100vw - 32px)}.split #speaker{left:50%;width:calc(100vw - 28px);top:calc(33% + 8px)}#monitor.full span{left:auto;right:4px}.split #clock{top:calc(33% + 84px)}}
+@media(max-height:470px){#title h1{font-size:40px}#title p{margin-top:6px;font-size:15px}#title .go{margin-top:10px}#how{margin-top:10px;padding-block:8px;font-size:13px}.stick{width:88px}#hint{bottom:62px;font-size:14px}[data-device=touch] #hint{bottom:128px}#clock{top:58px;left:48%}#clock b{font-size:40px}}
+@media(min-aspect-ratio:95/100){[data-device=touch] #acts{width:calc(100vw - 250px);grid-template-columns:78px 78px 1fr 78px 78px}[data-device=touch] #acts button:nth-child(3){grid-column:4}[data-device=touch] #hint{bottom:76px}[data-device=touch] .chip[data-rel="2"]{bottom:70px}}
+@media(prefers-reduced-motion:reduce){.pop,.chip.honk,#paper article{animation-duration:.01s}.pop{animation:none}}
+</style>
+</head>
+<body data-mode="load" data-device="keys">
+<canvas id="view"></canvas>
+<div id="load">Constructing the capital…</div>
+
+<section id="title" hidden>
+  <div>
+    <h1>Glorious Intersection</h1>
+    <p>You are Traffic Conductor No. 7. There are hardly any cars, the statue sees everything, and that is a bee.</p>
+    <div class="go"><button class="main" id="start">Start your shift<span class="pad"> (A)</span></button><button id="skip">Skip to the minute of silence<span class="pad"> (RT)</span></button></div>
+  </div>
+  <div id="how">
+    <span class="pad"><kbd>Left stick</kbd> left arm</span><span class="pad"><kbd>Right stick</kbd> right arm</span><span class="pad"><kbd>LB</kbd><kbd>RB</kbd> turn</span><span class="pad"><kbd>A</kbd> swat</span><span class="pad"><kbd>RT</kbd> whistle</span>
+    <span class="keys"><kbd>WASD</kbd> left arm</span><span class="keys"><kbd>Arrows</kbd> right arm</span><span class="keys"><kbd>Q</kbd><kbd>E</kbd> turn</span><span class="keys"><kbd>Space</kbd> swat</span><span class="keys"><kbd>F</kbd> whistle</span>
+    <span class="touch">Left thumb: left arm</span><span class="touch">Right thumb: right arm</span>
+    <div id="padstate"></div>
+    <claude-comment></claude-comment><claude-share></claude-share>
+  </div>
+</section>
+
+<div id="hud">
+  <div id="monitor" hidden><span>State camera 7: face</span></div>
+  <div class="zone" id="zoneL"></div><div class="zone" id="zoneR"></div>
+  <div id="top">
+    <div id="dig"><div><span>Dignity</span><span id="pct">100</span></div><div class="track"><div id="bar"></div></div></div>
+    <div id="gaze"><i></i><span>The statue is watching</span></div>
+  </div>
+  <div id="speaker" role="status"><span id="speech"></span></div>
+  <div id="clock" hidden><b>0:34</b>of silence remaining</div>
+  <div id="pops"></div>
+  <div class="chip" data-rel="3" hidden><span></span></div><div class="chip" data-rel="1" hidden><span></span></div><div class="chip" data-rel="2" hidden><span></span> behind you</div>
+  <div id="hint" hidden></div>
+  <div class="stick l"><svg id="stL" viewBox="0 0 100 100"><circle class="ring" cx="50" cy="50" r="47"/><path/><circle class="rest" cx="50" cy="50" r="15"/><circle class="dot" cx="50" cy="50" r="9"/></svg><span>At rest</span></div>
+  <div class="stick r"><svg id="stR" viewBox="0 0 100 100"><circle class="ring" cx="50" cy="50" r="47"/><path/><circle class="rest" cx="50" cy="50" r="15"/><circle class="dot" cx="50" cy="50" r="9"/></svg><span>At rest</span></div>
+  <div id="acts"><button data-act="turnL">Turn ↶</button><button data-act="turnR">Turn ↷</button><button data-act="swat">Swat</button><button data-act="whistle">Whistle</button></div>
+  <button id="pauseBtn">Pause</button>
+</div>
+
+<div id="pause" class="sheet" hidden><div><h2>Paused</h2><button class="main" id="resume">Keep standing</button><button id="mute">Sound: on</button><button id="music">Orchestra: on</button><button id="rumble">Rumble: on</button><button id="quit">Leave your post</button></div></div>
+
+<div id="paper" class="sheet" hidden><article>
+  <header><b id="mast">The Daily Grumm</b>The only newspaper. The others agreed.</header>
+  <div class="cols"><div><div id="photo"></div><h2 id="head"></h2></div>
+  <div><p id="sub"></p><dl id="stats"></dl><div class="go"><button class="main" id="again">Work another shift<span class="pad"> (A)</span></button><button id="again2">Only the silence<span class="pad"> (RT)</span></button></div></div></div>
+</article></div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
