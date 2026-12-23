@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { normalTile, rng } from './cloth';
 import { patch } from './skin';
+import { BeeLegs, STAND, type Ground } from './beeLegs';
 import { Strands, type Strand } from './strands';
+import { live, weld } from './weld';
 
 const YELLOW = new THREE.Color(1.0, 0.56, 0.035), BLACK = new THREE.Color(0.018, 0.014, 0.012), WHITE = new THREE.Color(0.85, 0.78, 0.64), RUST = new THREE.Color(0.8, 0.24, 0.03);
 
@@ -25,7 +27,7 @@ function wingTexture(fore: boolean) {
 }
 
 export class Bee {
-  readonly root = new THREE.Group(); private wings: { pivot: THREE.Group; side: number; fore: boolean; blur: THREE.Mesh[] }[] = []; private abdomen = new THREE.Group(); private antennae: THREE.Group[] = []; private legs: THREE.Group[] = []; private head = new THREE.Group();
+  readonly root = new THREE.Group(); private wings: { pivot: THREE.Group; side: number; fore: boolean; blur: THREE.Mesh[] }[] = []; private abdomen = new THREE.Group(); private antennae: THREE.Group[] = []; readonly legs: BeeLegs; private head = new THREE.Group();
   constructor() {
     const chitin = new THREE.MeshPhysicalMaterial({ color: 0x0b0908, roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.2, sheen: 0.4, sheenColor: new THREE.Color(0x5a4630) });
     const m = (g: THREE.BufferGeometry, mat: THREE.Material, to: THREE.Object3D) => { const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
@@ -38,7 +40,7 @@ export class Bee {
         const N = u.clone().divide(rad).normalize(), dir = N.clone().multiplyScalar(0.85).add(new THREE.Vector3(sr() * 0.26, sr() * 0.26 - 0.05, back + sr() * 0.26)).normalize(); pos.push(...u.multiply(rad).multiplyScalar(0.985).add(c).toArray()); nor.push(...N.toArray());
         list.push({ vert: list.length, offset: new THREE.Vector3(), dir, bend: new THREE.Vector3(sr() * 0.12, sr() * 0.12 - 0.05, back * 0.35), length: len * (0.65 + r() * 0.6), width: w, tint: r() * 0.9, color: col });
       }
-      const s = new Strands({ position: Float32Array.from(pos), normal: Float32Array.from(nor) }, list, 3); s.uniforms.uColor.value.set(1, 1, 1); s.uniforms.uGrey.value = 0; to.add(s.mesh);
+      const s = new Strands({ position: Float32Array.from(pos), normal: Float32Array.from(nor) }, list, 3, { shade: 0.15 }); s.uniforms.uColor.value.set(1, 1, 1); s.uniforms.uGrey.value = 0; to.add(s.mesh);
     };
     // Thorax: yellow collar, black saddle, yellow rear.
     const th = new THREE.Vector3(0.43, 0.41, 0.46); m(ball, chitin, this.root).scale.copy(th);
@@ -61,20 +63,7 @@ export class Bee {
     }
     for (const [x, y] of [[0, 0.22], [-0.05, 0.19], [0.05, 0.19]]) { const o = m(new THREE.SphereGeometry(0.018, 12, 8), eye, this.head); o.position.set(x!, y!, -0.13); }
     const tongue = m(new THREE.CapsuleGeometry(0.014, 0.18, 4, 8), new THREE.MeshPhysicalMaterial({ color: 0x5c2b14, roughness: 0.3, clearcoat: 1 }), this.head); tongue.position.set(0, -0.42, 0.0); tongue.rotation.x = 0.5;
-    // Legs: hip, thigh, shin with bristles, foot, claw. The back pair carries pollen, undeclared.
-    const pollen = new THREE.MeshPhysicalMaterial({ color: 0xf09a12, roughness: 0.95, sheen: 1, sheenColor: new THREE.Color(0xffd070) });
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
-      const L = new THREE.Group(), z = -0.2 + i * 0.2, out = 0.42 + i * 0.1, P = [new THREE.Vector3(s * 0.18, -0.3, z), new THREE.Vector3(s * (0.42 + i * 0.03), -0.28, z - 0.12 + i * 0.16), new THREE.Vector3(s * out * 1.42, -0.50, z - 0.22 + i * 0.32), new THREE.Vector3(s * out * 1.55, -0.70, z - 0.30 + i * 0.42), new THREE.Vector3(s * out * 1.68, -0.735, z - 0.38 + i * 0.5)];
-      const R = [0.05, 0.042, 0.03, 0.016]; const list: Strand[] = [], pos: number[] = [], nor: number[] = [];
-      for (let k = 0; k < 4; k++) {
-        const a = P[k]!, b = P[k + 1]!, d = b.clone().sub(a), l = d.length(); d.normalize(); const c = m(new THREE.CapsuleGeometry(R[k]!, l, 6, 14), chitin, L); c.position.copy(a).add(b).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); if (k === 2) c.scale.set(i === 2 ? 1.6 : 1, 1, 0.8);
-        for (let j = 0; j < 90; j++) { const n = new THREE.Vector3(sr(), sr(), sr()).cross(d).normalize(), at = a.clone().addScaledVector(d, r() * l).addScaledVector(n, R[k]! * 0.9); pos.push(...at.toArray()); nor.push(...n.toArray()); list.push({ vert: list.length, offset: new THREE.Vector3(), dir: n.clone().addScaledVector(d, 0.7).normalize(), bend: d.clone().multiplyScalar(0.2), length: k === 2 ? 0.09 : 0.05, width: 0.0045, tint: r() * 0.9, color: k === 2 && i === 2 ? RUST : BLACK }); }
-      }
-      const f = new Strands({ position: Float32Array.from(pos), normal: Float32Array.from(nor) }, list, 2); f.uniforms.uColor.value.set(1, 1, 1); f.uniforms.uGrey.value = 0; L.add(f.mesh);
-      for (const k of [-1, 1]) { const cl = m(new THREE.ConeGeometry(0.008, 0.05, 6), chitin, L); cl.position.copy(P[4]!).add(new THREE.Vector3(s * 0.015, -0.01, k * 0.014)); cl.rotation.z = s * 1.9; }
-      if (i === 2) { const c = P[1]!.clone().lerp(P[2]!, 0.72); for (let j = 0; j < 46; j++) { const g = m(new THREE.IcosahedronGeometry(0.03 + r() * 0.02, 1), pollen, L); g.position.copy(c).add(new THREE.Vector3(sr() * 0.055 + s * 0.03, sr() * 0.085, sr() * 0.065)); } }
-      this.root.add(L); this.legs.push(L);
-    }
+    this.legs = new BeeLegs(chitin, BLACK, RUST);
     for (const fore of [false, true]) for (const s of [-1, 1]) {
       const p = new THREE.Group(); p.position.set(s * 0.24, 0.30, fore ? -0.03 : 0.12); const w = fore ? 1.55 : 1.05, h = w / 2, g = new THREE.PlaneGeometry(w, h, 24, 8), a = g.getAttribute('position') as THREE.BufferAttribute; g.translate(w / 2 - 0.02, -h * 0.06, 0);
       for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i); a.setZ(i, 0.035 * Math.sin(x * 7 + y * 9) * x + 0.012 * Math.sin(y * 40) - 0.05 * x * x); } g.computeVertexNormals();
@@ -83,16 +72,17 @@ export class Bee {
       const blur: THREE.Mesh[] = []; for (let k = 0; k < 5; k++) { const q = new THREE.Mesh(g, k ? mat.clone() : mat); if (k) { const c = q.material as THREE.MeshPhysicalMaterial; c.opacity = 0.35; c.onBeforeCompile = mat.onBeforeCompile; c.customProgramCacheKey = mat.customProgramCacheKey; } q.renderOrder = 4; q.rotation.x = -Math.PI / 2; const hold = new THREE.Group(); hold.add(q); if (s < 0) hold.rotation.y = Math.PI; if (s < 0) q.scale.y = -1; p.add(hold); blur.push(q); }
       this.root.add(p); this.wings.push({ pivot: p, side: s, fore, blur });
     }
+    for (const o of [this.head, this.abdomen, ...this.antennae]) live(o); const wings = this.wings.map(w => w.pivot); wings.forEach(w => w.removeFromParent()); weld(this.root); this.root.add(...wings, this.legs.root);
   }
   /** flying: 0 folded to 1 full beat. anger: 0 to 1, shows as shivering. */
-  update(t: number, flying: number, anger: number) {
+  update(t: number, flying: number, anger: number, ground: Ground = () => -STAND, up = false) {
     this.wings.forEach(w => {
       const fly = flying > 0.5; w.pivot.rotation.set(0, 0, 0);
       const fold = w.side * (w.fore ? -1.12 : -1.28), twitch = Math.sin(t * (30 + anger * 60)) * (0.02 + anger * 0.22) * Math.max(0, Math.sin(t * 1.9) + anger);
       w.blur.forEach((b, k) => { const g = b.parent!; b.visible = fly || k === 0; const s = w.side, base = s < 0 ? Math.PI : 0; const beat = fly ? Math.sin(t * 190 + k * 1.25) * 0.85 + 0.15 : 0.42 + twitch; g.rotation.set(0, base + (fly ? s * (w.fore ? 0.1 : -0.35) : fold), 0, 'ZYX'); g.rotation.z = s * beat * (s < 0 ? 1 : 1); (b.material as THREE.MeshPhysicalMaterial).opacity = fly ? 0.42 : 1; });
     });
-    this.abdomen.rotation.x = Math.sin(t * 5.2) * 0.035 - anger * 0.55; this.abdomen.scale.set(1, 1, 1 + Math.sin(t * 5.2) * 0.02);
+    this.abdomen.rotation.x = Math.sin(t * 5.2) * 0.035 - anger * 0.55 - (up ? 0.3 : 0); this.abdomen.scale.set(1, 1, 1 + Math.sin(t * 5.2) * 0.02);
     this.antennae.forEach((a, i) => a.rotation.set(Math.sin(t * 2.3 + i * 2) * 0.2 + Math.sin(t * 7.1 + i) * 0.06, Math.sin(t * 1.7 + i * 4) * 0.2, 0)); this.head.rotation.set(Math.sin(t * 1.1) * 0.1, Math.sin(t * 0.8) * 0.2, Math.sin(t * 1.4) * 0.1);
-    this.legs.forEach((l, i) => l.rotation.set(flying > 0.5 ? 0.35 : Math.max(0, Math.sin(t * 3 + i * 2.1) - 0.6) * 0.25, 0, 0));
+    this.legs.update(t, flying > 0.5 ? null : ground, anger);
   }
 }

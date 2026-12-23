@@ -2,11 +2,16 @@
 import * as THREE from 'three';
 import { Body, HEAD_Y, SHOULDER, UPPER, FORE, type UniformColors } from './body';
 import type { CapColors } from './cap';
+import { STAND, type Ground } from './beeLegs';
 import type { FaceData } from './faceData';
 import { Head, type HeadLook, type HeadMaps } from './head';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, REACH = UPPER + FORE - 1;
 export interface Feelings { stress: number; fear: number; sweat: number; flail: number; swat: number; look: THREE.Vector3 | null; grudge: number }
+
+/** Centimetres to one bee unit: the bee is about four centimetres long, for reasons of state. */
+export const BEE = 1.85;
+const REAR = 0.5;
 
 export class Conductor {
   readonly root = new THREE.Group(); private figure = new THREE.Group(); private neck = new THREE.Group(); head: Head; readonly body: Body; private t = 0; private blink = 2; private gaze = V(); private jolt = V(); private last: Record<string, number> = {};
@@ -15,14 +20,40 @@ export class Conductor {
     this.head = new Head(data, maps, look, colors.cap); this.seat();
   }
   private seat() { const e = this.head.data.head.landmarks, eyes = (e[36]![1] + e[45]![1]) / 2; this.head.group.position.set(0, HEAD_Y - 156 - eyes, -4.3); this.neck.add(this.head.group); }
-  setHead(data: FaceData, maps: HeadMaps, look: HeadLook) { this.neck.remove(this.head.group); this.head = new Head(data, maps, look, this.colors.cap); this.seat(); }
+  setHead(data: FaceData, maps: HeadMaps, look: HeadLook) { const old = this.head.group; this.neck.remove(old); old.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const q of [m.material].flat()) q.dispose(); } }); this.head = new Head(data, maps, look, this.colors.cap); this.seat(); }
 
   /** World position of somewhere a bee might like. */
   site(name: 'nose' | 'left' | 'right' | 'hat', out: THREE.Vector3) {
-    if (name === 'nose') return this.head.group.localToWorld(out.fromArray(this.head.data.position, this.nose() * 3).add(V(0.12, 0.95, 0.15))); if (name === 'hat') return this.head.group.localToWorld(out.set(3, (this.head.data.head.landmarks[19]![1]) + 5.6, 13.2));
-    return this.body.root.localToWorld(out.copy(this.body.hand[name === 'left' ? 0 : 1]!).add(V(0, 1.2, 0)));
+    if (name === 'nose') return out.setFromMatrixPosition(this.perch()); if (name === 'hat') return this.head.group.localToWorld(out.set(3, (this.head.data.head.landmarks[19]![1]) + 5.6, 13.2));
+    return out.setFromMatrixPosition(this.wrist(name));
   }
-  private noseAt = -1; private noseFor: FaceData | null = null; private nose() { const d = this.head.data; if (this.noseFor !== d) { this.noseFor = d; const n = d.head.landmarks[30]!; this.noseAt = d.nearest(n[0], n[1], n[2]); } return this.noseAt; }
+  private nose: { data: FaceData; ridge: number[]; tris: number[] } | null = null; private seatOf = new THREE.Matrix4(); private hit = new THREE.Vector3();
+  private bridge() {
+    const d = this.head.data; if (this.nose?.data === d) return this.nose; const at = (i: number) => d.nearest(...d.head.landmarks[i]!), ridge = [at(27), at(28), at(29), at(30)], g = d.groups.get('face')!, c = V().fromArray(d.base, ridge[2]! * 3), p = V(), tris: number[] = [];
+    for (let i = g.start; i < g.start + g.count; i += 3) if (p.fromArray(d.base, d.index[i]! * 3).distanceTo(c) < 3.8) tris.push(d.index[i]!, d.index[i + 1]!, d.index[i + 2]!); return (this.nose = { data: d, ridge, tris });
+  }
+  /** Where a bee stands on the nose, in the world: its feet on the ridge, its back to the eyes. */
+  perch(turn = 0) {
+    const { data, ridge } = this.bridge(), P = ridge.map(v => V().fromArray(data.position, v * 3)), f = P[3]!.clone().sub(P[0]!).normalize(), up = V(0, 0.25, 1); up.addScaledVector(f, -up.dot(f)).normalize(); const at = P[2]!.clone().lerp(P[3]!, 0.8).addScaledVector(up, STAND * BEE * 1.16); f.applyAxisAngle(up, turn);
+    // Reared up on straight front legs, so that it can look whoever is watching in the lens.
+    const back = f.clone().negate(), side = up.clone().cross(back); for (const q of [up, back]) q.applyAxisAngle(side, REAR); return this.seatOf.makeBasis(side, up, back).setPosition(at).premultiply(this.head.group.matrixWorld);
+  }
+  /** Where a bee stands on a glove: on top, or on the outside when the arm hangs down. */
+  wrist(name: 'left' | 'right') {
+    const i = name === 'left' ? 0 : 1, f = V(0, -1, 0).applyQuaternion(this.body.gloves[i]!.mesh.quaternion).normalize(), up = V(i ? -0.35 : 0.35, 1, 0); up.addScaledVector(f, -up.dot(f)).normalize();
+    const back = f.clone().negate(), side = up.clone().cross(back); return this.seatOf.makeBasis(side, up, back).setPosition(V().copy(this.body.hand[i]!).addScaledVector(up, STAND * BEE + 1.7)).premultiply(this.body.root.matrixWorld);
+  }
+  /** Finds the skin under a point beside the bee, by looking straight down from it. */
+  skinUnder(bee: THREE.Object3D): Ground {
+    bee.updateMatrixWorld(true); const { data, tris } = this.bridge(), p = data.position, M = bee.matrixWorld.clone().invert().multiply(this.head.group.matrixWorld); let flat: Float32Array | null = null;
+    return (x, z) => {
+      if (!flat) { flat = new Float32Array(tris.length * 3); for (let i = 0; i < tris.length; i++) this.hit.fromArray(p, tris[i]! * 3).applyMatrix4(M).toArray(flat, i * 3); }
+      let best = -9; for (let i = 0; i < flat.length; i += 9) {
+        const ax = flat[i]! - x, az = flat[i + 2]! - z, bx = flat[i + 3]! - x, bz = flat[i + 5]! - z, cx = flat[i + 6]! - x, cz = flat[i + 8]! - z, u = bx * cz - cx * bz, v = cx * az - ax * cz, w = ax * bz - bx * az; if ((u < 0 || v < 0 || w < 0) && (u > 0 || v > 0 || w > 0)) continue; const k = u + v + w; if (!k) continue;
+        const y = (u * flat[i + 1]! + v * flat[i + 4]! + w * flat[i + 7]!) / k; if (y > best && y < 0.6) best = y;
+      } return best;
+    };
+  }
   face(out = V()) { return this.head.group.localToWorld(out.set(0, 1.2, 4)); }
 
   update(dt: number, sticks: readonly { x: number; y: number }[], f: Feelings) {

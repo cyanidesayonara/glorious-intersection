@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NAMES } from '../data/names';
 import type { CarType } from '../sim/traffic';
 import { board } from './materials';
+import { live, weld } from './weld';
 
 const paint = (c: number) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.42, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12 });
 const M = { ink: paint(0x0b0b0d), glass: new THREE.MeshPhysicalMaterial({ color: 0x0c1114, roughness: 0.04, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.02 }), chrome: new THREE.MeshStandardMaterial({ color: 0xd9d6cf, metalness: 1, roughness: 0.14 }), rubber: new THREE.MeshStandardMaterial({ color: 0x151414, roughness: 0.9 }), lamp: new THREE.MeshStandardMaterial({ color: 0xfff3d8, emissive: 0xffdca0, emissiveIntensity: 5 }), tail: new THREE.MeshStandardMaterial({ color: 0x5a0a08, emissive: 0xff2a14, emissiveIntensity: 1.8 }), pink: paint(0xe0506c), olive: new THREE.MeshStandardMaterial({ color: 0x5c5f4c, roughness: 0.75, metalness: 0.25 }), cork: new THREE.MeshStandardMaterial({ color: 0xb98a55, roughness: 1 }), skin: new THREE.MeshPhysicalMaterial({ color: 0xd8a78a, roughness: 0.5 }), cloth: new THREE.MeshStandardMaterial({ color: 0x64748a, roughness: 0.9 }) };
@@ -23,7 +24,7 @@ export function buildVehicle(type: CarType): Vehicle {
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, to: THREE.Object3D = body) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
   const wheels = (zs: number[], w: number, r = 1) => { for (const z of zs) for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * w, 0.33 * r, z); a.scale.setScalar(r); add(wheelG, M.rubber, 0, 0, 0, a); add(hubG, M.chrome, 0, 0, 0, a); g.add(a); g.wheels.push(a); } };
   const person = (x: number, y: number, z: number, hat = false) => { const p = new THREE.Group(); p.position.set(x, y, z); add(new THREE.SphereGeometry(0.13, 20, 16), M.skin, 0, 0, 0, p).scale.y = 1.2; add(new THREE.CapsuleGeometry(0.17, 0.2, 6, 16), M.cloth, 0, -0.32, 0, p); if (hat) add(new THREE.CylinderGeometry(0.2, 0.14, 0.09, 24), M.ink, 0, 0.14, 0, p); body.add(p); return p; };
-  const plate = (z: number, y = 0.42) => { const b = board(0.52, 0.13, (c, w, h) => { c.fillStyle = '#eceadf'; c.fillRect(0, 0, w, h); c.fillStyle = '#23211f'; c.font = `700 ${h * 0.8}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.fillText(type === 'marshal' ? 'L' : `SC 00${(count % 3) + 1}`, w / 2, h * 0.79); }, { px: 256 }); b.position.set(0, y, z); if (z < 0) b.rotation.y = Math.PI; body.add(b); };
+  const plate = (z: number, y = 0.42) => { const b = board(0.52, 0.13, (c, w, h) => { c.fillStyle = '#eceadf'; c.fillRect(0, 0, w, h); c.fillStyle = '#23211f'; c.font = `700 ${h * 0.8}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.fillText(type === 'marshal' ? 'L' : `IN 00${(count % 3) + 1}`, w / 2, h * 0.79); }, { px: 256 }); b.position.set(0, y, z); if (z < 0) b.rotation.y = Math.PI; body.add(b); };
   const face = (z: number, w: number, y = 0.62) => { for (const s of [-1, 1]) { const l = add(new THREE.CylinderGeometry(0.125, 0.125, 0.08, 28), M.lamp, s * w, y, z); l.rotation.x = Math.PI / 2; add(new THREE.TorusGeometry(0.135, 0.025, 10, 28), M.chrome, s * w, y, z - 0.03); } for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(w * 1.45, 0.022, 0.05), M.chrome, 0, y - 0.09 + i * 0.045, z); };
   const bumper = (z: number, w: number) => { const b = add(new THREE.CapsuleGeometry(0.065, w * 2, 6, 14), M.chrome, 0, 0.36, z); b.rotation.z = Math.PI / 2; };
   if (type === 'tank') {
@@ -43,5 +44,5 @@ export function buildVehicle(type: CarType): Vehicle {
     } else { add(shell([[-0.72, 0.84], [-0.36, 1.36], [0.82, 1.36], [1.12, 0.84]], 1.36, 0.1), M.glass); add(shell([[-0.36, 1.32], [-0.32, 1.42], [0.76, 1.42], [0.84, 1.32]], 1.28, 0.05), p); for (const z of [0.18]) for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.52, 0.08), p, s * 0.665, 1.1, z); person(-0.3, 1.1, -0.12); }
     for (const s of [-1, 1]) { add(new THREE.BoxGeometry(0.025, 0.03, 2.3), M.chrome, s * 0.79, 0.68, 0); add(new THREE.BoxGeometry(0.03, 0.03, 0.14), M.chrome, s * 0.8, 0.8, 0.3); add(new THREE.BoxGeometry(0.18, 0.11, 0.05), M.tail, s * 0.6, 0.66, 1.53).castShadow = false; } face(-1.52, 0.56); bumper(-1.6, 0.72); bumper(1.6, 0.72); wheels([-0.92, 0.92], 0.72); plate(1.67);
   }
-  g.traverse(o => { o.frustumCulled = true; }); g.name = `${type} of ${NAMES.country}`; return g;
+  g.traverse(o => { o.frustumCulled = true; }); g.name = `${type} of ${NAMES.country}`; for (const o of [body, ...g.wheels, ...(g.driver ? [g.driver] : [])]) live(o); weld(g); return g;
 }

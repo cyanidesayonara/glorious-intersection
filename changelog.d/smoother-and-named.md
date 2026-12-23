@@ -1,0 +1,6 @@
+- The country is the State of Inertia, capital Standstill.
+- Scenes are drawn in about a quarter as many steps, for smoother play on ordinary laptops.
+- Hair, stubble and fur stand in the shade when their owner does, and dark faces no longer glitter.
+- A test mashes every control through every shift, to prove that nobody can get stuck.
+- The bee stands on its own six feet, wherever it lands, and looks into the lens.
+- Choosing another face frees the previous one.

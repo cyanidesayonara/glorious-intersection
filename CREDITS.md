@@ -10,7 +10,7 @@ Design and direction: Santtu Nykänen.
 
 ## Music
 
-Performed by synthesizer from scores in the public domain: Edvard Grieg, In the Hall of the Mountain King (1875), and Nikolai Rimsky-Korsakov, Flight of the Bumblebee (1900). The national anthem of Sciatica is original.
+Performed by synthesizer from scores in the public domain: Edvard Grieg, In the Hall of the Mountain King (1875), and Nikolai Rimsky-Korsakov, Flight of the Bumblebee (1900). The national anthem of Inertia is original.
 
 ## Fonts and libraries
 

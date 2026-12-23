@@ -7,7 +7,7 @@
 5. **Faces are numbered, complexions are named after food.** The form never names an ethnicity.
 6. **The moustache is refused.** It belongs to the Marshal.
 7. **Nobody dies.** People are "selected" for turnips or mulch, by letter, and replaced in the photograph by a plant. A first-class shift brings one back.
-   Names follow the same rule as Chaplin's Tomainia and Bacteria: ailments that sound like places, never a real country or language.
+   The country is the State of Inertia. Its neighbors follow Chaplin's Tomainia and Bacteria: ailments that sound like places, never a real country or language.
 8. **Failing is a cone, not a wall.** A cone costs a relative and the shift does not count, but it can be worked again at once.
 9. **The game ends indoors.** Promotion is the ending, it cannot be failed, and it is quiet on purpose.
 10. **Two views share one picture.** The road and the face are drawn into one high-range target with one glow and film pass. The face view draws only the people layer.

@@ -1,6 +1,6 @@
 # Glorious Intersection
 
-You are Traffic Conductor No. 7 in Lumbar, capital of Sciatica. There are hardly any cars, a giant bronze statue sees everything, and there is a bee on your nose. Hold still.
+You are Traffic Conductor No. 7 in Standstill, capital of the State of Inertia. There are hardly any cars, a giant bronze statue sees everything, and there is a bee on your nose. Hold still.
 
 A short comedy game for the browser. Two sticks are your two arms. Made for a controller with rumble; keyboard and touch also work.
 

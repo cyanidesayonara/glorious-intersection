@@ -13,3 +13,5 @@ You direct traffic with two sticks in a made-up dictatorship, and hold still whi
 - What players would notice goes in `changelog.d/<topic>.md`, one line each. No handover files: the backlog and these docs carry the state.
 - The humor is dry and aimed at power. No blood, no real country, no real leader. Faces portray nobody.
 - Only a person can judge feel. Anything about timing, difficulty, rumble or sound is a proposal until Santtu has played it.
+- Parts that never move are joined by `weld` (`src/view/weld.ts`). Wrap anything that moves on its own in `live(...)`, or it will freeze in place.
+- `node tools/journey.mjs 0 2` plays shifts 0 to 2 through the real page with a pretend controller. Split it into ranges and run them side by side; all ten in one go takes minutes.

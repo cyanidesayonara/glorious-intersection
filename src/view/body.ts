@@ -2,6 +2,7 @@
 // Units are centimetres, feet at y = 0, facing +Z like the head model.
 import * as THREE from 'three';
 import { brass, cloth, cord, patent, surface } from './cloth';
+import { live, weld } from './weld';
 
 export const SHOULDER = { x: 19.5, y: 146, z: -2 }, UPPER = 30, FORE = 28, HEAD_Y = 169.5;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -67,7 +68,7 @@ class Sleeve {
 export interface UniformColors { coat: number; trim: number }
 export class Body {
   readonly root = new THREE.Group(); readonly gloves: [Glove, Glove]; private sleeves: [Sleeve, Sleeve]; private cuffs: THREE.Group[] = []; private boards: THREE.Group[] = []; readonly hand: [THREE.Vector3, THREE.Vector3] = [V(0, 0, 0), V(0, 0, 0)];
-  constructor(glove: ArrayBuffer, colors: UniformColors) {
+  constructor(glove: ArrayBuffer, colors: UniformColors, moves = true) {
     const wool = cloth(colors.coat, 'twill', 14, 0.8), trim = cloth(colors.trim, 'felt', 2, 0.6), gold = new THREE.MeshStandardMaterial({ color: 0xe0aa3e, metalness: 0.85, roughness: 0.36 }), black = patent(), br = brass(); wool.side = trim.side = THREE.DoubleSide;
     const add = (g: THREE.BufferGeometry, m: THREE.Material, at?: THREE.Vector3, to: THREE.Object3D = this.root) => { const o = new THREE.Mesh(g, m); if (at) o.position.copy(at); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
     const out = (o: THREE.Object3D, a: number, y: number) => { const p = coat(a, y), q = coat(a + 0.02, y), r = coat(a, y + 0.5), n = q.sub(p).cross(r.sub(p)).normalize(); if (n.dot(V(Math.sin(a), 0, Math.cos(a))) < 0) n.negate(); o.quaternion.setFromUnitVectors(V(0, 0, 1), n); return n; };
@@ -94,7 +95,7 @@ export class Body {
     }
     // Epaulettes with fringe, and a cord nobody can explain.
     for (const s of [-1, 1]) {
-      const g = new THREE.Group(); g.position.set(s * 16.5, 149.4, -2.4); g.rotation.z = -s * 0.36; this.root.add(g); this.boards[s > 0 ? 0 : 1] = g; const bd = add(new THREE.CapsuleGeometry(3.1, 8.5, 8, 28), trim, V(0, 0, 0), g); bd.rotation.z = Math.PI / 2; bd.scale.set(0.28, 1, 1); const e2 = add(new THREE.CylinderGeometry(4.9, 4.9, 1.0, 48), gold, V(s * 5.2, 0.1, 0), g); e2.scale.set(1, 1, 1.1); add(new THREE.CylinderGeometry(3.7, 3.7, 1.2, 40), trim, V(s * 5.2, 0.15, 0), g); const star = add(new THREE.OctahedronGeometry(1.5), br, V(s * 5.2, 1, 0), g); star.scale.y = 0.4; const b = add(new THREE.SphereGeometry(0.9, 20, 12), br, V(-s * 5.2, 1, 0), g); b.scale.y = 0.6;
+      const g = live(new THREE.Group()); g.position.set(s * 16.5, 149.4, -2.4); g.rotation.z = -s * 0.36; this.root.add(g); this.boards[s > 0 ? 0 : 1] = g; const bd = add(new THREE.CapsuleGeometry(3.1, 8.5, 8, 28), trim, V(0, 0, 0), g); bd.rotation.z = Math.PI / 2; bd.scale.set(0.28, 1, 1); const e2 = add(new THREE.CylinderGeometry(4.9, 4.9, 1.0, 48), gold, V(s * 5.2, 0.1, 0), g); e2.scale.set(1, 1, 1.1); add(new THREE.CylinderGeometry(3.7, 3.7, 1.2, 40), trim, V(s * 5.2, 0.15, 0), g); const star = add(new THREE.OctahedronGeometry(1.5), br, V(s * 5.2, 1, 0), g); star.scale.y = 0.4; const b = add(new THREE.SphereGeometry(0.9, 20, 12), br, V(-s * 5.2, 1, 0), g); b.scale.y = 0.6;
       const fr = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 4.2, 4, 8), gold, 54), m4 = new THREE.Matrix4(); for (let i = 0; i < 54; i++) { const a = -1.75 + (i / 53) * 3.5; m4.makeRotationFromEuler(new THREE.Euler(Math.sin(a * 7) * 0.05, 0, s * (0.36 + 0.14 * Math.cos(a)))); m4.setPosition(s * (5.2 + Math.cos(a) * 4.9), -2.3, Math.sin(a) * 5.3); fr.setMatrixAt(i, m4); } fr.castShadow = true; g.add(fr);
     }
     for (const [dy, dz] of [[0, 0], [6, 1.5]]) this.root.add(cord(new THREE.CatmullRomCurve3([V(-15.5, 147, 5), V(-14.5, 137 - dy!, 14 + dz!), V(-9, 129 - dy!, 16.2 + dz!), V(-4.2, 131 - dy! * 0.4, 16.8), V(-3.2, 137, 15.6)]), 0.42, 26, gold, 140));
@@ -105,10 +106,11 @@ export class Body {
     }
     const kid = cloth(0xf1eee6, 'felt', 1, 0.45); kid.sheen = 0.3; kid.roughness = 0.75; this.sleeves = [new Sleeve(wool), new Sleeve(wool)]; this.gloves = [new Glove(glove, true, kid), new Glove(glove, false, kid)];
     for (const i of [0, 1]) {
-      this.root.add(this.sleeves[i]!.mesh, this.gloves[i]!.mesh); const c = new THREE.Group(); this.root.add(c); this.cuffs.push(c);
+      this.root.add(live(this.sleeves[i]!.mesh), live(this.gloves[i]!.mesh)); const c = live(new THREE.Group()); this.root.add(c); this.cuffs.push(c);
       add(surface(48, 6, (u, v, o) => { const a = u * Math.PI * 2, r = 6.1 + 0.35 * Math.sin(v * Math.PI); o.set(Math.sin(a) * r, 1.4 + v * 7, Math.cos(a) * r); }), trim, undefined, c); for (const y of [1.6, 8.2]) { const t = add(new THREE.TorusGeometry(6.1, 0.34, 8, 48), gold, V(0, y, 0), c); t.rotation.x = Math.PI / 2; }
       add(surface(48, 8, (u, v, o) => { const a = u * Math.PI * 2, r = 3.1 + 2.0 * v ** 1.4; o.set(Math.sin(a) * r, -1.2 + v * 4.6, Math.cos(a) * r * 1.08); }), Object.assign(cloth(0xf1eee6, 'felt', 1, 0.4), { side: THREE.DoubleSide }), undefined, c);
     }
+    if (moves) weld(this.root);
   }
 
   /**
