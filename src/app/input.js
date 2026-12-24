@@ -63,7 +63,7 @@ export class Input {
   take(act) { const p = this.pressed[act]; this.pressed[act] = false; return !!p; }
   clear() { this.pressed = {}; }
 
-  bump(strong, weak, ms) { const n = performance.now(); if (n > this.kick.until || strong >= this.kick.s) this.kick = { s: strong, w: weak, until: n + ms }; if (this.device === 'touch' && this.rumbleOn) try { navigator.vibrate?.(Math.min(200, ms * strong)); } catch {} }
+  bump(strong, weak, ms) { const n = performance.now(); if (n > this.kick.until || strong >= this.kick.s) this.kick = { s: strong, w: weak, until: n + ms }; const buzz = Math.min(200, ms * strong); if (this.device === 'touch' && this.rumbleOn && buzz) try { if (navigator.vibrate?.(buzz)) this.onBuzz?.(buzz / 1000); } catch {} }
   // Called every frame with the continuous rumble; sent in short overlapping slices.
   rumble(strong, weak) {
     const n = performance.now(); if (n - this.lastRumble < 70) return; this.lastRumble = n;

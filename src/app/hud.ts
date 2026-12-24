@@ -3,14 +3,16 @@ import type { Shift, Pose } from '../sim/shift';
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const DEG = 180 / Math.PI, ANG: Partial<Record<Pose, [number, number]>> = { out: [180, 0], salute: [42, 138], up: [90, 90] }, NAME: Record<Pose, string> = { down: 'At rest', out: 'Go', up: 'Stop', salute: 'Salute', mid: 'Unclear' };
 const KEYS: Record<string, Record<string, string>> = { pad: { turnL: 'LB', turnR: 'RB', swat: 'A', whistle: 'RT' }, keys: { turnL: 'Q', turnR: 'E', swat: 'Space', whistle: 'F' }, touch: { turnL: 'Turn', turnR: 'Turn', swat: 'Swat', whistle: 'Whistle' } };
+/** With a phone in the hands, these are things to do and not buttons to press. */
+const MOVES: readonly (readonly [RegExp, string])[] = [[/Turn with \{turnL\} or \{turnR\}/, 'Turn yourself, phone and all'], [/Press \{swat\}/, 'Flick the phone']];
 const arc = (a: number, w: number) => { const p = (d: number) => `${50 + 38 * Math.cos(d / DEG)} ${50 - 38 * Math.sin(d / DEG)}`; return `M${p(a - w)}A38 38 0 0 0 ${p(a + w)}`; };
 const text = (e: Element, t: string) => { if (e.textContent !== t) e.textContent = t; };
 
 export class Hud {
-  device = 'keys'; private raw = ''; private speech = 0; private chips = [...document.querySelectorAll<HTMLElement>('.chip')];
+  device = 'keys'; motion = false; private raw = ''; private speech = 0; private chips = [...document.querySelectorAll<HTMLElement>('.chip')];
   say(t: string, secs = 5) { if (t) $('speech').textContent = t; $('speaker').classList.toggle('on', !!t); this.speech = secs; }
-  hint(raw: string) { this.raw = raw; const e = $('hint'); e.hidden = !raw; e.textContent = raw.replace(/\{(\w+)\}/g, (_, k: string) => KEYS[this.device]?.[k] ?? k); }
-  rename(device: string) { this.device = device; this.hint(this.raw); }
+  hint(raw: string) { this.raw = raw; const e = $('hint'); e.hidden = !raw; e.textContent = (this.motion ? MOVES.reduce((t, [a, b]) => t.replace(a, b), raw) : raw).replace(/\{(\w+)\}/g, (_, k: string) => KEYS[this.device]?.[k] ?? k); }
+  rename(device: string, motion = false) { this.device = device; this.motion = motion; this.hint(this.raw); }
   pop(t: string, bad = false) { const e = document.createElement('div'); e.className = `pop${bad ? ' bad' : ''}`; e.textContent = t; e.style.setProperty('--dx', `${(Math.random() - 0.5) * 90}px`); e.style.top = `${($('pops').childElementCount % 3) * 44}px`; $('pops').append(e); setTimeout(() => e.remove(), 1400); }
   honk(rel: number) { const c = this.chips.find(e => Number(e.dataset.rel) === rel); if (!c) return; c.classList.remove('honk'); void c.offsetWidth; c.classList.add('honk'); c.dataset.heard = '1.5'; }
   tick(dt: number) { if (this.speech > 0 && (this.speech -= dt) <= 0) $('speaker').classList.remove('on'); }

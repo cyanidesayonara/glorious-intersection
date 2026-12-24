@@ -1,0 +1,1 @@
+- On a phone, turn yourself and the conductor turns, flick the phone to swat, and hold it still when the bee lands. It can be set for sitting or standing, or switched off, in Settings.
