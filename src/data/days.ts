@@ -94,6 +94,45 @@ function* endless(s: Shift): Script {
   yield s.until(cleared(s), 38); s.hush(); s.quota = null; s.score(6);
   s.say('That was all fourteen. The rush hour has been declared historic.', 5.5); yield s.sec(3.5);
 }
+function* roundabout(s: Shift): Script {
+  s.setpiece = 'roundabout';
+  s.say('The Ministry has installed a roundabout. You are the centre of it. Please turn clockwise with civic pride.', 6.5); yield s.sec(4);
+  s.hint('Traffic arrives in a clockwise circle. Turn with it, and watch for the State Omnibus');
+  const waves: readonly (readonly [number, number, 'car' | 'bus'])[] = [
+    [0, 2.3, 'car'], [1, 2.2, 'car'], [2, 2.2, 'bus'], [3, 2.4, 'car'],
+    [0, 2.1, 'car'], [1, 2.2, 'bus'], [2, 2.2, 'car'], [3, 2.1, 'car'],
+  ];
+  for (const [i, [from, gap, type]] of waves.entries()) {
+    if (i === 2) { s.hint(); s.say('Look out for the State Omnibus. Route 1 runs from here to here.', 5.5); }
+    if (i === 5) s.say('A driver has gone round three times. He has been awarded a certificate of enthusiasm.', 5.5);
+    s.spawn(from, type); yield s.sec(gap);
+  }
+  yield s.until(cleared(s), 36);
+  s.say('Inspection of the Rotary Arm. Face the arch: left arm out to circulate, right arm up to halt progress.', 6.5);
+  yield* attention(s, ['out', 'up'], 'Face the statue. Left arm out, right arm straight up');
+  s.silence = 18; s.beeTold = true; yield s.sec(2.5); s.buzz(); yield s.until(() => s.silence! <= 0);
+  s.silence = null; s.end(); s.hush(); s.out.sound('gong'); s.score(8);
+  s.say('Progress has been thoroughly circled. Everybody ended up where they began.', 5.5); yield s.sec(3.5);
+}
+function* drought(s: Shift): Script {
+  s.setpiece = 'drought'; s.rain = 1;
+  s.say('Good morning. The Official Drought enters its four hundred and twelfth day. Please ignore the damp.', 6.5); yield s.sec(4.5);
+  const waves: readonly (readonly [number, number, 'car' | 'bus'])[] = [
+    [3, 2.4, 'car'], [1, 2.3, 'bus'], [0, 2.3, 'car'], [2, 2.3, 'car'], [3, 2.2, 'bus'], [1, 2.2, 'car'], [0, 2.1, 'car'],
+  ];
+  for (const [i, [from, gap, type]] of waves.entries()) {
+    if (i === 1) s.say('The State Omnibus is arriving. Its wipers have been removed for optimism.', 5.5);
+    if (i === 3) s.walk(0, 2.3);
+    if (i === 4) { s.buzz(); s.say('Citizens are reminded that puddles are simply reflections of our bright future.', 5.5); }
+    s.spawn(from, type); yield s.sec(gap);
+  }
+  yield s.until(cleared(s), 36);
+  s.say('Hold still for the Solar Gratitude Salute. Do not squint at the non-existent rain.', 6);
+  yield* attention(s, ['down', 'salute'], 'Face the statue. Right arm in a salute, left arm at rest');
+  s.silence = 18; s.beeTold = true; yield s.sec(2.5); s.buzz(); yield s.until(() => s.silence! <= 0);
+  s.silence = null; s.end(); s.hush(); s.out.sound('gong'); s.score(8);
+  s.say('Thank you. The drought remains bone dry on paper.', 5); yield s.sec(3); s.rain = 0;
+}
 function* exchange(s: Shift): Script {
   s.setpiece = 'exchange';
   s.say(`Under the Cultural Exchange Treaty, we welcome Conductor No. 1 of ${NAMES.neighbor}. Do not look at his posture.`, 6.5); yield s.sec(4.5);
@@ -135,8 +174,10 @@ export const DAYS: readonly Day[] = [
   day('blackout', 'Tuesday, again', 'Festival of Electricity', 'Work in the dark. It is festive.', function* (s) { yield* blackout(s); yield* off(s); }),
   day('maintenance', 'Wednesday, again', 'Head Maintenance', 'The statue’s head is off for polishing. Act watched anyway.', function* (s) { yield* maintenance(s); yield* off(s); }),
   day('endless', 'Thursday, again', 'Endless Rush Hour', 'Direct an endless tide of fourteen cars, plus the Turnip Float.', function* (s) { yield* endless(s); yield* off(s, 'The shift is over. The banners will be folded until next year.'); }),
-  day('exchange', 'Friday, again', 'The Exchange Program', `A conductor from ${NAMES.neighbor} is visiting. Do not embarrass the Ministry.`, function* (s) { yield* exchange(s); yield* off(s, `The shift is over. ${NAMES.neighbor} has been sent a polite invoice.`); }),
-  day('parade', 'Saturday, again', 'The Grand Parade', `Keep the red carpet spotless for ${NAMES.short} and the Turnip.`, function* (s) { yield* parade(s); yield* off(s); }),
-  day('birthday', 'Sunday, again', 'His Birthday', 'Be a candelabrum. Then be a conductor. Then be grateful.', function* (s) { yield* birthday(s); s.say('The guests are arriving. Both of them, several times.'); yield* cars(s, [[3, 2.2], [0, 2.2], [1, 2], [2, 2], [3, 2], [0, 1.9], [1, 1.9], [2, 1.9]], { 3: () => s.walk(0, 2.4) }); yield* motorcade(s, ['tank', 'limo', 'tank', 'limo', 'tank', 'marshal', 'tank'], 'And now the cake. It is coming by tank.', 2); yield* off(s, 'He has noticed you. Please remain where you are.'); }),
+  day('roundabout', 'Friday, again', 'The Roundabout of Progress', 'Turn clockwise with the traffic and mind the State Omnibus.', function* (s) { yield* roundabout(s); yield* off(s); }),
+  day('drought', 'Saturday, again', 'The Official Drought', 'Direct traffic through heavy non-existent rain.', function* (s) { yield* drought(s); yield* off(s, 'The shift is over. Towels are discouraged.'); }),
+  day('exchange', 'Sunday, again', 'The Exchange Program', `A conductor from ${NAMES.neighbor} is visiting. Do not embarrass the Ministry.`, function* (s) { yield* exchange(s); yield* off(s, `The shift is over. ${NAMES.neighbor} has been sent a polite invoice.`); }),
+  day('parade', 'Monday, a third time', 'The Grand Parade', `Keep the red carpet spotless for ${NAMES.short} and the Turnip.`, function* (s) { yield* parade(s); yield* off(s); }),
+  day('birthday', 'Tuesday, a third time', 'His Birthday', 'Be a candelabrum. Then be a conductor. Then be grateful.', function* (s) { yield* birthday(s); s.say('The guests are arriving. Both of them, several times.'); yield* cars(s, [[3, 2.2], [0, 2.2], [1, 2], [2, 2], [3, 2], [0, 1.9], [1, 1.9], [2, 1.9]], { 3: () => s.walk(0, 2.4) }); yield* motorcade(s, ['tank', 'limo', 'tank', 'limo', 'tank', 'marshal', 'tank'], 'And now the cake. It is coming by tank.', 2); yield* off(s, 'He has noticed you. Please remain where you are.'); }),
 ];
 export const level = (i: number) => i / (DAYS.length - 1);

@@ -2,18 +2,17 @@
 
 ## Needs Santtu
 
-- Play all fourteen shifts with a controller. Is holding the salute tense or tiring? Is the rumble useful? Which shift is too easy?
-- Fog and blackout are untested by eyes: the bots see through both.
+- Play all sixteen shifts with a controller. Is holding the salute tense or tiring? Is the rumble useful? Which shift is too easy?
+- Fog, blackout, and the Official Drought rain are untested by eyes: the bots see through all three.
 - Names: the State of Inertia, its capital Standstill, General Gridlock, The Stationary Times, and Admiral Bubbles. All of them live in `src/data/names.ts`.
 - Listen to the orchestra. Would a recorded one be funnier, or less funny?
 - Phone motion, on a real phone (OnePlus 12, Chrome): never tried on one. Is 40 degrees right sitting and 90 standing? Does a flick always swat, and never by accident? Does working the arms with the thumbs anger the bee? All the numbers are at the top of `src/app/motion.ts`.
 
 ## Next
 
-1. Tune from the first playtest (especially fog, blackout, salute feel, rumble, and phone motion).
+1. Tune from the first playtest (especially fog, blackout, rain, salute feel, rumble, and phone motion).
 2. Desktop build with working rumble everywhere.
 
 ## Ideas
 
 - Two players, one arm each.
-- A roundabout intersection scenario.

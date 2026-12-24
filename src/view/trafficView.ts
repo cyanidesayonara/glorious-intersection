@@ -24,6 +24,6 @@ export class TrafficView {
   }
   puff(x: number, y: number, z: number, n = 10, s = 1) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(this.puffG, this.puffM.clone()); m.position.set(x, y, z); this.scene.add(m); this.puffs.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 5, 1 + Math.random() * 3, (Math.random() - 0.5) * 5), life: 1, s: s * (0.6 + Math.random()) }); } }
   /** Builds one of each in advance so the first tank does not cause a pause. */
-  warm() { for (const [t, n] of [['car', 5], ['limo', 4], ['tank', 4], ['marshal', 1], ['float', 1]] as const) this.spare.set(t, Array.from({ length: n }, () => { const v = this.make(t); v.visible = false; v.position.set(LANE, 0, -300); this.scene.add(v); return v; })); }
+  warm() { for (const [t, n] of [['car', 5], ['limo', 4], ['tank', 4], ['marshal', 1], ['float', 1], ['bus', 2]] as const) this.spare.set(t, Array.from({ length: n }, () => { const v = this.make(t); v.visible = false; v.position.set(LANE, 0, -300); this.scene.add(v); return v; })); }
   get tint() { return this.puffM.color; }
 }

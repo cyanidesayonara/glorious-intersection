@@ -1,6 +1,7 @@
 // Screens, days and the loop. The rules are in sim/, the pictures in view/, the jokes in data/.
 import '@fontsource/bowlby-one'; import '@fontsource-variable/archivo'; import './style.css';
 import { Sound } from '../audio/audio.js';
+import { commendations, freshCareer, recordDesk, recordShift } from '../data/career';
 import { DAYS, level } from '../data/days';
 import { NAMES } from '../data/names';
 import { AGES, consequence, dossier, EYES, FACES, family, grade, HAIR, MEDALS, randomName, randomPerson, reactions, SHAVES, TONES, type Option, type Person, type Verdict } from '../data/people';
@@ -14,13 +15,13 @@ import { askForMotion, listen, Motion, type MotionMode } from './motion';
 import { load, newFamily, store } from './save';
 import { World } from './world';
 
-type Mode = 'load' | 'title' | 'form' | 'week' | 'play' | 'news' | 'letter' | 'office';
+type Mode = 'load' | 'title' | 'form' | 'week' | 'dossier' | 'play' | 'news' | 'letter' | 'office';
 const save = load(), input = new Input(), sound = new Sound(), hud = new Hud(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let world: World, mode: Mode = 'load', shift: Shift | null = null, desk: Desk | null = null, day = 0, paused = false, coneT = 0, t = 0, since = 0, after: () => void = () => {};
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const call = (n: string, a?: number) => (sound as unknown as Record<string, ((a?: number) => void) | undefined>)[n]?.(a);
 
 function go(m: Mode) {
-  mode = m; since = 0; document.body.dataset.mode = m === 'office' ? 'play' : m; document.body.classList.toggle('desk', m === 'office'); for (const id of ['title', 'form', 'week', 'news', 'letter']) $(id).hidden = id !== m; input.clear(); if (m !== 'play' && m !== 'office') { hud.say(''); hud.hint(''); sound.music.play(null); sound.bee(0, 0, 200, 0); document.body.classList.remove('split'); }
+  mode = m; since = 0; document.body.dataset.mode = m === 'office' ? 'play' : m; document.body.classList.toggle('desk', m === 'office'); for (const id of ['title', 'form', 'week', 'dossier', 'news', 'letter']) $(id).hidden = id !== m; input.clear(); if (m !== 'play' && m !== 'office') { hud.say(''); hud.hint(''); sound.music.play(null); sound.bee(0, 0, 200, 0); document.body.classList.remove('split'); }
   const f = $(m)?.querySelector<HTMLElement>('.next, .main'); if (input.device !== 'touch') f?.focus();
 }
 function title() { shift = desk = null; world.sit(false); world.reset(); $('start').textContent = save.person ? 'Report for duty' : 'Apply for the post'; $('renew').hidden = !save.person; go('title'); }
@@ -40,7 +41,7 @@ const line = (a: string, b: string) => { const d = el('div'); d.append(el('dt', 
 function preview() { clearTimeout(pending); pending = window.setTimeout(() => world.person(draft), 60); $('file').replaceChildren(...dossier(draft).map(([a, b]) => line(a, b)), line('Loved ones', family(draft).map(r => r.role.toLowerCase()).join(', ') + '. Noted.')); }
 function form(fresh: boolean) { if (fresh) draft = randomPerson(); ($('name') as HTMLInputElement).value = draft.name; rows(); preview(); go('form'); }
 function submit() {
-  const name = ($('name') as HTMLInputElement).value.trim() || randomName(); save.person = { ...draft, name }; save.family = newFamily(); save.unlocked = 0; save.best = {}; store(save); clearTimeout(pending); world.person(save.person); call('stamp'); const rel = family(save.person);
+  const name = ($('name') as HTMLInputElement).value.trim() || randomName(); save.person = { ...draft, name }; save.family = newFamily(); save.unlocked = 0; save.best = {}; save.career = freshCareer(); store(save); clearTimeout(pending); world.person(save.person); call('stamp'); const rel = family(save.person);
   letter({ kind: 'none', who: -1, heading: 'You have been accepted', text: `Dear ${name}, nobody else applied. We have found this photograph of your family and hung it in our office, where we can see it. ${rel[0]!.name}, who ${rel[0]!.habit}, looks well. Let us all keep it that way.` }, week);
 }
 
@@ -48,11 +49,22 @@ function submit() {
 async function portraits(then: () => void) { const p = save.person!, rel = family(p); $('load').classList.remove('gone'); $('loadtext').textContent = 'Asking your family to sit still'; $('loadbar').style.width = '0'; await world.album.shoot(p, rel, i => { $('loadbar').style.width = `${(i + 1) * 20}%`; }); $('load').classList.add('gone'); then(); }
 function week() {
   void portraits(() => {
-    const p = save.person!, rel = family(p), done = save.best.birthday && save.best.birthday > 1; $('weekwho').textContent = `${p.name}, Traffic Conductor No. 7`; world.album.draw($('wall') as HTMLCanvasElement, rel, save.family); const away = save.family.filter(m => m.status === 'away').length, rev = save.family.filter(m => m.status === 'review').length;
+    const p = save.person!, rel = family(p), done = save.best.birthday && save.best.birthday > 1, fc = DAYS.filter(d => (save.best[d.id] ?? 0) >= 4).length;
+    $('weekwho').textContent = `${p.name}, Traffic Conductor No. 7${fc ? ` · ${fc}/${DAYS.length} First Class` : ''}`; world.album.draw($('wall') as HTMLCanvasElement, rel, save.family); const away = save.family.filter(m => m.status === 'away').length, rev = save.family.filter(m => m.status === 'review').length;
     $('wallcap').textContent = away ? `${away} of your loved ones ${away > 1 ? 'have' : 'has'} never existed. A first-class shift brings one back.` : rev ? 'Someone is being thought about. A first-class shift makes the Ministry forget.' : `Everybody is home. Keep ${NAMES.short} content and they will stay there.`; $('wall').setAttribute('aria-label', `Family portrait: ${rel.map((r, i) => `${r.role} ${r.name}, ${save.family[i]!.status}`).join('; ')}`);
     const names = ['', 'Cone', 'Third class', 'Second class', 'First class'], items = DAYS.map((d, i) => { const li = el('li'), b = el('button') as HTMLButtonElement, open = i <= save.unlocked, best = save.best[d.id] ?? 0; b.disabled = !open; if (i === save.unlocked && !done) b.className = 'next'; const l = el('span'), r = el('span', open ? (best ? names[best] : 'New') : 'Later', 'r'); l.append(el('b', open ? d.title : '. . .'), el('small', open ? `${d.weekday}. ${d.order}` : 'You do not need to know this yet')); b.append(l, r); b.onclick = () => play(i); li.append(b); return li; });
     if (done) { const li = el('li'), b = el('button', '', 'next') as HTMLButtonElement, l = el('span'); l.append(el('b', 'The Desk'), el('small', 'Your office. Your chair. Your light.')); b.append(l, el('span', 'Promoted', 'r')); b.onclick = office; li.append(b); items.unshift(li); } const shown = items.slice(0, Math.min(items.length, save.unlocked + (done ? 2 : 2))); if (shown.length < items.length) { const n = items.length - shown.length; shown.push(el('li', `and ${n} more ${n === 1 ? 'shift' : 'shifts'} you do not need to know about`, 'more')); } $('days').replaceChildren(...shown); go('week'); $('days').querySelector('.next')?.scrollIntoView({ block: 'nearest' });
   });
+}
+function openFile() {
+  const p = save.person!, c = save.career, fc = DAYS.filter(d => (save.best[d.id] ?? 0) >= 4).length, list = commendations(c, save.best, save.family);
+  $('dossub').textContent = `${p.name} · Traffic Conductor No. 7 · ${list.filter(x => x.earned).length}/${list.length} commendations`;
+  $('dosstats').replaceChildren(...([
+    ['Shifts worked', c.shifts], ['First-class shifts', `${fc} / ${DAYS.length}`], ['Vehicles directed', c.through], ['Collisions', c.crashes],
+    ['Bee stings', c.stings], ['Longest pose', `${c.bestStill} s`], ['Cones issued', c.cones], ['Forms approved', c.stamped], ['Nothing checked', c.nothings],
+  ] as [string, string | number][]).map(([a, b]) => line(a, String(b))));
+  $('dosmedals').replaceChildren(...list.map(m => { const li = el('li', '', m.earned ? 'on' : ''); li.append(el('b', m.earned ? `${m.title} — Awarded` : m.title), el('small', m.detail)); return li; }));
+  go('dossier');
 }
 
 // ---------- A shift ----------
@@ -65,7 +77,7 @@ const hands: Hands = { get sticks() { return input.sticks; }, get speed() { cons
 function play(i: number) { actLabel('swat', 'Swat'); actLabel('whistle', 'Whistle'); day = i; desk = null; world.sit(false); world.reset(); sound.start(); sound.music.restart('king'); sound.music.restart('bee'); shift = new Shift(DAYS[i]!.script, world, report, Math.random, level(i)); coneT = 0; go('play'); (document.activeElement as HTMLElement | null)?.blur(); }
 function finish() {
   const s = shift!, g = grade(s.dignity, s.cone), rel = family(save.person!), photo = world.flush(), rank = { cone: 1, poor: 2, fair: 3, good: 4 }[g], d = DAYS[day]!, first = !(save.best[d.id]! > 1); const [h, sub] = STORIES[photo.kind], v = consequence(g, save.family, rel);
-  save.best[d.id] = Math.max(save.best[d.id] ?? 0, rank); if (!s.cone) save.unlocked = Math.max(save.unlocked, Math.min(DAYS.length - 1, day + 1)); store(save); $('mast').textContent = NAMES.paper; $('head').textContent = s.cone ? 'Traffic cone promoted' : h; $('sub').textContent = s.cone ? `It replaces Conductor No. 7, who is resting. In other news: ${h.toLowerCase()}.` : sub;
+  recordShift(save.career, s); save.best[d.id] = Math.max(save.best[d.id] ?? 0, rank); if (!s.cone) save.unlocked = Math.max(save.unlocked, Math.min(DAYS.length - 1, day + 1)); store(save); $('mast').textContent = NAMES.paper; $('head').textContent = s.cone ? 'Traffic cone promoted' : h; $('sub').textContent = s.cone ? `It replaces Conductor No. 7, who is resting. In other news: ${h.toLowerCase()}.` : sub;
   photo.canvas.setAttribute('role', 'img'); photo.canvas.setAttribute('aria-label', 'Press photograph of the shift'); $('photo').replaceChildren(photo.canvas); $('stats').replaceChildren(...([['Dignity', `${Math.round(s.dignity)}%`], ['Cars sent through', s.stats.through], ['Collisions', s.stats.crashes], ['Stings', s.stats.stings], ...(s.bestStill > 3 ? [['Longest pose', `${Math.round(s.bestStill)} s`]] : [])] as [string, string | number][]).map(([a, b]) => line(a, String(b)))); $('medal').textContent = MEDALS[g];
   $('notes').replaceChildren(...reactions(g, save.family, rel, day).map(n => { const li = el('li'); li.append(el('b', `${n.who}: `), n.line); return li; }));
   const promoted = d.id === 'birthday' && !s.cone; $('newsok').textContent = promoted ? 'Open the envelope' : 'Read your post'; after = promoted ? () => (first ? letter({ kind: 'none', who: -1, heading: 'You are promoted', text: `Dear ${save.person!.name}, ${NAMES.leader} has noticed that you are still there. You will operate the national traffic light, from a chair, indoors. Your arms are thanked for their service and may now go down.` }, () => afterwards(v, office)) : afterwards(v, week)) : () => afterwards(v, week); sound.music.play(null); go('news'); call(g === 'cone' ? 'tut' : 'good');
@@ -83,7 +95,7 @@ function office() {
   });
 }
 function retire() {
-  const home = save.family.filter(m => m.status !== 'away').length, n = desk!.through, st = desk!.stamped, no = desk!.nothings; world.sit(false); desk = null; world.reset();
+  const home = save.family.filter(m => m.status !== 'away').length, n = desk!.through, st = desk!.stamped, no = desk!.nothings; recordDesk(save.career, desk!); store(save); world.sit(false); desk = null; world.reset();
   const extra = `${st ? `, stamped ${st} ${st === 1 ? 'form' : 'forms'}` : ''}${no ? `, and checked the button that does nothing ${no} ${no === 1 ? 'time' : 'times'}` : ''}`;
   letter({ kind: 'none', who: -1, heading: 'Employee of the month', text: `You let ${n} ${n === 1 ? 'car' : 'cars'} through, sitting down${extra}. ${home === 5 ? 'Your whole family came to look at your window. They waved. The waving has been filed, under good.' : home ? `The ${home === 1 ? 'one relative' : `${home} relatives`} you still have came to look at your window. The others send turnips.` : 'Your desk has room for a photograph. The plant looks well.'} Thank you for standing in our road.` }, title);
 }
@@ -98,7 +110,7 @@ function device() { const d = input.device as string, ps = (input as unknown as 
 // ---------- Moving about the menus with a controller ----------
 let nav = 0;
 function menus(dt: number) {
-  const root = paused ? $('pause') : mode === 'title' || mode === 'form' || mode === 'week' || mode === 'news' || mode === 'letter' ? $(mode) : null; if (!root) return; if (input.device !== 'pad') { if (input.take('start') && paused) pause(false); return; }
+  const root = paused ? $('pause') : mode === 'title' || mode === 'form' || mode === 'week' || mode === 'dossier' || mode === 'news' || mode === 'letter' ? $(mode) : null; if (!root) return; if (input.device !== 'pad') { if (input.take('start') && paused) pause(false); return; }
   const s = input.sticks[0]!, dir = input.take('up') ? [0, -1] : input.take('down') ? [0, 1] : input.take('left') ? [-1, 0] : input.take('right') ? [1, 0] : null; nav -= dt; let d = dir; if (!d && Math.hypot(s.x, s.y) > 0.6) { if (nav <= 0) { d = Math.abs(s.x) > Math.abs(s.y) ? [Math.sign(s.x), 0] : [0, -Math.sign(s.y)]; nav = 0.24; } } else if (Math.hypot(s.x, s.y) < 0.3) nav = 0;
   const all = [...root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')].filter(b => b.offsetParent); let at = document.activeElement as HTMLElement | null; if (!at || !all.includes(at as HTMLButtonElement)) { at = root.querySelector<HTMLElement>('.next, .main') ?? all[0] ?? null; at?.focus(); }
   if (d && at) { const a = at.getBoundingClientRect(), ax = a.x + a.width / 2, ay = a.y + a.height / 2; let best: HTMLElement | null = null, cost = 1e9; for (const b of all) { if (b === at) continue; const r = b.getBoundingClientRect(), dx = r.x + r.width / 2 - ax, dy = r.y + r.height / 2 - ay, f = dx * d[0]! + dy * d[1]!, o = Math.abs(dx * d[1]!) + Math.abs(dy * d[0]!); if (f < 6) continue; const c = f + o * 1.6; if (c < cost) { cost = c; best = b; } } if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); call('click'); } }
@@ -122,16 +134,16 @@ function tick(dt: number) {
   }
   const c = world.cams; if (mode !== 'play' && mode !== 'office' && mode !== 'form') c.faceRect = null; hud.monitor((mode === 'play' || mode === 'office') && c.faceRect ? c.faceRect : null, c.split > 0.5, desk ? 1 : Math.min(1, Math.max(c.pip, c.split) * 2)); if (mode === 'play' && shift) hud.show(shift, c.split > 0.5, dt); else for (const e of document.querySelectorAll<HTMLElement>('.chip,#clock')) e.hidden = true;
 }
-let last = 0; const covered = () => (mode === 'week' || mode === 'letter' || mode === 'news') && since > 0.5;
+let last = 0; const covered = () => (mode === 'week' || mode === 'dossier' || mode === 'letter' || mode === 'news') && since > 0.5;
 function frame(now: number) { const ms = now - last; last = now; tick(Math.min(0.05, ms / 1000)); if (!covered() || Math.floor(now / 100) !== Math.floor((now - ms) / 100)) world.draw(); if (!covered() && !paused) world.stage.pace(ms); }
 
 async function boot() {
   document.body.dataset.device = input.device; world = await World.create($('view') as HTMLCanvasElement, (k, s) => { $('loadbar').style.width = `${k * 100}%`; $('loadtext').textContent = s; }); picked = world.stage.quality; if (save.settings.quality) world.stage.setQuality(save.settings.quality); if (save.person) world.person(save.person); apply();
   $('start').onclick = () => { void askForMotion(); sound.start(); if (save.person) week(); else form(false); }; $('renew').onclick = () => { sound.start(); form(true); }; $('dice').onclick = () => { const n = randomName(); ($('name') as HTMLInputElement).value = n; draft = { ...draft, name: n, seed: Math.floor(Math.random() * 1e9) }; preview(); }; $('name').oninput = e => { draft = { ...draft, name: (e.target as HTMLInputElement).value || draft.name }; }; $('apply').onsubmit = e => { e.preventDefault(); submit(); }; $('formback').onclick = () => { if (save.person) world.person(save.person); title(); };
-  $('weekback').onclick = title; $('settings1').onclick = $('settings2').onclick = () => pause(true); $('letterok').onclick = () => onLetter(); $('newsok').onclick = () => after(); $('again').onclick = () => play(day); $('pauseBtn').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('quit').onclick = () => { pause(false); shift = desk = null; world.sit(false); world.reset(); week(); };
+  $('weekback').onclick = title; $('openfile').onclick = openFile; $('dosback').onclick = week; $('settings1').onclick = $('settings2').onclick = () => pause(true); $('letterok').onclick = () => onLetter(); $('newsok').onclick = () => after(); $('again').onclick = () => play(day); $('pauseBtn').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('quit').onclick = () => { pause(false); shift = desk = null; world.sit(false); world.reset(); week(); };
   $('mute').onclick = () => { save.settings.sound = !save.settings.sound; apply(); }; $('music').onclick = () => { save.settings.music = !save.settings.music; apply(); }; $('rumble').onclick = () => { save.settings.rumble = !save.settings.rumble; apply(); if (save.settings.rumble) input.bump(0.8, 0.5, 250); }; $('quality').onclick = quality; $('motion').onclick = () => { const o: MotionMode[] = ['off', 'sitting', 'standing']; save.settings.motion = o[(o.indexOf(save.settings.motion) + 1) % 3]!; apply(); };
   input.bindTouch([$('zoneL'), $('zoneR')], [...document.querySelectorAll<HTMLElement>('#acts button')]); Object.assign(input, { onDevice: device, onBuzz: (s: number) => motion.buzz(performance.now() / 1000, s) }); listen(motion, device); device(); addEventListener('gamepadconnected', device); addEventListener('gamepaddisconnected', device); addEventListener('resize', () => { world.stage.resize(); world.cams.snap(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && (mode === 'play' || mode === 'office')) pause(true); });
-  title(); world.update(0.016, 'title', null, null, calm); world.draw(); $('load').classList.add('gone'); if (import.meta.env.DEV || location.hash === '#debug') Object.assign(window, { game: { motion, title, world, save, input, hud, play, office, week, tick, form, get shift() { return shift; }, get desk() { return desk; }, get mode() { return mode; }, set stop(v: boolean) { stopped = v; } } }); (window as unknown as { ready: boolean }).ready = true; last = performance.now(); requestAnimationFrame(n => { last = n; loop(n); });
+  title(); world.update(0.016, 'title', null, null, calm); world.draw(); $('load').classList.add('gone'); if (import.meta.env.DEV || location.hash === '#debug') Object.assign(window, { game: { motion, title, world, save, input, hud, play, office, week, openFile, tick, form, get shift() { return shift; }, get desk() { return desk; }, get mode() { return mode; }, set stop(v: boolean) { stopped = v; } } }); (window as unknown as { ready: boolean }).ready = true; last = performance.now(); requestAnimationFrame(n => { last = n; loop(n); });
 }
 let stopped = false; function loop(n: number) { requestAnimationFrame(loop); if (!stopped) frame(n); }
 boot().catch((e: unknown) => { console.error(e); $('loadtext').textContent = `The capital could not be built. ${e instanceof Error ? e.message : ''} Reload the page, or try Chrome or Edge.`; });

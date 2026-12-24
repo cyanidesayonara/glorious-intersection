@@ -1,0 +1,3 @@
+- Added The Roundabout of Progress shift with clockwise traffic waves, rotary pavement arrows, corner planters, and the crimson-and-cream State Omnibus (Route 1: Here to Here).
+- Added The Official Drought shift with falling 3D rain, storm lighting, overflowing rationing barrels, and a cheerful sunny-yellow drought banner.
+- Added the Ministry personnel file ("Your file") on the Week screen tracking career totals and six Ministry commendations.

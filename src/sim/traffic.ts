@@ -1,9 +1,9 @@
 // Cars come out of an arch, obey the arms far too literally, and leave through another arch. No pictures here: see view/trafficView.ts.
-export type CarType = 'car' | 'limo' | 'tank' | 'marshal' | 'float';
+export type CarType = 'car' | 'limo' | 'tank' | 'marshal' | 'float' | 'bus';
 export const LANE = 3.25, STOP = 12, END = 118;
 /** Travel direction of a car arriving from the north, east, south, west. */
 export const MOVE = [[0, 1], [-1, 0], [0, -1], [1, 0]] as const;
-export const LENGTH: Record<CarType, number> = { car: 3.2, limo: 5.9, tank: 5, marshal: 3.2, float: 5.2 };
+export const LENGTH: Record<CarType, number> = { car: 3.2, limo: 5.9, tank: 5, marshal: 3.2, float: 5.2, bus: 6.2 };
 export interface Car { id: number; from: number; type: CarType; len: number; wid: number; d: number; v: number; wait: number; honk: number; vip: boolean; committed: boolean; out: boolean; gone: boolean; stuck: boolean; screeched: boolean; t: number; x: number; y: number; z: number; pitch: number; yaw: number; roll: number; wreck: number; vx: number; vy: number; vz: number; spin: number }
 export interface TrafficEvents { honk(c: Car): void; through(c: Car): void; screech(): void; crash(x: number, z: number, a: Car, b: Car): void }
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
