@@ -17,7 +17,7 @@ export class Traffic {
     const c: Car = { id: ++this.n, from, type, len, wid: 1.7, d, v: 16, wait: 0, honk: 0, vip: type !== 'car', committed: false, out: false, gone: false, stuck: false, screeched: false, t: 0, x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, wreck: 0, vx: 0, vy: 0, vz: 0, spin: 0 };
     this.cars.push(c); this.place(c); return c;
   }
-  private place(c: Car) { const [mx, mz] = MOVE[c.from]!, m = c.type === 'marshal', off = LANE + (m ? Math.sin(c.t * 4.2) * 0.8 : 0); c.x = -mx * c.d - mz * off; c.z = -mz * c.d + mx * off; c.yaw = Math.atan2(-mx, -mz) + (m ? -Math.cos(c.t * 4.2) * 0.22 : 0); }
+  private place(c: Car) { const [mx, mz] = MOVE[c.from]!, m = c.type === 'marshal', off = LANE + (m ? Math.sin(c.t * 4.2) * 0.55 : 0); c.x = -mx * c.d - mz * off; c.z = -mz * c.d + mx * off; c.yaw = Math.atan2(-mx, -mz) + (m ? -Math.cos(c.t * 4.2) * 0.16 : 0); }
 
   /** open: which of the four approaches may go. halt: everyone brakes, even in the middle. */
   update(dt: number, open: readonly boolean[], halt: boolean, hurry: boolean, ev: Partial<TrafficEvents>) {

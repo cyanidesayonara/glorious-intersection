@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NAMES } from '../data/names';
 import type { CarType } from '../sim/traffic';
+import { buildMarshal, type MarshalAssets } from './marshal';
 import { board } from './materials';
 import { live, weld } from './weld';
 
@@ -19,7 +20,7 @@ const wheelG = (() => { const tyre = new THREE.TorusGeometry(0.235, 0.095, 14, 3
 export interface Vehicle extends THREE.Group { body: THREE.Group; wheels: THREE.Object3D[]; driver?: THREE.Object3D }
 let count = 0;
 
-export function buildVehicle(type: CarType): Vehicle {
+export function buildVehicle(type: CarType, marshal?: MarshalAssets): Vehicle {
   const g = new THREE.Group() as Vehicle, body = new THREE.Group(); g.body = body; g.wheels = []; g.add(body); count++;
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, to: THREE.Object3D = body) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
   const wheels = (zs: number[], w: number, r = 1) => { for (const z of zs) for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * w, 0.33 * r, z); a.scale.setScalar(r); add(wheelG, M.rubber, 0, 0, 0, a); add(hubG, M.chrome, 0, 0, 0, a); g.add(a); g.wheels.push(a); } };
@@ -37,10 +38,14 @@ export function buildVehicle(type: CarType): Vehicle {
   } else {
     const boss = type === 'marshal', p = boss ? M.pink : PAINTS[count % 4]!; add(shell([[-1.42, 0.36], [-1.45, 0.76], [-0.62, 0.9], [1.25, 0.9], [1.45, 0.78], [1.42, 0.36]], 1.56, 0.12), p);
     if (boss) {
-      add(new THREE.BoxGeometry(1.2, 0.3, 1.3), M.ink, 0, 0.82, 0.25); const f = new THREE.Group(); f.position.set(0, 1.18, 0.3); body.add(f); g.driver = f;
-      add(new THREE.SphereGeometry(0.56, 32, 24), M.cloth, 0, 0, 0, f).scale.set(1.05, 0.95, 0.9); add(new THREE.SphereGeometry(0.3, 32, 24), M.skin, 0, 0.66, -0.06, f).scale.set(1, 1.05, 1); add(new THREE.SphereGeometry(0.1, 16, 12), M.skin, 0, 0.64, -0.37, f); for (const s of [-1, 1]) { const mo = add(new THREE.CapsuleGeometry(0.06, 0.2, 6, 14), M.ink, s * 0.13, 0.53, -0.33, f); mo.rotation.z = s * 1.25; add(new THREE.SphereGeometry(0.028, 10, 8), M.ink, s * 0.1, 0.73, -0.33, f); add(new THREE.SphereGeometry(0.1, 14, 10), new THREE.MeshStandardMaterial({ color: 0xf1eee6 }), s * 0.32, 0.12, -0.5, f); add(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 20), M.chrome, s * 0.5, 0.33, 0, f); }
-      add(new THREE.CylinderGeometry(0.31, 0.3, 0.14, 32), M.pink, 0, 0.92, -0.04, f); add(new THREE.CylinderGeometry(0.62, 0.34, 0.2, 40), M.cloth, 0, 1.08, -0.02, f); add(new THREE.CylinderGeometry(0.34, 0.36, 0.035, 32), M.ink, 0, 0.85, -0.16, f); add(new THREE.SphereGeometry(0.07, 14, 10), M.chrome, 0, 1.06, -0.46, f); for (let i = 0; i < 9; i++) add(new THREE.SphereGeometry(0.035, 10, 8), M.chrome, -0.24 + (i % 3) * 0.12, 0.2 - Math.floor(i / 3) * 0.12, -0.5 + Math.floor(i / 3) * 0.01, f);
-      const w = add(new THREE.TorusGeometry(0.22, 0.03, 10, 28), M.ink, 0, 1.18, -0.42); w.rotation.x = -0.5; add(new THREE.BoxGeometry(1.24, 0.34, 0.03), Object.assign(M.glass.clone(), { transparent: true, opacity: 0.3 }), 0, 1.08, -0.62).rotation.x = -0.35;
+      add(new THREE.BoxGeometry(1.14, 0.04, 1.06), M.ink, 0, 0.975, 0.05); add(new THREE.BoxGeometry(1.06, 0.28, 0.14), M.ink, 0, 1.06, 0.52);
+      const f = marshal ? buildMarshal(marshal) : person(0, 1.46, 0.18, true); f.position.set(0, 0.78, 0.18); body.add(f); g.driver = f;
+      const w = add(new THREE.TorusGeometry(0.19, 0.026, 10, 28), M.ink, 0, 1.18, -0.39); w.rotation.x = -0.52;
+      const col = add(new THREE.CylinderGeometry(0.022, 0.022, 0.3, 10), M.chrome, 0, 1.08, -0.49); col.rotation.x = 0.86;
+      const ws = new THREE.Group(); ws.position.set(0, 1.06, -0.58); ws.rotation.x = 0.35; body.add(ws);
+      add(new THREE.BoxGeometry(1.24, 0.34, 0.03), Object.assign(M.glass.clone(), { transparent: true, opacity: 0.3 }), 0, 0, 0, ws);
+      add(new THREE.BoxGeometry(1.28, 0.032, 0.04), M.chrome, 0, 0.18, 0, ws);
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.032, 0.36, 0.04), M.chrome, s * 0.625, 0, 0, ws);
     } else { add(shell([[-0.72, 0.84], [-0.36, 1.36], [0.82, 1.36], [1.12, 0.84]], 1.36, 0.1), M.glass); add(shell([[-0.36, 1.32], [-0.32, 1.42], [0.76, 1.42], [0.84, 1.32]], 1.28, 0.05), p); for (const z of [0.18]) for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.52, 0.08), p, s * 0.665, 1.1, z); person(-0.3, 1.1, -0.12); }
     for (const s of [-1, 1]) { add(new THREE.BoxGeometry(0.025, 0.03, 2.3), M.chrome, s * 0.79, 0.68, 0); add(new THREE.BoxGeometry(0.03, 0.03, 0.14), M.chrome, s * 0.8, 0.8, 0.3); add(new THREE.BoxGeometry(0.18, 0.11, 0.05), M.tail, s * 0.6, 0.66, 1.53).castShadow = false; } face(-1.52, 0.56); bumper(-1.6, 0.72); bumper(1.6, 0.72); wheels([-0.92, 0.92], 0.72); plate(1.67);
   }

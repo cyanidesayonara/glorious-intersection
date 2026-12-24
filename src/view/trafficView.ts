@@ -2,15 +2,16 @@
 import * as THREE from 'three';
 import { LANE, type Car } from '../sim/traffic';
 import { patchBeam } from './beam';
+import type { MarshalAssets } from './marshal';
 import { buildVehicle, type Vehicle } from './vehicles';
 
 export class TrafficView {
   private live = new Map<number, Vehicle>(); private spare = new Map<string, Vehicle[]>(); private puffs: { m: THREE.Mesh; v: THREE.Vector3; life: number; s: number }[] = []; private puffG = new THREE.IcosahedronGeometry(0.5, 2); private puffM = new THREE.MeshStandardMaterial({ color: 0xe5e2dc, transparent: true, opacity: 0.8, roughness: 1 });
-  constructor(private scene: THREE.Scene) {}
+  constructor(private scene: THREE.Scene, private marshal?: MarshalAssets) {}
   private pool = patchBeam();
   /** How strongly headlamps light the road. */
   set night(n: number) { this.pool.uniforms.uA!.value = 0.05 + n * 0.95; }
-  private make(t: Car['type']) { const v = buildVehicle(t), p = new THREE.Mesh(this.poolG, this.pool); p.position.set(0, 0.03, -1.4); p.renderOrder = 2; v.add(p); return v; }
+  private make(t: Car['type']) { const v = buildVehicle(t, t === 'marshal' ? this.marshal : undefined), p = new THREE.Mesh(this.poolG, this.pool); p.position.set(0, 0.03, -1.4); p.renderOrder = 2; v.add(p); return v; }
   private poolG = new THREE.PlaneGeometry(9, 20).rotateX(-Math.PI / 2).translate(0, 0, -10);
   update(cars: readonly Car[], dt: number) {
     const seen = new Set<number>();

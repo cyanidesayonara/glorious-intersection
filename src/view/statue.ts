@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { Body, HEAD_Y } from './body';
 import { buildCap } from './cap';
-import { surface } from './cloth';
 import type { FaceData } from './faceData';
 import { concrete, type Tiles } from './materials';
+import { marshalHair } from './marshal';
 import { weld } from './weld';
 
 export class Statue {
@@ -19,8 +19,7 @@ export class Statue {
     add(face.part('face')); add(face.part('back')); this.eyes = new THREE.MeshBasicMaterial({ color: 0xff3a66 }); this.eyes.toneMapped = false;
     for (const e of [face.head.eyeL, face.head.eyeR]) { const b = add(new THREE.SphereGeometry(face.head.eyeRadius * 0.99, 32, 24)); b.position.fromArray(e); const p = add(new THREE.SphereGeometry(face.head.eyeRadius * 1.02, 32, 16, 0, Math.PI * 2, 0, 0.36), this.eyes); p.rotation.x = Math.PI / 2; p.position.fromArray(e); }
     // The moustache is a national monument in its own right.
-    const lip = lm[33]!, top = lm[51]!; for (const s of [-1, 1]) add(surface(60, 40, (u, w, o) => { const a = w * Math.PI * 2, x = 0.05 + u * 7.4, drop = 0.3 + 1.5 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.62) - 3.1 * Math.max(0, u - 0.66) ** 1.25 * 3, r = (0.35 + 1.05 * Math.sin(Math.min(1, u * 1.15 + 0.12) * Math.PI) ** 0.8) * (1 - u ** 7) + 0.03, groove = 1 + 0.10 * Math.sin(a * 11 + u * 9); o.set(s * x, (lip[1] + top[1]) / 2 + 0.35 - drop + Math.sin(a) * r * 1.0 * groove, (lip[2] + top[2]) / 2 + 0.75 - 2.3 * u * u + Math.cos(a) * r * 0.85 * groove); }));
-    for (const s of [-1, 1]) add(surface(40, 24, (u, w, o) => { const p = lm[(s > 0 ? [22, 23, 24, 25, 26] : [21, 20, 19, 18, 17])[Math.min(4, Math.round(u * 4))]!]!, i = u * 4, k = Math.min(3, Math.floor(i)), q = (n: number) => lm[(s > 0 ? [22, 23, 24, 25, 26] : [21, 20, 19, 18, 17])[n]!]!, t = i - k, A = q(k), B = q(k + 1), a = w * Math.PI * 2, r = 0.62 * Math.sin(Math.min(1, u * 0.9 + 0.1) * Math.PI) ** 0.5 * (1 + 0.12 * Math.sin(a * 7 + u * 20)); void p; o.set(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t + 0.1 - 0.5 * (1 - u) + Math.sin(a) * r * 0.9, A[2] + (B[2] - A[2]) * t + 0.15 + Math.cos(a) * r * 0.7); }));
+    g.add(marshalHair(face, bronze));
     g.add(buildCap(face, { crown: 0x777777, band: 0x777777 })); this.head.position.set(0, 156, -4.5); this.head.add(g); this.head.scale.setScalar(1.12); this.root.add(this.head);
     this.root.traverse(o => { if (o instanceof THREE.Mesh) { if (o.material !== this.eyes) o.material = bronze; o.castShadow = o.receiveShadow = true; } }); weld(body.root, true); weld(this.head); this.root.scale.setScalar(scale); this.root.position.copy(at); this.eyeY = at.y + HEAD_Y * scale * 1.02;
     // Being looked at: a faint cone of light, and an actual spotlight on whoever is in it.
