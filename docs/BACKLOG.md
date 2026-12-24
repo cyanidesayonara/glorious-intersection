@@ -10,15 +10,10 @@
 ## Next
 
 1. Tune from the first playtest (especially fog, blackout, salute feel, and rumble).
-2. More for The Desk: a form to stamp between lights, a second button that does nothing.
-3. The relatives react: a line from each after a good or bad day.
-4. Controller glyphs for PlayStation pads.
-5. Desktop build with working rumble everywhere.
+2. Exchange program: a conductor from neighboring Sciatica who is much better.
+3. More intersections and set pieces across new scenarios (e.g. a roundabout or royal parade route).
+4. Desktop build with working rumble everywhere.
 
 ## Ideas
 
-- Different intersections and set pieces across new scenarios.
-- A shift where the statue is being cleaned and its head is off.
-- Exchange program: a conductor from neighboring Sciatica who is much better.
-- Endless rush hour with a score, in which "endless" means fourteen cars.
 - Two players, one arm each.

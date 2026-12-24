@@ -67,6 +67,33 @@ function* blackout(s: Shift): Script {
   yield* cars(s, [[0, 3], [3, 3], [1, 2.8], [2, 2.8], [0, 2.4], [3, 2.4], [1, 2.2], [0, 2.2], [2, 2.2], [3, 2.2], [1, 2], [0, 2]], { 2: () => s.hint(), 4: () => s.buzz(), 6: () => s.walk(3, 2.3) });
   s.say('The power is back. The street lamp thanks you.', 5); s.night = 0; s.out.sound('gong'); yield s.sec(4);
 }
+function* maintenance(s: Shift): Script {
+  s.setpiece = 'maintenance';
+  s.say(`Good news. ${NAMES.leader}’s head has been removed for polishing. Please continue to feel intimidated by the neck.`, 6.5); yield s.sec(4.5);
+  yield* cars(s, [[3, 2.5], [1, 2.4], [0, 2.4], [2, 2.4], [3, 2.2], [1, 2.2], [0, 2.2]], { 2: () => s.buzz(), 4: () => s.walk(3, 2.3) });
+  s.say('The crane operator is swinging the head past for inspection. Salute the general direction of the crane.', 6.5);
+  yield* attention(s, ['down', 'salute'], 'Face the arch. Salute with your right arm while the head swings past');
+  s.silence = 18; s.beeTold = true; yield s.sec(2.5); s.buzz(); yield s.until(() => s.silence! <= 0);
+  s.silence = null; s.end(); s.hush(); s.out.sound('gong'); s.score(8); s.say('The head is gleaming. It will be bolted back on before anyone notices.', 5); yield s.sec(3.5);
+}
+function* endless(s: Shift): Script {
+  s.setpiece = 'festival'; s.quota = 14;
+  s.say('Citizens, brace yourselves. Today is Endless Rush Hour. All fourteen cars in the republic are out at once.', 6.5); yield s.sec(4);
+  s.hint('Direct all fourteen vehicles, including the State Turnip Float');
+  const waves: readonly (readonly [number, number, 'car' | 'float'])[] = [
+    [3, 2.2, 'car'], [1, 2.1, 'car'], [0, 2.1, 'car'], [2, 2.1, 'car'], [3, 2.0, 'car'], [1, 2.0, 'car'], [3, 2.5, 'float'],
+    [0, 2.0, 'car'], [2, 2.0, 'car'], [1, 1.9, 'car'], [3, 1.9, 'car'], [0, 1.9, 'car'], [2, 1.9, 'car'], [1, 1.8, 'car'],
+  ];
+  for (const [i, [from, gap, type]] of waves.entries()) {
+    if (i === 2) s.hint();
+    if (i === 5) s.buzz();
+    if (i === 6) s.say('Make way for the Prize Turnip Float. It is the same turnip, on wheels.', 5.5);
+    if (i === 9) s.walk(0, 2.3);
+    s.spawn(from, type); yield s.sec(gap);
+  }
+  yield s.until(cleared(s), 38); s.hush(); s.quota = null; s.score(6);
+  s.say('That was all fourteen. The rush hour has been declared historic.', 5.5); yield s.sec(3.5);
+}
 function* birthday(s: Shift): Script {
   s.say(`Today ${NAMES.leader} is forty-nine again. Happy birthday, every year, by order.`, 6); yield s.sec(5); s.say('You are the candelabrum. Both arms up. Do not blow.', 6);
   yield* attention(s, ['up', 'up'], 'Face the statue. Both arms straight up'); s.prop = 'cake'; s.silence = 24; s.beeTold = true; yield s.sec(3); s.buzz(); yield s.until(() => s.silence! < 2); s.silence! += 14; s.say('He has not made a wish yet. He already has everything. Keep holding.', 6); yield s.until(() => s.silence! <= 0); s.silence = null; s.prop = null; s.end(); s.hush(); s.out.sound('gong'); yield s.sec(2);
@@ -84,6 +111,8 @@ export const DAYS: readonly Day[] = [
   day('gym', 'Sunday', 'Compulsory Rest', 'Rest vigorously, and only when told.', function* (s) { yield* gymnastics(s); yield* off(s, 'Sunday is over. It was brought forward.'); }),
   day('motorcade', 'Monday, again', 'The Motorcade', 'Salute with one arm, wave with the other. Do not mix them up.', function* (s) { s.say('Something important is on its way. First, some things that are not.'); yield* cars(s, [[0, 2.4], [2, 2], [1, 2.4], [3, 2.2], [0, 2], [1, 2.2]]); yield* motorcade(s, ['limo', 'limo', 'tank', 'limo', 'marshal', 'limo']); yield* off(s); }),
   day('blackout', 'Tuesday, again', 'Festival of Electricity', 'Work in the dark. It is festive.', function* (s) { yield* blackout(s); yield* off(s); }),
-  day('birthday', 'Wednesday, again', 'His Birthday', 'Be a candelabrum. Then be a conductor. Then be grateful.', function* (s) { yield* birthday(s); s.say('The guests are arriving. Both of them, several times.'); yield* cars(s, [[3, 2.2], [0, 2.2], [1, 2], [2, 2], [3, 2], [0, 1.9], [1, 1.9], [2, 1.9]], { 3: () => s.walk(0, 2.4) }); yield* motorcade(s, ['tank', 'limo', 'tank', 'limo', 'tank', 'marshal', 'tank'], 'And now the cake. It is coming by tank.', 2); yield* off(s, 'He has noticed you. Please remain where you are.'); }),
+  day('maintenance', 'Wednesday, again', 'Head Maintenance', 'The statue’s head is off for polishing. Act watched anyway.', function* (s) { yield* maintenance(s); yield* off(s); }),
+  day('endless', 'Thursday, again', 'Endless Rush Hour', 'Direct an endless tide of fourteen cars, plus the Turnip Float.', function* (s) { yield* endless(s); yield* off(s, 'The shift is over. The banners will be folded until next year.'); }),
+  day('birthday', 'Friday, again', 'His Birthday', 'Be a candelabrum. Then be a conductor. Then be grateful.', function* (s) { yield* birthday(s); s.say('The guests are arriving. Both of them, several times.'); yield* cars(s, [[3, 2.2], [0, 2.2], [1, 2], [2, 2], [3, 2], [0, 1.9], [1, 1.9], [2, 1.9]], { 3: () => s.walk(0, 2.4) }); yield* motorcade(s, ['tank', 'limo', 'tank', 'limo', 'tank', 'marshal', 'tank'], 'And now the cake. It is coming by tank.', 2); yield* off(s, 'He has noticed you. Please remain where you are.'); }),
 ];
 export const level = (i: number) => i / (DAYS.length - 1);
