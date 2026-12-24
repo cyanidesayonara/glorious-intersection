@@ -2,15 +2,18 @@
 import type { Shift, Pose } from '../sim/shift';
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const DEG = 180 / Math.PI, ANG: Partial<Record<Pose, [number, number]>> = { out: [180, 0], salute: [42, 138], up: [90, 90] }, NAME: Record<Pose, string> = { down: 'At rest', out: 'Go', up: 'Stop', salute: 'Salute', mid: 'Unclear' };
+/** What the same arm means to a driver. */
+const MEANS: Record<Pose, string> = { ...NAME, down: 'Wait', up: 'All stop' };
+const STICKS = { outL: 'left stick, to the left', outR: 'right stick, to the right', up: 'either stick, straight up' };
 const KEYS: Record<string, Record<string, string>> = {
-  pad: { turnL: 'LB', turnR: 'RB', swat: 'A', whistle: 'RT', stamp: 'X', nothing: 'B' },
-  ps: { turnL: 'L1', turnR: 'R1', swat: 'Cross', whistle: 'R2', stamp: 'Square', nothing: 'Circle' },
-  keys: { turnL: 'Q', turnR: 'E', swat: 'Space', whistle: 'F', stamp: 'R', nothing: 'G' },
-  touch: { turnL: 'Turn', turnR: 'Turn', swat: 'Swat', whistle: 'Whistle', stamp: 'Stamp', nothing: 'Nothing' },
+  pad: { ...STICKS, turnL: 'LB', turnR: 'RB', swat: 'A', whistle: 'RT', stamp: 'X', nothing: 'B' },
+  ps: { ...STICKS, turnL: 'L1', turnR: 'R1', swat: 'Cross', whistle: 'R2', stamp: 'Square', nothing: 'Circle' },
+  keys: { outL: 'hold A', outR: 'hold the right arrow', up: 'hold W', turnL: 'Q', turnR: 'E', swat: 'Space', whistle: 'F', stamp: 'R', nothing: 'G' },
+  touch: { outL: 'slide your left thumb left', outR: 'slide your right thumb right', up: 'slide a thumb up', turnL: 'the left', turnR: 'the right Turn button', swat: 'Swat', whistle: 'Whistle', stamp: 'Stamp', nothing: 'Nothing' },
 };
 /** With a phone in the hands, these are things to do and not buttons to press. */
 const MOVES: readonly (readonly [RegExp, string])[] = [
-  [/Turn with \{turnL\} or \{turnR\}/, 'Turn yourself, phone and all'],
+  [/Turn with \{turnL\} or \{turnR\}/, 'Turn yourself, phone and all,'],
   [/Press \{swat\}(?! for the light)/, 'Flick the phone'],
 ];
 const arc = (a: number, w: number) => { const p = (d: number) => `${50 + 38 * Math.cos(d / DEG)} ${50 - 38 * Math.sin(d / DEG)}`; return `M${p(a - w)}A38 38 0 0 0 ${p(a + w)}`; };
@@ -33,11 +36,11 @@ export class Hud {
     else if (s.quota !== null) { text(clock.firstElementChild!, String(s.quota)); text(clock.lastElementChild!, s.quota === 1 ? 'car left in endless rush hour' : 'cars left in endless rush hour'); }
     [0, 1].forEach(i => {
       const e = $(i ? 'stR' : 'stL'), z = s.hintZones?.[i] ?? null, st = s.arms[i]!, a = z ? ANG[z] : undefined, dot = e.querySelector('.dot')!; e.querySelector('path')!.setAttribute('d', a ? arc(a[i]!, z === 'out' ? 31 : 25) : ''); (e.querySelector('.rest') as SVGElement).style.display = z === 'down' ? '' : 'none';
-      dot.setAttribute('cx', String(50 + st.x * 38)); dot.setAttribute('cy', String(50 - st.y * 38)); dot.classList.toggle('off', !!z && st.pose !== z); text(e.nextElementSibling!, NAME[st.pose]);
+      dot.setAttribute('cx', String(50 + st.x * 38)); dot.setAttribute('cy', String(50 - st.y * 38)); dot.classList.toggle('off', !!z && st.pose !== z); text(e.nextElementSibling!, (s.ceremony ? NAME : MEANS)[st.pose]);
     });
     const murk = Math.max(s.fog, s.night * 0.6); for (const el of this.chips) {
       const rel = Number(el.dataset.rel), from = (s.heading + rel) % 4, heard = Number(el.dataset.heard ?? 0) > 0; el.dataset.heard = String(Math.max(0, Number(el.dataset.heard ?? 0) - dt)); const cars = s.traffic.cars.filter(c => c.from === from && !c.out && !c.wreck && c.d < 60 - 38 * murk), n2 = cars.length;
-      el.hidden = split || rel === 0 || !(n2 || heard); text(el.firstElementChild!, !n2 ? 'A horn' : murk > 0.4 ? 'Something' : n2 === 1 ? '1 car' : `${n2} cars`); el.classList.toggle('angry', Math.max(0, ...cars.map(c => c.wait)) > s.traffic.patience - 1.5);
+      el.hidden = split || rel === 0 || !(n2 || heard); text(el.firstElementChild!, !n2 ? 'A horn' : murk > 0.4 ? 'Something' : `${n2} ${n2 === 1 ? 'car' : 'cars'}${cars.some(c => c.stuck) ? ' waiting' : ''}`); el.classList.toggle('angry', Math.max(0, ...cars.map(c => c.wait)) > s.traffic.patience - 1.5);
     }
   }
 }

@@ -1,22 +1,32 @@
 // Sixteen shifts and a promotion. Each day is a script; the rules live in sim/shift.ts.
 // Every day adds one idea, and the difficulty (`level`) rises evenly. All of them can be done without a mark.
-import type { Pose, Script, Shift } from '../sim/shift';
+import type { Pose, Script, Shift, Wait } from '../sim/shift';
+import { Coach } from './coach';
 import { NAMES } from './names';
 
 export interface Day { id: string; weekday: string; title: string; order: string; script: (s: Shift) => Script }
 const cleared = (s: Shift) => () => s.traffic.done;
 type Wave = readonly (readonly [number, number])[];
 
+/** The whole trade, one step at a time. Each step waits until it has been done, and says what it did. */
 function* lesson(s: Shift): Script {
+  const c = new Coach(s, 2.5, true), down = (i: number) => () => s.arms[i]!.pose === 'down', up = () => s.arms.some(a => a.pose === 'up'), gone = () => c.mind(s.until(cleared(s), 90));
   s.say(`Good morning, ${NAMES.country}! It is six o’clock. There is no traffic. Well done.`, 6); yield s.sec(4.5);
-  s.say('Correction. There is one car.'); s.spawn(3); yield s.sec(3); s.hint('Car on your left. Point your left arm at it', ['out', null]); yield s.until(cleared(s), 60); s.hint(); yield s.sec(1);
-  s.say('Magnificent. Another car, from the right. It is a different car.'); s.spawn(1); yield s.sec(2.5); s.hint('Now the right arm. Drop it to stop the next car', [null, 'out']); yield s.until(cleared(s), 60); s.hint(); yield s.sec(1);
-  s.say('A car is behind you. It has been there for some time.'); s.spawn(2, 'car', 50); yield s.sec(2); s.hint('Turn with {turnL} or {turnR}, then point at it'); yield s.until(cleared(s), 60); s.hint(); yield s.sec(1.2);
+  s.say('Correction. There is one car.'); const first = s.spawn(3); c.show('A car is coming from your left. It stops at the line by itself, and then it waits for you'); yield c.mind(s.until(() => first.stuck || first.out, 14));
+  c.show('It is waiting on your left. Point at it, and keep pointing until it has passed: {outL}', ['out', null]); yield gone();
+  c.show('Off it goes. Now let go. An arm that is down makes the next car wait', ['down', null]); yield s.sec(2); yield s.until(down(0), 20);
+  s.say('Magnificent. Another car, from the right. It is a different car.'); s.spawn(1); yield s.sec(2.5); c.show('The same on your right. Arm out means go: {outR}', [null, 'out']); yield gone();
+  c.show('Arm out: go. Arm down: wait. That is most of the job', [null, 'down']); yield s.sec(2.5); yield s.until(down(1), 20);
+  s.say('In an emergency, raise one arm. Everybody stops, including those who had plans.', 6); s.spawn(3); yield s.sec(1.5); c.show('One arm straight up freezes everybody, even in the middle. Try it: {up}', ['up', 'down']); yield c.hush(s.until(up, 40));
+  c.show('Nobody moves while it is up'); yield s.sec(1.6); c.show('Let go to carry on'); yield c.hush(s.until(() => !up(), 40)); c.show('Now send the car on your left through, as before', ['out', null]); yield gone(); c.show();
+  s.say('A car is behind you. It has been there for some time.'); s.spawn(2, 'car', 50); yield s.sec(1.5); c.show('You can only point to the sides. Turn with {turnL} or {turnR} until the car is beside you, then point at it'); yield gone();
+  c.show('No need to turn back. You may face any way you like'); yield s.sec(3); c.show();
 }
 /** Cars from the given sides with the given gaps. `at` runs something when a wave starts. */
-function* cars(s: Shift, waves: Wave, at: Record<number, () => void> = {}): Script {
-  for (const [i, [from, gap]] of waves.entries()) { at[i]?.(); s.spawn(from); yield s.sec(gap); }
-  yield s.until(cleared(s), 34); s.hint(); s.hush(); yield s.sec(1.5);
+function* cars(s: Shift, waves: Wave, at: Record<number, () => void> = {}, coach?: Coach): Script {
+  const mind = (w: Wait) => coach ? coach.mind(w) : w;
+  for (const [i, [from, gap]] of waves.entries()) { at[i]?.(); s.spawn(from); yield mind(s.sec(gap)); }
+  yield mind(s.until(cleared(s), coach ? 60 : 34)); s.hint(); s.hush(); yield s.sec(1.5);
 }
 function* attention(s: Shift, want: [Pose, Pose], how: string): Script {
   s.hint(how, want); yield s.until(() => s.heading === 0 && s.arms.every((a, i) => a.pose === want[i] || want[i] === 'down'), 16); while (s.heading) s.turn(s.heading === 3 ? 1 : -1); s.hint(); s.out.sound('gong'); s.begin(want);
@@ -163,8 +173,8 @@ function* off(s: Shift, text = 'The shift is over. Your replacement will arrive 
 const day = (id: string, weekday: string, title: string, order: string, script: (s: Shift) => Script): Day => ({ id, weekday, title, order, script });
 
 export const DAYS: readonly Day[] = [
-  day('first', 'Monday', 'First Day', 'Direct a car. If it goes well, direct another.', function* (s) { yield* lesson(s); s.say('It is getting busy. Four cars. Do not panic. Panic is on Thursdays.', 5); yield* cars(s, [[3, 4], [1, 4], [0, 4], [3, 3]]); yield* off(s); }),
-  day('rush', 'Tuesday', 'Rush Hour', 'Direct all eleven cars. If there are twelve, report the twelfth.', function* (s) { s.say('Citizens, it is rush hour. We expect as many as eleven cars.', 6); yield s.sec(2); yield* cars(s, [[0, 3], [1, 2.8], [3, 3.2], [2, 2.8], [3, 2.8], [1, 3], [0, 2.4], [2, 2.6], [3, 2.6], [0, 2.4], [1, 2]], { 4: () => { s.hint('Hold an arm straight up to freeze everybody'); s.buzz(); }, 6: () => s.hint() }); yield* off(s); }),
+  day('first', 'Monday', 'First Day', 'Direct a car. If it goes well, direct another.', function* (s) { yield* lesson(s); s.say('It is getting busy. Four cars. Do not panic. Panic is on Thursdays.', 5); yield* cars(s, [[3, 4], [1, 4], [0, 4], [3, 3]], {}, new Coach(s, 3)); yield* off(s); }),
+  day('rush', 'Tuesday', 'Rush Hour', 'Direct all eleven cars. If there are twelve, report the twelfth.', function* (s) { const c = new Coach(s, 2.5); s.say('Citizens, it is rush hour. We expect as many as eleven cars.', 6); yield s.sec(2); yield* cars(s, [[0, 3], [1, 2.8], [3, 3.2], [2, 2.8], [3, 2.8], [1, 3], [0, 2.4], [2, 2.6], [3, 2.6], [0, 2.4], [1, 2]], { 2: () => c.show('If two cars are about to meet, one arm straight up freezes everybody: {up}'), 4: () => { c.show(); s.buzz(); } }, c); yield* off(s); }),
   day('silence', 'Wednesday', 'A Minute of Silence', 'A goldfish has died. Grieve upright.', function* (s) { s.say('Good morning. It is Wednesday, by decree.'); yield* cars(s, [[3, 2.8], [1, 2.6], [0, 2.8]]); yield* silence(s); yield* off(s); }),
   day('press', 'Thursday', 'The Foreign Press', 'Make three cars look like a traffic jam.', function* (s) { yield* press(s); yield* off(s, 'The shift is over. The journalist has been given a turnip.'); }),
   day('crossing', 'Friday', 'The Pedestrian', 'Get him across. He is the only one we have.', function* (s) { yield* crossing(s); yield* off(s); }),

@@ -4,6 +4,7 @@
 
 - Play all sixteen shifts with a controller. Is holding the salute tense or tiring? Is the rumble useful? Which shift is too easy?
 - Fog, blackout, and the Official Drought rain are untested by eyes: the bots see through all three.
+- First Day now teaches the arms step by step, and a coach helps on the first two shifts. Is it clear now, and is it ever in the way for somebody who already knows?
 - His gaze is announced: the arch sign, glowing eyes, and a yellow label about half a second before he looks back. Is that fair, or now too easy? Five set pieces (Endless Rush Hour, roundabout, drought, exchange, parade) hang their own banner over the sign, so only the eyes and the label tell you there.
 - Names: the State of Inertia, its capital Standstill, General Gridlock, The Stationary Times, and Admiral Bubbles. All of them live in `src/data/names.ts`.
 - Listen to the orchestra. Would a recorded one be funnier, or less funny?

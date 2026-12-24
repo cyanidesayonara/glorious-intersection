@@ -1,0 +1,3 @@
+- First Day teaches the job one step at a time: arm out to send, arm down to wait, arm up to freeze, turn for the rest.
+- On the first two shifts, a hint tells you what to do whenever everything has come to a stop.
+- The labels under the sticks say Go, Wait and All stop, cars say when they are waiting, and the pause screen lists the rules.
