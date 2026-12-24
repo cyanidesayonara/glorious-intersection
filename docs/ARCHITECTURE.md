@@ -6,7 +6,7 @@
     audio/  synthesized effects and the State Orchestra
     app/    main (screens and loop), world (sim to view), hud, portrait, save, input
 
-**A shift** (`sim/shift.ts`) runs a generator from `data/days.ts`. A script says things, spawns cars, demands poses and waits. The shift reports what happened through `Reporter`; it never plays a sound itself. `level` (0 to 1 across the ten days) scales drift, statue timing, patience, penalties and how much a bee tolerates.
+**A shift** (`sim/shift.ts`) runs a generator from `data/days.ts`. A script says things, spawns cars, demands poses and waits. The shift reports what happened through `Reporter`; it never plays a sound itself. `level` (0 to 1 across the sixteen shifts) scales drift, statue timing, patience, penalties and how much a bee tolerates.
 
 **World** (`app/world.ts`) reads the shift every frame and moves the models. It answers one question for the sim: where the nose, gloves and hat are, so the bee can land on them.
 

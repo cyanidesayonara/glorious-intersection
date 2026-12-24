@@ -1,4 +1,4 @@
-// Ten shifts and a promotion. Each day is a script; the rules live in sim/shift.ts.
+// Sixteen shifts and a promotion. Each day is a script; the rules live in sim/shift.ts.
 // Every day adds one idea, and the difficulty (`level`) rises evenly. All of them can be done without a mark.
 import type { Pose, Script, Shift } from '../sim/shift';
 import { NAMES } from './names';

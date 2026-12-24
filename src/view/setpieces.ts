@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { NAMES } from '../data/names';
 import type { Setpiece } from '../sim/shift';
+import { HALF } from './city';
 import { board } from './materials';
 import { cone } from './props';
 import { live, weld } from './weld';
@@ -230,20 +231,19 @@ export class Setpieces {
       g.fillText('OFFICIAL DROUGHT — DAY 412', w / 2, h * 0.68);
     }, { px: 44 });
     dArch.position.set(0, 15.45, -61.1); D.add(dArch);
-    const notices = ['DO NOT COLLECT SKY WATER', 'SUNSHINE QUOTA MET'];
+    const notices = [['DO NOT COLLECT', 'SKY WATER'], ['SUNSHINE', 'QUOTA MET']];
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const bx = sx * 14.5, bz = sz * 15.2;
       add(D, new THREE.CylinderGeometry(0.55, 0.52, 1.25, 18), steel, bx, 0.85, bz);
       add(D, new THREE.CylinderGeometry(0.5, 0.5, 0.04, 18), waterMat, bx, 1.46, bz);
-      add(D, new THREE.CylinderGeometry(0.06, 0.06, 2.6, 10), steel, sx * 15.2, 1.5, sz * 18.2);
       const label = notices[(sx > 0 ? 1 : 0) ^ (sz > 0 ? 1 : 0)]!;
-      const ns = board(3.6, 1.15, (g, w, h) => {
+      const ns = board(3.4, 1.7, (g, w, h) => {
         g.fillStyle = '#ffc800'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2b2a2d'; g.lineWidth = h * 0.08; g.strokeRect(h * 0.05, h * 0.05, w - h * 0.1, h * 0.9);
         g.fillStyle = '#2b2a2d'; g.textAlign = 'center';
-        fit(g, label, '700 {s}px "Archivo Variable", Arial', h * 0.36, w * 0.88);
-        g.fillText(label, w / 2, h * 0.62);
+        label.forEach((line, i) => { fit(g, line, '800 {s}px "Archivo Variable", Arial', h * 0.34, w * 0.86); g.fillText(line, w / 2, h * (0.44 + i * 0.36)); });
       }, { px: 120, double: true });
-      ns.position.set(sx * 15.2, 2.75, sz * 18.2); ns.rotation.y = (sx < 0 ? 0.35 : -0.35); D.add(ns);
+      // Fastened to the road side of the lamp post (17.5 out, see city.ts). Behind it, the post hides the words.
+      ns.position.set(sx * (HALF + 1.6), 3.1, sz * 17.2); if (sz > 0) ns.rotation.y = Math.PI; D.add(ns);
     }
     weld(D); D.visible = false; this.root.add(D);
   }
