@@ -4,7 +4,7 @@
 
 - Play all fourteen shifts with a controller. Is holding the salute tense or tiring? Is the rumble useful? Which shift is too easy?
 - Fog and blackout are untested by eyes: the bots see through both.
-- Names: the State of Inertia, its capital Standstill and Marshal Gridlock. All of them live in `src/data/names.ts`.
+- Names: the State of Inertia, its capital Standstill, General Gridlock, The Stationary Times, and Admiral Bubbles. All of them live in `src/data/names.ts`.
 - Listen to the orchestra. Would a recorded one be funnier, or less funny?
 - Phone motion, on a real phone (OnePlus 12, Chrome): never tried on one. Is 40 degrees right sitting and 90 standing? Does a flick always swat, and never by accident? Does working the arms with the thumbs anger the bee? All the numbers are at the top of `src/app/motion.ts`.
 
