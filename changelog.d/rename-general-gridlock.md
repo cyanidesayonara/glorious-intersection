@@ -1,0 +1,1 @@
+- Renamed the leader to General Gridlock, the newspaper to The Stationary Times, and the goldfish adviser to Admiral Bubbles.

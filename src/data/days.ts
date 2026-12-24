@@ -136,7 +136,7 @@ export const DAYS: readonly Day[] = [
   day('maintenance', 'Wednesday, again', 'Head Maintenance', 'The statue’s head is off for polishing. Act watched anyway.', function* (s) { yield* maintenance(s); yield* off(s); }),
   day('endless', 'Thursday, again', 'Endless Rush Hour', 'Direct an endless tide of fourteen cars, plus the Turnip Float.', function* (s) { yield* endless(s); yield* off(s, 'The shift is over. The banners will be folded until next year.'); }),
   day('exchange', 'Friday, again', 'The Exchange Program', `A conductor from ${NAMES.neighbor} is visiting. Do not embarrass the Ministry.`, function* (s) { yield* exchange(s); yield* off(s, `The shift is over. ${NAMES.neighbor} has been sent a polite invoice.`); }),
-  day('parade', 'Saturday, again', 'The Grand Parade', 'Keep the red carpet spotless for the Marshal and the Turnip.', function* (s) { yield* parade(s); yield* off(s); }),
+  day('parade', 'Saturday, again', 'The Grand Parade', `Keep the red carpet spotless for ${NAMES.short} and the Turnip.`, function* (s) { yield* parade(s); yield* off(s); }),
   day('birthday', 'Sunday, again', 'His Birthday', 'Be a candelabrum. Then be a conductor. Then be grateful.', function* (s) { yield* birthday(s); s.say('The guests are arriving. Both of them, several times.'); yield* cars(s, [[3, 2.2], [0, 2.2], [1, 2], [2, 2], [3, 2], [0, 1.9], [1, 1.9], [2, 1.9]], { 3: () => s.walk(0, 2.4) }); yield* motorcade(s, ['tank', 'limo', 'tank', 'limo', 'tank', 'marshal', 'tank'], 'And now the cake. It is coming by tank.', 2); yield* off(s, 'He has noticed you. Please remain where you are.'); }),
 ];
 export const level = (i: number) => i / (DAYS.length - 1);
