@@ -48,6 +48,22 @@ export function buildVehicle(type: CarType, marshal?: MarshalAssets): Vehicle {
     add(new THREE.SphereGeometry(0.965, 28, 12, 0, Math.PI * 2, 0, 1.28), topM, 0, 2.25, 0.8);
     for (let i = 0; i < 8; i++) { const l = add(new THREE.CapsuleGeometry(0.09, 1.1, 4, 8), leaf, Math.sin(i * 0.8) * 0.28, 3.35, 0.8 + Math.cos(i * 0.8) * 0.28); l.rotation.set(Math.cos(i * 0.8) * 0.45, 0, -Math.sin(i * 0.8) * 0.45); }
     person(-0.3, 1.15, -1.35, true); face(-2.52, 0.62, 0.64); bumper(-2.58, 0.84); bumper(2.58, 0.84); wheels([-1.65, 1.55], 0.86, 1.05); plate(2.62, 0.48);
+  } else if (type === 'bus') {
+    const crimson = paint(0xb22a44), cream = paint(0xe8e2d4);
+    add(shell([[-2.95, 0.4], [-3.0, 1.38], [2.95, 1.38], [3.0, 0.4]], 1.9, 0.08), crimson);
+    add(shell([[-2.92, 1.34], [-2.88, 2.38], [2.88, 2.38], [2.92, 1.34]], 1.84, 0.06), M.glass);
+    add(shell([[-2.86, 2.32], [-2.8, 2.52], [2.8, 2.52], [2.86, 2.32]], 1.82, 0.06), cream);
+    for (const z of [-1.8, -0.6, 0.6, 1.8]) for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.06, 0.96, 0.14), cream, s * 0.91, 1.84, z);
+    for (const s of [-1, 1]) { add(new THREE.BoxGeometry(0.04, 0.14, 5.85), cream, s * 0.96, 1.32, 0); add(new THREE.BoxGeometry(0.22, 0.16, 0.05), M.tail, s * 0.68, 0.84, 3.04).castShadow = false; }
+    for (const z of [-1.3, 0.4, 1.7]) add(new THREE.BoxGeometry(0.9, 0.12, 0.7), cream, 0, 2.56, z);
+    const sign = board(1.42, 0.28, (c, w, h) => {
+      c.fillStyle = '#1b1a1d'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffc800'; c.textAlign = 'center';
+      c.font = `700 ${h * 0.56}px "Archivo Variable", Arial`; c.fillText('1 · HERE TO HERE', w / 2, h * 0.72);
+    }, { px: 220 });
+    sign.position.set(0, 2.26, -2.97); sign.rotation.y = Math.PI; body.add(sign);
+    person(-0.42, 1.68, -2.35, true);
+    for (const z of [-1.1, 0.1, 1.3]) person(0.45, 1.72, z);
+    face(-3.03, 0.68, 0.82); bumper(-3.08, 0.9); bumper(3.08, 0.9); wheels([-1.85, 1.85], 0.9, 1.15); plate(3.11, 0.52);
   } else {
     const boss = type === 'marshal', p = boss ? M.pink : PAINTS[count % 4]!; add(shell([[-1.42, 0.36], [-1.45, 0.76], [-0.62, 0.9], [1.25, 0.9], [1.45, 0.78], [1.42, 0.36]], 1.56, 0.12), p);
     if (boss) {

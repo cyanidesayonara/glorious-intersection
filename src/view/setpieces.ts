@@ -18,6 +18,8 @@ export class Setpieces {
   private fest = new THREE.Group();
   private exch = new THREE.Group();
   private par = new THREE.Group();
+  private round = new THREE.Group();
+  private dry = new THREE.Group();
   private cable: THREE.Mesh;
   private flames: THREE.Mesh[] = [];
   private mode: Setpiece = 'none';
@@ -29,6 +31,9 @@ export class Setpieces {
     const crimson = new THREE.MeshStandardMaterial({ color: 0xb22a44, roughness: 0.75, side: THREE.DoubleSide });
     const carpetMat = new THREE.MeshStandardMaterial({ color: 0x9c1c34, roughness: 0.92 });
     const emerald = new THREE.MeshStandardMaterial({ color: 0x265c44, roughness: 0.65, side: THREE.DoubleSide });
+    const shrub = new THREE.MeshStandardMaterial({ color: 0x3b6e3c, roughness: 0.85 });
+    const rotaryBlue = new THREE.MeshStandardMaterial({ color: 0x1e5688, roughness: 0.55 });
+    const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x4b7488, roughness: 0.08, metalness: 0.15, clearcoat: 1 });
     const gold = new THREE.MeshStandardMaterial({ color: 0xe6b83c, roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide });
     const marble = new THREE.MeshStandardMaterial({ color: 0xeae5db, roughness: 0.35 });
     const cream = new THREE.MeshStandardMaterial({ color: 0xf1eee6, roughness: 0.75, side: THREE.DoubleSide });
@@ -75,7 +80,6 @@ export class Setpieces {
     }, { px: 48 });
     mSign.position.set(0, 26.8, -64.9); M.add(mSign);
 
-    // Crane tower, jib, counterweight and live hoist cable suspending the bronze head.
     for (const dx of [-1.2, 1.2]) for (const dz of [-1.2, 1.2]) add(M, new THREE.CylinderGeometry(0.22, 0.24, 48, 8), yellow, 24.5 + dx, 24, -64 + dz);
     for (let y = 6; y <= 46; y += 6) add(M, new THREE.BoxGeometry(2.6, 0.28, 2.6), yellow, 24.5, y, -64);
     const jibDir = new THREE.Vector3(CRANE_TOP.x - 24.5, 0, CRANE_TOP.z - (-64));
@@ -183,6 +187,65 @@ export class Setpieces {
     grandstand(P, -20.5, -21.5, Math.PI / 4);
     grandstand(P, 20.5, -21.5, -Math.PI / 4);
     weld(P); P.visible = false; this.root.add(P);
+
+    // --- Roundabout of Progress: painted rotary ring, corner boxwood planters, blue rotary signs and arch banner. ---
+    const R = this.round;
+    const rArch = board(27.6, 3.2, (g, w, h) => {
+      g.fillStyle = '#1e5688'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f1eee6'; g.lineWidth = h * 0.08; g.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h * 0.88);
+      g.fillStyle = '#f1eee6'; g.textAlign = 'center';
+      fit(g, 'ROUNDABOUT OF PROGRESS — KEEP GOING ROUND', '400 {s}px "Bowlby One", Impact, sans-serif', h * 0.44, w * 0.9);
+      g.fillText('ROUNDABOUT OF PROGRESS — KEEP GOING ROUND', w / 2, h * 0.68);
+    }, { px: 44 });
+    rArch.position.set(0, 15.45, -61.1); R.add(rArch);
+    const ringGeo = new THREE.RingGeometry(5.6, 6.25, 48); ringGeo.rotateX(-Math.PI / 2);
+    add(R, ringGeo, white, 0, 0.018, 0).castShadow = false;
+    const arrowGeo = new THREE.ConeGeometry(0.45, 1.1, 3); arrowGeo.rotateX(Math.PI / 2);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      add(R, arrowGeo, yellow, Math.cos(a) * 5.92, 0.025, Math.sin(a) * 5.92, -a).castShadow = false;
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const px = sx * 14.8, pz = sz * 14.8;
+      add(R, new THREE.CylinderGeometry(1.1, 1.25, 0.8, 12), marble, px, 0.62, pz);
+      add(R, new THREE.DodecahedronGeometry(0.85, 1), shrub, px, 1.38, pz);
+      add(R, new THREE.CylinderGeometry(0.06, 0.06, 2.8, 10), steel, sx * 14.2, 1.6, sz * 17.2);
+      const disc = add(R, new THREE.CylinderGeometry(0.68, 0.68, 0.08, 24), rotaryBlue, sx * 14.2, 2.85, sz * 17.2);
+      disc.rotation.x = Math.PI / 2;
+      const inner = add(R, new THREE.TorusGeometry(0.38, 0.065, 8, 24), white, sx * 14.2, 2.85, sz * 17.2 + (sz < 0 ? 0.05 : -0.05));
+      inner.castShadow = false;
+    }
+    weld(R); R.visible = false; this.root.add(R);
+
+    // --- Official Drought: sunny yellow cartoon-sun arch banner and overflowing rationing rain barrels in pouring rain. ---
+    const D = this.dry;
+    const dArch = board(27.6, 3.2, (g, w, h) => {
+      g.fillStyle = '#ffc800'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b22a44'; g.lineWidth = h * 0.08; g.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h * 0.88);
+      for (const cx of [w * 0.09, w * 0.91]) {
+        g.fillStyle = '#e8541c'; g.beginPath(); g.arc(cx, h * 0.5, h * 0.24, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#e8541c'; g.lineWidth = h * 0.04;
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * h * 0.3, h * 0.5 + Math.sin(a) * h * 0.3); g.lineTo(cx + Math.cos(a) * h * 0.38, h * 0.5 + Math.sin(a) * h * 0.38); g.stroke(); }
+      }
+      g.fillStyle = '#2b2a2d'; g.textAlign = 'center';
+      fit(g, 'OFFICIAL DROUGHT — DAY 412', '400 {s}px "Bowlby One", Impact, sans-serif', h * 0.5, w * 0.72);
+      g.fillText('OFFICIAL DROUGHT — DAY 412', w / 2, h * 0.68);
+    }, { px: 44 });
+    dArch.position.set(0, 15.45, -61.1); D.add(dArch);
+    const notices = ['DO NOT COLLECT SKY WATER', 'SUNSHINE QUOTA MET'];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const bx = sx * 14.5, bz = sz * 15.2;
+      add(D, new THREE.CylinderGeometry(0.55, 0.52, 1.25, 18), steel, bx, 0.85, bz);
+      add(D, new THREE.CylinderGeometry(0.5, 0.5, 0.04, 18), waterMat, bx, 1.46, bz);
+      add(D, new THREE.CylinderGeometry(0.06, 0.06, 2.6, 10), steel, sx * 15.2, 1.5, sz * 18.2);
+      const label = notices[(sx > 0 ? 1 : 0) ^ (sz > 0 ? 1 : 0)]!;
+      const ns = board(3.6, 1.15, (g, w, h) => {
+        g.fillStyle = '#ffc800'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2b2a2d'; g.lineWidth = h * 0.08; g.strokeRect(h * 0.05, h * 0.05, w - h * 0.1, h * 0.9);
+        g.fillStyle = '#2b2a2d'; g.textAlign = 'center';
+        fit(g, label, '700 {s}px "Archivo Variable", Arial', h * 0.36, w * 0.88);
+        g.fillText(label, w / 2, h * 0.62);
+      }, { px: 120, double: true });
+      ns.position.set(sx * 15.2, 2.75, sz * 18.2); ns.rotation.y = (sx < 0 ? 0.35 : -0.35); D.add(ns);
+    }
+    weld(D); D.visible = false; this.root.add(D);
   }
 
   set(mode: Setpiece) {
@@ -191,6 +254,8 @@ export class Setpieces {
     this.fest.visible = mode === 'festival';
     this.exch.visible = mode === 'exchange';
     this.par.visible = mode === 'parade';
+    this.round.visible = mode === 'roundabout';
+    this.dry.visible = mode === 'drought';
   }
 
   update(t: number) {

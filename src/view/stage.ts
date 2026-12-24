@@ -39,10 +39,10 @@ void main(){ vec3 c=texture2D(a,u).rgb+texture2D(b,u).rgb*glow; vec2 q=u-.5; c*=
     for (const o of hide) o.visible = false; const cube = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true }), c = new THREE.CubeCamera(0.3, 1500, cube), pm = new THREE.PMREMGenerator(this.renderer), boot = new THREE.Scene(), dome = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), this.sky); boot.add(dome); this.renderer.autoClear = true; this.scene.environment = pm.fromScene(boot, 0.01, 0.1, 100).texture; this.aim(null); this.renderer.shadowMap.needsUpdate = true; c.position.set(0, 2.2, 0); this.scene.add(c); c.update(this.renderer, this.scene); this.scene.remove(c);
     this.blurred = pm.fromCubemap(cube.texture).texture; this.scene.environment = this.blurred; pm.dispose(); cube.dispose(); this.renderer.autoClear = false; for (const o of hide) o.visible = true; this.road = this.scene.getObjectByName('road') ?? null;
   }
-  /** Weather and electricity. Both are 0 to 1, and both are officially 0. */
-  mood(fog: number, night: number) {
-    const f = this.scene.fog as THREE.FogExp2, u = this.sky.uniforms, day = 1 - night; f.density = 0.0052 + fog * 0.05 + night * 0.006; f.color.setHex(0xbdb4a8).lerp(new THREE.Color(0xc9c7c2), fog).multiplyScalar(1 - night * 0.965); if (night) f.color.lerp(new THREE.Color(0x0a1020), night * 0.6);
-    u.uDim!.value = Math.max(0.02, day ** 2) * (1 + fog * 0.1); u.uFog!.value = Math.min(1, fog * 1.1); (u.uFogC!.value as THREE.Color).copy(f.color); this.dusk = 1 - 0.955 * night; this.haze = 1 - fog * 0.72; this.scene.environmentIntensity = (1 - 0.93 * night) * (1 + fog * 0.1);
+  /** Weather and electricity. All are 0 to 1, and all are officially 0. */
+  mood(fog: number, night: number, rain = 0) {
+    const f = this.scene.fog as THREE.FogExp2, u = this.sky.uniforms, day = 1 - night; f.density = 0.0052 + fog * 0.05 + night * 0.006 + rain * 0.007; f.color.setHex(0xbdb4a8).lerp(new THREE.Color(0xc9c7c2), fog).lerp(new THREE.Color(0x88949e), rain * 0.65).multiplyScalar(1 - night * 0.965); if (night) f.color.lerp(new THREE.Color(0x0a1020), night * 0.6);
+    u.uDim!.value = Math.max(0.02, day ** 2) * (1 + fog * 0.1) * (1 - rain * 0.25); u.uFog!.value = Math.min(1, fog * 1.1 + rain * 0.35); (u.uFogC!.value as THREE.Color).copy(f.color); this.dusk = 1 - 0.955 * night; this.haze = (1 - fog * 0.72) * (1 - rain * 0.32); this.scene.environmentIntensity = (1 - 0.93 * night) * (1 + fog * 0.1) * (1 - rain * 0.15);
   }
   private dusk = 1; private haze = 1;
   /** The sun belongs to the city, except in the close-up, where it belongs to the portrait photographer. */

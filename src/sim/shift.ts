@@ -20,15 +20,15 @@ export interface Walker { side: number; u: number; v: number; dir: 1 | -1; falle
 export const CROSSING = 10.6, KERB = 14.5;
 const wander = (t: number, i: number) => (Math.sin(t * 0.83 + i * 2) + Math.sin(t * 1.37 + i * 5) * 0.7 + Math.sin(t * 2.9 + i) * 0.3) / 1.7;
 
-export type Setpiece = 'none' | 'maintenance' | 'festival' | 'exchange' | 'parade';
+export type Setpiece = 'none' | 'maintenance' | 'festival' | 'exchange' | 'parade' | 'roundabout' | 'drought';
 export class Shift {
   t = 0; dignity = 100; over = false; cone = false; heading = 0;
   /** What the statue demands right now, left hand then right. Null outside ceremonies. */
   demand: [Pose, Pose] | null = null; hintZones: [Pose | null, Pose | null] | null = null;
-  silence: number | null = null; motorcade = false; anthem = false; busy: number | null = null; quota: number | null = null; setpiece: Setpiece = 'none'; prop: 'fish' | 'cake' | null = null; /** How dark it is, and how much of the road the fog has taken. 0 to 1. */ night = 0; fog = 0; walkers: Walker[] = []; private grace = 0;
+  silence: number | null = null; motorcade = false; anthem = false; busy: number | null = null; quota: number | null = null; setpiece: Setpiece = 'none'; prop: 'fish' | 'cake' | null = null; /** How dark it is, how thick the fog, and how heavy the official drought. 0 to 1. */ night = 0; fog = 0; rain = 0; walkers: Walker[] = []; private grace = 0;
   watch = true; yaw = 0; turning = false; private yawTo = 0; private watchT = 5; private fake = false;
   arms = [{ x: 0, y: 0, pose: 'down' as Pose }, { x: 0, y: 0, pose: 'down' as Pose }]; tired = [0, 0]; /** Gymnastics: the bee expects movement. */ gym = false; flail = 0; swat = 0; hurry = 0; ok = true; still = 0; bestStill = 0; quiet = 0; emptyT = 0;
-  readonly stats = { through: 0, crashes: 0, stings: 0, honks: 0 }; readonly traffic: Traffic; readonly bees: Bee[]; beeTold = false; open = [false, false, false, false];
+  readonly stats = { through: 0, crashes: 0, stings: 0, honks: 0, swats: 0, landed: false, hadCeremony: false }; readonly traffic: Traffic; readonly bees: Bee[]; beeTold = false; open = [false, false, false, false];
   private script: Script | null; private wait: Wait | null = null; private dropT = 0; private vipStop = 0; private scold = 0; private crispT = 0; private lastDown = [0, 0]; private was: Pose[] = ['down', 'down'];
   constructor(script: (s: Shift) => Script, places: Places, readonly out: Reporter, readonly random: () => number = Math.random, /** 0 on the first day, 1 on the last. */ readonly level = 0.5) {
     this.traffic = new Traffic(random); this.traffic.patience = 8 - 3.5 * level; const bee = () => new Bee(places, random, { land: s => this.landed(s), sting: () => this.stung() }); this.bees = [bee(), bee()]; this.script = script(this);
@@ -43,7 +43,7 @@ export class Shift {
   say(text: string, secs = 5) { this.out.say(text, secs); }
   hint(raw = '', zones: Shift['hintZones'] = null) { this.hintZones = zones ?? this.demand; this.out.hint(raw); }
   spawn(from: number, type?: CarType, d?: number) { return this.traffic.spawn(from, type, d); }
-  begin(demand: [Pose, Pose]) { this.demand = demand; this.hintZones = demand; this.watch = true; this.watchT = 5.5; this.yawTo = 0; }
+  begin(demand: [Pose, Pose]) { this.demand = demand; this.hintZones = demand; this.stats.hadCeremony = true; this.watch = true; this.watchT = 5.5; this.yawTo = 0; }
   end() { this.demand = null; this.hintZones = null; }
   buzz(n = 1) { this.bees.slice(0, n).forEach(b => b.arrive()); }
   hush() { this.bees.forEach(b => b.leave()); }
@@ -54,7 +54,7 @@ export class Shift {
   score(n: number, text?: string) { this.dignity = clamp(this.dignity + n, 0, 100); if (text) this.out.pop(text, n < 0); }
   turn(k: number) { this.heading = (this.heading + k + 4) % 4; }
 
-  private landed(_: Spot) { this.out.bump(0, 0.6, 120); if (!this.beeTold) { this.beeTold = true; this.out.hint(this.ceremony ? 'Bee! Move slowly. Press {swat}, but only while the statue looks away' : 'Bee! Sudden moves make it sting. Press {swat} while the statue looks away'); } }
+  private landed(_: Spot) { this.stats.landed = true; this.out.bump(0, 0.6, 120); if (!this.beeTold) { this.beeTold = true; this.out.hint(this.ceremony ? 'Bee! Move slowly. Press {swat}, but only while the statue looks away' : 'Bee! Sudden moves make it sting. Press {swat} while the statue looks away'); } }
   private stung() { this.stats.stings++; this.flail = 1.35; this.quiet = 1.5; this.score(-10, 'Stung'); this.out.sound('sting'); this.out.bump(1, 1, 900); this.still = 0; this.out.photo('sting', 8, 0.33); }
   private readonly events = {
     honk: (c: Car) => { this.stats.honks++; this.out.sound('horn', c.id); this.out.bump(0.1, 0.35, 180); this.score(-0.6 - 0.9 * this.level); this.out.honk((c.from - this.heading + 4) % 4); },
@@ -105,7 +105,7 @@ export class Shift {
   }
   private acts(hands: Hands, landed: boolean) {
     for (const [act, k] of [['turnL', -1], ['turnR', 1]] as const) if (hands.take(act)) { if (this.ceremony) { if (this.watch) { this.score(-2, 'Do not turn your back'); this.out.sound('tut'); } } else { this.turn(k); this.out.sound('heel'); this.out.bump(0.25, 0, 80); if (landed) this.bee.anger += 0.5; } }
-    if (hands.take('swat')) { this.swat = 0.34; this.still = 0; this.out.sound('slap'); this.out.bump(0.5, 0.3, 110); const hit = this.bees.map(b => b.swat(this.ceremony ? 5 + this.random() * 3 : 9)).some(Boolean); if (this.watch) { this.score(-8, 'He saw that'); this.out.sound('tut'); this.out.photo('caught', 5, 0.08); } else if (hit) this.out.pop('Unseen'); }
+    if (hands.take('swat')) { this.stats.swats++; this.swat = 0.34; this.still = 0; this.out.sound('slap'); this.out.bump(0.5, 0.3, 110); const hit = this.bees.map(b => b.swat(this.ceremony ? 5 + this.random() * 3 : 9)).some(Boolean); if (this.watch) { this.score(-8, 'He saw that'); this.out.sound('tut'); this.out.photo('caught', 5, 0.08); } else if (hit) this.out.pop('Unseen'); }
     if (hands.take('whistle')) { this.out.sound('whistle'); this.out.bump(0, 0.8, 380); if (this.silence !== null) { this.score(-12, 'It was a minute of silence'); this.out.photo('whistle', 7, 0.1); } else { this.hurry = 2; for (const c of this.traffic.cars) c.wait = 0; } }
   }
   private ceremonyRules(dt: number, want: [Pose, Pose]) {
