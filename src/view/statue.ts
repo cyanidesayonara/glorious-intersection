@@ -8,8 +8,13 @@ import { marshalHair } from './marshal';
 import { CRANE_HEAD } from './setpieces';
 import { weld } from './weld';
 
+function halo() {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = c.height = 64; const f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  f.addColorStop(0, '#fff'); f.addColorStop(0.16, '#fff'); f.addColorStop(0.3, '#777'); f.addColorStop(0.6, '#222'); f.addColorStop(1, '#000'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+
 export class Statue {
-  readonly root = new THREE.Group(); readonly head = new THREE.Group(); readonly eyes: THREE.MeshBasicMaterial; readonly beam: THREE.Mesh; private light: THREE.SpotLight; readonly eyeY: number; private eyePos = new THREE.Vector3();
+  readonly root = new THREE.Group(); readonly head = new THREE.Group(); readonly eyes: THREE.MeshBasicMaterial; readonly beam: THREE.Mesh; private glow = new THREE.SpriteMaterial({ map: halo(), color: 0xff2a50, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }); private light: THREE.SpotLight; readonly eyeY: number; private eyePos = new THREE.Vector3();
   constructor(face: FaceData, glove: ArrayBuffer, tiles: Tiles, at: THREE.Vector3, readonly scale = 0.125) {
     const bronze = concrete(tiles, 0x6b4a2c, 0.35, { metalness: 0.85, roughness: 0.42, patina: true, env: 1.35 }); bronze.side = THREE.DoubleSide;
     const body = new Body(glove, { coat: 0x777777, trim: 0x777777 }, false), v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -22,7 +27,9 @@ export class Statue {
     // The moustache is a national monument in its own right.
     g.add(marshalHair(face, bronze));
     g.add(buildCap(face, { crown: 0x777777, band: 0x777777 })); this.head.position.set(0, 156, -4.5); this.head.add(g); this.head.scale.setScalar(1.12); this.root.add(this.head);
-    this.root.traverse(o => { if (o instanceof THREE.Mesh) { if (o.material !== this.eyes) o.material = bronze; o.castShadow = o.receiveShadow = true; } }); weld(body.root, true); weld(this.head); this.root.scale.setScalar(scale); this.root.position.copy(at); this.eyeY = at.y + HEAD_Y * scale * 1.02;
+    this.root.traverse(o => { if (o instanceof THREE.Mesh) { if (o.material !== this.eyes) o.material = bronze; o.castShadow = o.receiveShadow = true; } }); weld(body.root, true); weld(this.head);
+    // The eyes are two pixels wide from the podium. The glow is what the player really sees, by day and through fog.
+    for (const e of [face.head.eyeL, face.head.eyeR]) { const s = new THREE.Sprite(this.glow); s.position.fromArray(e).add(g.position); s.position.z += 7; s.scale.setScalar(13); this.head.add(s); } this.root.scale.setScalar(scale); this.root.position.copy(at); this.eyeY = at.y + HEAD_Y * scale * 1.02;
     // Being looked at: a faint cone of light, and an actual spotlight on whoever is in it.
     const h = 1, cone = new THREE.CylinderGeometry(0.02, 1, h, 48, 1, true); cone.translate(0, -h / 2, 0); cone.rotateX(-Math.PI / 2);
     this.beam = new THREE.Mesh(cone, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 } }, vertexShader: 'varying float z; varying vec3 n,v; void main(){ z=position.z; vec4 m=modelViewMatrix*vec4(position,1.); v=normalize(-m.xyz); n=normalize(normalMatrix*vec3(position.xy,.0)); gl_Position=projectionMatrix*m; }', fragmentShader: 'varying float z; varying vec3 n,v; uniform float uA; void main(){ float e=pow(abs(dot(normalize(n),normalize(v))),2.); gl_FragColor=vec4(vec3(1.,.22,.38)*uA*e*(1.-z*.75),1.); }' })); this.beam.frustumCulled = false;
@@ -42,6 +49,6 @@ export class Statue {
       this.eyePos.set(0, this.eyeY, this.root.position.z + 1.8);
     }
     const eye = this.eyePos, dist = eye.distanceTo(new THREE.Vector3(0, 1.6, 0)), dir = new THREE.Vector3(0, 1.6, 0).sub(eye).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw), to = eye.clone().addScaledVector(dir, dist);
-    this.beam.position.copy(eye); this.beam.lookAt(to); this.beam.scale.set(2.3, 2.3, dist); (this.beam.material as THREE.ShaderMaterial).uniforms.uA!.value = beam * (watching ? 0.2 : 0.07); this.beam.visible = beam > 0.01; if (watching) this.eyes.color.setRGB(4.5, 0.35, 0.95); else this.eyes.color.setRGB(0.05, 0.03, 0.03); this.light.position.copy(eye); this.light.target.position.copy(to); this.light.intensity = watching ? 2.6 * beam : 0;
+    this.beam.position.copy(eye); this.beam.lookAt(to); this.beam.scale.set(2.3, 2.3, dist); (this.beam.material as THREE.ShaderMaterial).uniforms.uA!.value = beam * (watching ? 0.2 : 0.07); this.beam.visible = beam > 0.01; if (watching) this.eyes.color.setRGB(4.5, 0.35, 0.95); else this.eyes.color.setRGB(0.05, 0.03, 0.03); this.glow.opacity = watching ? 0.9 + Math.sin(t * 2.4) * 0.1 : 0; this.light.position.copy(eye); this.light.target.position.copy(to); this.light.intensity = watching ? 2.6 * beam : 0;
   }
 }

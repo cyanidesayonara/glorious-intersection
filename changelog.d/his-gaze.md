@@ -1,0 +1,3 @@
+- The sign under the statue now turns over with his attention: HE IS LOOKING AT YOU, or HE IS THINKING OF YOU.
+- His eyes glow while he looks, by day and through fog.
+- The label by your dignity turns yellow just before he looks back.

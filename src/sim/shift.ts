@@ -43,6 +43,8 @@ export class Shift {
   say(text: string, secs = 5) { this.out.say(text, secs); }
   hint(raw = '', zones: Shift['hintZones'] = null) { this.hintZones = zones ?? this.demand; this.out.hint(raw); }
   spawn(from: number, type?: CarType, d?: number) { return this.traffic.spawn(from, type, d); }
+  /** His head is on its way back, but he cannot see you yet. */
+  get returning() { return !this.watch && this.yawTo === 0; }
   begin(demand: [Pose, Pose]) { this.demand = demand; this.hintZones = demand; this.stats.hadCeremony = true; this.watch = true; this.watchT = 5.5; this.yawTo = 0; }
   end() { this.demand = null; this.hintZones = null; }
   buzz(n = 1) { this.bees.slice(0, n).forEach(b => b.arrive()); }

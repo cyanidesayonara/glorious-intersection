@@ -27,7 +27,7 @@ export class Hud {
   monitor(r: { x: number; y: number; w: number; h: number } | null, full: boolean, alpha: number) { const m = $('monitor'); m.hidden = !r; if (r) { Object.assign(m.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px`, opacity: String(alpha) }); m.classList.toggle('full', full); } }
   show(s: Shift, split: boolean, dt: number) {
     document.body.classList.toggle('split', split); const bar = $('bar'); bar.style.width = `${s.dignity}%`; bar.classList.toggle('low', s.dignity < 35); text($('pct'), String(Math.round(s.dignity)));
-    const g = $('gaze'); g.classList.toggle('watching', s.watch); text(g.lastElementChild!, s.watch ? 'The statue is watching' : 'The statue is looking away');
+    const g = $('gaze'); g.classList.toggle('watching', s.watch); g.classList.toggle('returning', s.returning); text(g.lastElementChild!, s.watch ? 'He is looking at you' : s.returning ? 'He is about to look' : 'He is looking away');
     const clock = $('clock'), n = s.silence ?? s.busy; clock.hidden = (n === null && s.quota === null) || s.cone;
     if (n !== null) { text(clock.firstElementChild!, `0:${String(Math.ceil(n)).padStart(2, '0')}`); text(clock.lastElementChild!, s.busy !== null ? 'of looking busy remaining' : s.prop === 'cake' ? 'of being a candelabrum' : 'of silence remaining'); }
     else if (s.quota !== null) { text(clock.firstElementChild!, String(s.quota)); text(clock.lastElementChild!, s.quota === 1 ? 'car left in endless rush hour' : 'cars left in endless rush hour'); }
