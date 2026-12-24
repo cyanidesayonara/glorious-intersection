@@ -1,0 +1,4 @@
+- Two new shifts with intersection set pieces: Head Maintenance (the bronze statue's head hangs from a crane while its neck wears a cone) and Endless Rush Hour (festival bunting, roadworks barriers, spectators, and the Prize Turnip Float leading all fourteen cars).
+- The Desk now has Ministry forms to stamp between lights and a second button that does nothing, with commentary if you keep checking.
+- Your relatives at home (including Deputy the goat) now leave a reaction line in the newspaper after every shift.
+- PlayStation controllers now show L1, R1, Cross, Square, Circle, and R2 labels automatically.

@@ -1,14 +1,14 @@
 // Gamepad first. Keyboard and touch drive the same two virtual sticks.
 const DEAD = 0.18;
 const KEYS = { left: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], right: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], alt: ['KeyJ', 'KeyL', 'KeyI', 'KeyK'] };
-const BUTTONS = { turnL: [4], turnR: [5], swat: [0, 2], whistle: [1, 7], start: [9], up: [12], down: [13], left: [14], right: [15] };
-const KEYBUTTONS = { KeyQ: 'turnL', KeyE: 'turnR', Space: 'swat', KeyF: 'whistle', Enter: 'start', KeyP: 'start', Escape: 'start' };
+const BUTTONS = { turnL: [4], turnR: [5], swat: [0], whistle: [7], stamp: [2], nothing: [1], start: [9], up: [12], down: [13], left: [14], right: [15] };
+const KEYBUTTONS = { KeyQ: 'turnL', KeyE: 'turnR', Space: 'swat', KeyF: 'whistle', KeyR: 'stamp', KeyG: 'nothing', Enter: 'start', KeyP: 'start', Escape: 'start' };
 
 export class Input {
   constructor() {
     this.sticks = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
     this.speed = [0, 0]; this.device = matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys';
-    this.pressed = {}; this.held = new Set(); this.prev = {}; this.blocked = false; this.pad = null; this.rumbleOn = true;
+    this.pressed = {}; this.held = new Set(); this.prev = {}; this.blocked = false; this.pad = null; this.padStyle = 'xbox'; this.rumbleOn = true;
     this.touch = [null, null]; this.kick = { s: 0, w: 0, until: 0 }; this.lastRumble = 0;
     addEventListener('keydown', e => {
       if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
@@ -38,6 +38,8 @@ export class Input {
     try { const all = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected && p.axes.length >= 4); gp = all.find(p => p.mapping === 'standard') || all[0] || null; }
     catch { this.blocked = true; }
     this.pad = gp;
+    const style = /dualsense|dualshock|playstation|sony|054c/i.test(gp?.id || '') ? 'ps' : 'xbox';
+    if (style !== this.padStyle) { this.padStyle = style; this.onDevice?.(this.device); }
     const raw = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
     if (gp) {
       raw.forEach((r, i) => {

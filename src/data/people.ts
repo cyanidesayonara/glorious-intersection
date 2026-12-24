@@ -48,3 +48,42 @@ export function consequence(g: Grade, members: Member[], rel: readonly Relative[
   if (g === 'good') { if (away.length) { const i = away[0]!, r = rel[i]!; members[i] = { status: 'home', where: '' }; return { kind: 'returned', who: i, heading: 'Correction', text: `Your ${r.role.toLowerCase()} ${r.name} was never away. ${r.hat === 'goat' ? 'The goat' : r.name.split(' ')[0]} now has strong feelings about turnips. Do not ask.` }; } if (review.length) { const i = review[0]!, r = rel[i]!; members[i] = { status: 'home', where: '' }; return { kind: 'returned', who: i, heading: 'Good news', text: `We have stopped thinking about your ${r.role.toLowerCase()} ${r.name}. For now we are thinking about somebody else’s.` }; } }
   return { kind: 'none', who: -1, heading: 'No news', text: g === 'good' ? `${NAMES.leader} was seen to nod. It may have been the wind.` : 'Your family has not been mentioned today. This is the best kind of day.' };
 }
+
+const REACTIONS: Record<string, Record<'good' | 'fair' | 'bad', readonly string[]>> = {
+  Grandmother: {
+    good: ['I have ironed a celebratory newspaper.', 'The teapot is proud of your elbows.', 'Not a single relative was mentioned. Lovely.'],
+    fair: ['Adequate. I have kept my coat near the door, just in case.', 'The kettle sighed, which is a good sign.'],
+    bad: ['I have packed two turnips and a sensible scarf.', 'Do not worry. I always preferred the countryside.', 'We have begun pretending the sofa is a field.'],
+  },
+  Uncle: {
+    good: ['First class. I shall nod once, indoors.', 'The Ministry drove past and did not slow down.', 'Your posture has bought us another Tuesday.'],
+    fair: ['Neither commended nor selected. The sweet spot.', 'I have oiled my waiting chair.'],
+    bad: ['A man with a clipboard admired my hedge.', 'I have written a letter saying I was always fond of mulch.', 'If they ask, I barely know your arm.'],
+  },
+  Sister: {
+    good: ['I waved from the window, within the permitted arc.', 'Even the neighbours looked briefly un-suspicious.', 'You stood very well. We are keeping the curtains open.'],
+    fair: ['The street was quiet. We are counting that as applause.', 'I have knitted a smaller flag, just to be safe.'],
+    bad: ['Someone asked if we own a spade.', 'I am practising looking like a houseplant.', 'Do not look up. The portrait is listening.'],
+  },
+  Cousin: {
+    good: ['I told the grocer we are related. He looked terrified.', 'Both arms, all day. I could never.', 'I have started practising my salute in the hallway.'],
+    fair: ['I saw a car go by. Was that one of yours?', 'I clapped twice, very quietly, into a cushion.'],
+    bad: ['Is Turnip Camp nice this time of year?', 'I have hidden my good shoes under the floorboards.', 'I stood very still all afternoon in solidarity.'],
+  },
+  Goat: {
+    good: ['Ate the commendation. Looked satisfied.', 'Bleated in a patriotic key.', 'Refused to eat the portrait, out of respect.'],
+    fair: ['Chewed a bootlace and awaited further guidance.', 'Stared at the wall with quiet civic dignity.'],
+    bad: ['Has already filled in a volunteer form for mulch.', 'Ate the warning letter before anyone could sign it.', 'Stood behind the potted plant, blending in.'],
+  },
+};
+
+/** One dry line from each relative still at home after a shift. */
+export function reactions(g: Grade, members: readonly Member[], rel: readonly Relative[], day: number): { who: string; line: string }[] {
+  const mood = g === 'good' ? 'good' : g === 'fair' ? 'fair' : 'bad';
+  const out = rel.flatMap((r, i) => {
+    if (members[i]?.status === 'away') return [];
+    const pool = REACTIONS[r.role]?.[mood]; if (!pool?.length) return [];
+    return [{ who: r.role === 'Goat' ? `${r.name} (goat)` : `${r.role} (${r.name.split(' ')[0]})`, line: pool[(day + i) % pool.length]! }];
+  });
+  return out.length ? out : [{ who: 'The potted plant', line: 'Offers no comment.' }];
+}

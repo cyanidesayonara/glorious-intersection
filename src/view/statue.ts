@@ -5,10 +5,11 @@ import { buildCap } from './cap';
 import type { FaceData } from './faceData';
 import { concrete, type Tiles } from './materials';
 import { marshalHair } from './marshal';
+import { CRANE_HEAD } from './setpieces';
 import { weld } from './weld';
 
 export class Statue {
-  readonly root = new THREE.Group(); readonly head = new THREE.Group(); readonly eyes: THREE.MeshBasicMaterial; readonly beam: THREE.Mesh; private light: THREE.SpotLight; readonly eyeY: number;
+  readonly root = new THREE.Group(); readonly head = new THREE.Group(); readonly eyes: THREE.MeshBasicMaterial; readonly beam: THREE.Mesh; private light: THREE.SpotLight; readonly eyeY: number; private eyePos = new THREE.Vector3();
   constructor(face: FaceData, glove: ArrayBuffer, tiles: Tiles, at: THREE.Vector3, readonly scale = 0.125) {
     const bronze = concrete(tiles, 0x6b4a2c, 0.35, { metalness: 0.85, roughness: 0.42, patina: true, env: 1.35 }); bronze.side = THREE.DoubleSide;
     const body = new Body(glove, { coat: 0x777777, trim: 0x777777 }, false), v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -28,9 +29,19 @@ export class Statue {
     this.light = new THREE.SpotLight(0xff5a7c, 0, 0, 0.045, 0.7, 0);
   }
   place(scene: THREE.Scene) { scene.add(this.root, this.beam, this.light, this.light.target); }
-  /** yaw 0 looks straight at the intersection. */
-  update(yaw: number, watching: boolean, beam: number, t: number, moving: boolean) {
-    this.head.rotation.y = yaw + (moving ? Math.sin(t * 60) * 0.004 : 0); this.head.rotation.x = 0.17; const eye = new THREE.Vector3(0, this.eyeY, this.root.position.z + 1.8), dist = Math.hypot(eye.y - 1.6, eye.z), dir = new THREE.Vector3(0, 1.6, 0).sub(eye).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw), to = eye.clone().addScaledVector(dir, dist);
+  /** yaw 0 looks straight at the intersection. In maintenance mode the head hangs from the crane beside the arch. */
+  update(yaw: number, watching: boolean, beam: number, t: number, moving: boolean, maintenance = false) {
+    if (maintenance) {
+      const sway = Math.sin(t * 1.1) * 0.35;
+      this.head.position.set((CRANE_HEAD.x + sway - this.root.position.x) / this.scale, (CRANE_HEAD.y - 1.5 - this.root.position.y) / this.scale, (CRANE_HEAD.z - this.root.position.z) / this.scale);
+      this.head.rotation.set(0.24, yaw - 0.25 + (moving ? Math.sin(t * 60) * 0.004 : 0), Math.sin(t * 1.1) * 0.04);
+      this.eyePos.set(CRANE_HEAD.x + sway, CRANE_HEAD.y, CRANE_HEAD.z + 1.6);
+    } else {
+      this.head.position.set(0, 156, -4.5);
+      this.head.rotation.set(0.17, yaw + (moving ? Math.sin(t * 60) * 0.004 : 0), 0);
+      this.eyePos.set(0, this.eyeY, this.root.position.z + 1.8);
+    }
+    const eye = this.eyePos, dist = eye.distanceTo(new THREE.Vector3(0, 1.6, 0)), dir = new THREE.Vector3(0, 1.6, 0).sub(eye).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw), to = eye.clone().addScaledVector(dir, dist);
     this.beam.position.copy(eye); this.beam.lookAt(to); this.beam.scale.set(2.3, 2.3, dist); (this.beam.material as THREE.ShaderMaterial).uniforms.uA!.value = beam * (watching ? 0.2 : 0.07); this.beam.visible = beam > 0.01; if (watching) this.eyes.color.setRGB(4.5, 0.35, 0.95); else this.eyes.color.setRGB(0.05, 0.03, 0.03); this.light.position.copy(eye); this.light.target.position.copy(to); this.light.intensity = watching ? 2.6 * beam : 0;
   }
 }

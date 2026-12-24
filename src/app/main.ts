@@ -3,7 +3,7 @@ import '@fontsource/bowlby-one'; import '@fontsource-variable/archivo'; import '
 import { Sound } from '../audio/audio.js';
 import { DAYS, level } from '../data/days';
 import { NAMES } from '../data/names';
-import { AGES, consequence, dossier, EYES, FACES, family, grade, HAIR, MEDALS, randomName, randomPerson, SHAVES, TONES, type Option, type Person, type Verdict } from '../data/people';
+import { AGES, consequence, dossier, EYES, FACES, family, grade, HAIR, MEDALS, randomName, randomPerson, reactions, SHAVES, TONES, type Option, type Person, type Verdict } from '../data/people';
 import { STORIES } from '../data/stories';
 import { Desk } from '../sim/desk';
 import { Shift, type Hands, type Reporter } from '../sim/shift';
@@ -62,11 +62,12 @@ const report: Reporter = {
 };
 const motion = new Motion(a => { (input.pressed as Record<string, boolean>)[a] = true; }), motionOn = () => input.device === 'touch' && motion.works && motion.mode !== 'off';
 const hands: Hands = { get sticks() { return input.sticks; }, get speed() { const m = motionOn() ? motion.shake(performance.now() / 1000) : 0; return m ? [Math.max(input.speed[0]!, m), input.speed[1]!] : input.speed; }, take: a => input.take(a), get drift() { return input.device === 'keys' ? 0.5 : 0.85; } };
-function play(i: number) { swatLabel('Swat'); day = i; desk = null; world.sit(false); world.reset(); sound.start(); sound.music.restart('king'); sound.music.restart('bee'); shift = new Shift(DAYS[i]!.script, world, report, Math.random, level(i)); coneT = 0; go('play'); (document.activeElement as HTMLElement | null)?.blur(); }
+function play(i: number) { actLabel('swat', 'Swat'); actLabel('whistle', 'Whistle'); day = i; desk = null; world.sit(false); world.reset(); sound.start(); sound.music.restart('king'); sound.music.restart('bee'); shift = new Shift(DAYS[i]!.script, world, report, Math.random, level(i)); coneT = 0; go('play'); (document.activeElement as HTMLElement | null)?.blur(); }
 function finish() {
   const s = shift!, g = grade(s.dignity, s.cone), rel = family(save.person!), photo = world.flush(), rank = { cone: 1, poor: 2, fair: 3, good: 4 }[g], d = DAYS[day]!, first = !(save.best[d.id]! > 1); const [h, sub] = STORIES[photo.kind], v = consequence(g, save.family, rel);
   save.best[d.id] = Math.max(save.best[d.id] ?? 0, rank); if (!s.cone) save.unlocked = Math.max(save.unlocked, Math.min(DAYS.length - 1, day + 1)); store(save); $('mast').textContent = NAMES.paper; $('head').textContent = s.cone ? 'Traffic cone promoted' : h; $('sub').textContent = s.cone ? `It replaces Conductor No. 7, who is resting. In other news: ${h.toLowerCase()}.` : sub;
   photo.canvas.setAttribute('role', 'img'); photo.canvas.setAttribute('aria-label', 'Press photograph of the shift'); $('photo').replaceChildren(photo.canvas); $('stats').replaceChildren(...([['Dignity', `${Math.round(s.dignity)}%`], ['Cars sent through', s.stats.through], ['Collisions', s.stats.crashes], ['Stings', s.stats.stings], ...(s.bestStill > 3 ? [['Longest pose', `${Math.round(s.bestStill)} s`]] : [])] as [string, string | number][]).map(([a, b]) => line(a, String(b)))); $('medal').textContent = MEDALS[g];
+  $('notes').replaceChildren(...reactions(g, save.family, rel, day).map(n => { const li = el('li'); li.append(el('b', `${n.who}: `), n.line); return li; }));
   const promoted = d.id === 'birthday' && !s.cone; $('newsok').textContent = promoted ? 'Open the envelope' : 'Read your post'; after = promoted ? () => (first ? letter({ kind: 'none', who: -1, heading: 'You are promoted', text: `Dear ${save.person!.name}, ${NAMES.leader} has noticed that you are still there. You will operate the national traffic light, from a chair, indoors. Your arms are thanked for their service and may now go down.` }, () => afterwards(v, office)) : afterwards(v, week)) : () => afterwards(v, week); sound.music.play(null); go('news'); call(g === 'cone' ? 'tut' : 'good');
 }
 const afterwards = (v: Verdict, next: () => void) => { if (v.kind === 'none') next(); else letter(v, next, v.kind === 'last' ? ' Your table now seats one. We admire how tidy it looks.' : ''); };
@@ -74,16 +75,17 @@ let onLetter: () => void = () => {};
 function letter(v: Verdict, next: () => void, extra = '') { void portraits(() => { onLetter = next; $('letterhead').textContent = v.heading; $('lettertext').textContent = v.text + extra; const c = $('letterpic') as HTMLCanvasElement; world.album.draw(c, family(save.person!), save.family, v.who); c.setAttribute('aria-label', 'Your family portrait'); go('letter'); if (v.kind === 'taken' || v.kind === 'last') call('stamp'); }); }
 
 // ---------- The promotion ----------
-const swatLabel = (x: string) => { document.querySelector('#acts [data-act=swat]')!.textContent = x; };
+const actLabel = (a: string, x: string) => { document.querySelector(`#acts [data-act=${a}]`)!.textContent = x; };
 function office() {
   void portraits(() => {
-    shift = null; world.reset(); const c = document.createElement('canvas'); c.width = 1200; c.height = 860; world.album.draw(c, family(save.person!), save.family); world.office.portrait(c); world.sit(true); world.cams.snap(); sound.start(); swatLabel('Press');
+    shift = null; world.reset(); const c = document.createElement('canvas'); c.width = 1200; c.height = 860; world.album.draw(c, family(save.person!), save.family); world.office.portrait(c); world.sit(true); world.cams.snap(); sound.start(); actLabel('swat', 'Light'); actLabel('whistle', 'Stamp');
     desk = new Desk({ say: report.say, hint: r => hud.hint(r), sound: n => report.sound(n), bump: report.bump, crash: report.crash, bee: on => { if (on) sound.music.restart('bee'); } }); go('office'); (document.activeElement as HTMLElement | null)?.blur();
   });
 }
 function retire() {
-  const home = save.family.filter(m => m.status !== 'away').length, n = desk!.through; world.sit(false); desk = null; world.reset();
-  letter({ kind: 'none', who: -1, heading: 'Employee of the month', text: `You let ${n} ${n === 1 ? 'car' : 'cars'} through, sitting down. ${home === 5 ? 'Your whole family came to look at your window. They waved. The waving has been filed, under good.' : home ? `The ${home === 1 ? 'one relative' : `${home} relatives`} you still have came to look at your window. The others send turnips.` : 'Your desk has room for a photograph. The plant looks well.'} Thank you for standing in our road.` }, title);
+  const home = save.family.filter(m => m.status !== 'away').length, n = desk!.through, st = desk!.stamped, no = desk!.nothings; world.sit(false); desk = null; world.reset();
+  const extra = `${st ? `, stamped ${st} ${st === 1 ? 'form' : 'forms'}` : ''}${no ? `, and checked the button that does nothing ${no} ${no === 1 ? 'time' : 'times'}` : ''}`;
+  letter({ kind: 'none', who: -1, heading: 'Employee of the month', text: `You let ${n} ${n === 1 ? 'car' : 'cars'} through, sitting down${extra}. ${home === 5 ? 'Your whole family came to look at your window. They waved. The waving has been filed, under good.' : home ? `The ${home === 1 ? 'one relative' : `${home} relatives`} you still have came to look at your window. The others send turnips.` : 'Your desk has room for a photograph. The plant looks well.'} Thank you for standing in our road.` }, title);
 }
 
 // ---------- Settings ----------
@@ -91,7 +93,7 @@ const label = () => { $('mute').textContent = `Sound: ${save.settings.sound ? 'o
 function apply() { sound.mute(!save.settings.sound); sound.music.on = save.settings.music; input.rumbleOn = save.settings.rumble; motion.mode = save.settings.motion; device(); label(); store(save); }
 let picked: Quality; function quality() { const o = [null, 'low', 'medium', 'high'] as const, q = o[(o.indexOf(save.settings.quality) + 1) % 4]!; save.settings.quality = q; world.stage.setQuality(q ?? picked); apply(); }
 function pause(on: boolean) { paused = on; const playing = mode === 'play' || mode === 'office'; $('pause').hidden = !on; $('pausehead').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep standing' : 'Done'; $('quit').hidden = !playing; if (on) { sound.music.play(null); sound.bee(0, 0, 200, 0); $('resume').focus(); } else { input.clear(); if (playing) (document.activeElement as HTMLElement | null)?.blur(); } }
-function device() { const d = input.device as string; document.body.dataset.device = d; document.body.dataset.motion = motionOn() ? 'on' : 'off'; $('motion').hidden = !(d === 'touch' && motion.works); hud.rename(d, motionOn()); $('padstate').textContent = input.pad ? (input.canRumble ? 'Controller connected, with rumble.' : 'Controller connected. This browser gives no rumble; Chrome and Edge do.') : input.blocked ? 'This page may not use controllers.' : d === 'touch' ? 'Best with a controller. On a phone, turn it sideways.' : 'Press a button on your controller to use it.'; }
+function device() { const d = input.device as string, ps = (input as unknown as { padStyle: string }).padStyle; document.body.dataset.device = d; document.body.dataset.pad = ps; document.body.dataset.motion = motionOn() ? 'on' : 'off'; $('motion').hidden = !(d === 'touch' && motion.works); hud.rename(d, ps, motionOn()); $('padstate').textContent = input.pad ? (input.canRumble ? 'Controller connected, with rumble.' : 'Controller connected. This browser gives no rumble; Chrome and Edge do.') : input.blocked ? 'This page may not use controllers.' : d === 'touch' ? 'Best with a controller. On a phone, turn it sideways.' : 'Press a button on your controller to use it.'; }
 
 // ---------- Moving about the menus with a controller ----------
 let nav = 0;
@@ -115,7 +117,7 @@ function tick(dt: number) {
   t += dt; since += dt; motion.run(motionOn() && !paused && mode === 'play' && !!shift && !shift.cone && !shift.over, !!shift?.ceremony); input.update(dt || 0.016); menus(dt); const live = !paused && (mode === 'play' || mode === 'office'); if ((mode === 'play' || mode === 'office') && !paused && input.take('start')) pause(true);
   if (!paused) {
     if (mode === 'play' && shift) { for (let left = dt; left > 0; left -= 1 / 60) shift.step(Math.min(left, 1 / 60), hands); if (shift.cone && !coneT) { coneT = 2.4; world.becomeCone(); call('powerdown'); } if (coneT) { coneT -= dt; if (coneT <= 0) { finish(); } } else if (shift.over) finish(); }
-    if (mode === 'office' && desk) { if (input.take('swat')) { desk.press(); world.office.push(); } desk.update(dt); if (desk.over) retire(); }
+    if (mode === 'office' && desk) { if (input.take('swat')) { desk.press(); world.office.push(); } if (input.take('stamp') || input.take('whistle')) { desk.stamp(); world.office.stamp(); } if (input.take('nothing')) { desk.nothing(); world.office.pushNothing(); } desk.update(dt); if (desk.over) retire(); }
     world.update(dt, mode === 'form' ? 'form' : mode === 'office' ? 'office' : mode === 'play' ? 'play' : shift && mode === 'news' ? 'play' : 'title', shift, desk, calm); if (live) noise(dt); hud.tick(dt);
   }
   const c = world.cams; if (mode !== 'play' && mode !== 'office' && mode !== 'form') c.faceRect = null; hud.monitor((mode === 'play' || mode === 'office') && c.faceRect ? c.faceRect : null, c.split > 0.5, desk ? 1 : Math.min(1, Math.max(c.pip, c.split) * 2)); if (mode === 'play' && shift) hud.show(shift, c.split > 0.5, dt); else for (const e of document.querySelectorAll<HTMLElement>('.chip,#clock')) e.hidden = true;
