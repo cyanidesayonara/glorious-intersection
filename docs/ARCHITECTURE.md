@@ -12,6 +12,8 @@
 
 **His gaze:** `Shift.watch` and `Shift.returning` decide it. The arch sign (`view/gazeSign.ts`), the eyes and beam (`view/statue.ts`) and the label (`app/hud.ts`) only show it, and must always agree.
 
+**The coach** (`data/coach.ts`) stands behind the player on the first two shifts. When nothing moves for a few seconds it says what to do, and keeps saying it until that car has gone. `tests/coach.test.ts` plays newcomers who know only what the hints say; any change to First Day must still get them through.
+
 **Phone motion** (`app/motion.ts`): turning about the vertical becomes `turnL` and `turnR`, a flick becomes `swat`, and shaking is added to the stick speed the bee judges, so the sim knows nothing of phones. It pauses during ceremonies, when the script decides which way he faces, and while the phone's own vibration runs. The buttons only go once the phone has shown that it has sensors. Sensors need https.
 
 **Stage** (`view/stage.ts`): shadow pass, mirrored pass for the wet road, main view, then a second shadow pass and the face view with its own portrait sun. Then glow, tone mapping and grain. It lowers its own resolution when frames run late.
