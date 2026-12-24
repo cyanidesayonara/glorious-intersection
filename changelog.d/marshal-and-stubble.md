@@ -1,0 +1,3 @@
+- The leader is now Marshal Gridlock, and the newspaper is The Daily Gridlock.
+- Marshal Gridlock now rides in his motorcade with his own face, monumental moustache, cap, medals, and uniform, framed clearly on the road without covering the left stick display.
+- Reduced bright sun specks on jaw stubble in close-up views.

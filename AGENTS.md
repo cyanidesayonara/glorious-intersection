@@ -8,6 +8,7 @@ You direct traffic with two sticks in a made-up dictatorship, and hold still whi
 - Look at what you changed. `node tools/play.mjs <out prefix> <scene>` steps the real page by hand and saves pictures. Add a scene for anything new a player sees.
 - Every shift can be finished without a mark. The careful bot in `tests/shift.test.ts` proves it; a new shift gets the same test.
 - Commits are authored by Santtu Nykänen only. No co-author trailers and no AI or tool acknowledgements anywhere.
+- Work on feature branches and open pull requests into `main`; never push or merge directly to `main`.
 - No emoji. Plain comments that state a constraint or a reason. American English in code and docs; the game's own notices may be as British as they like.
 - No file over 600 lines. No pictures from tools in git.
 - What players would notice goes in `changelog.d/<topic>.md`, one line each. No handover files: the backlog and these docs carry the state.
