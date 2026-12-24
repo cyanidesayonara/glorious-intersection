@@ -1,0 +1,1 @@
+- The conductor's face no longer burns out white with black specks on some graphics cards.

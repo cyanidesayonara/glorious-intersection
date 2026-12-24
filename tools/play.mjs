@@ -1,5 +1,7 @@
 // Drives the real page through its screens and saves a picture of each. node tools/play.mjs <out prefix> [names...]
 // Time is stepped by hand, so pictures are the same on a slow machine.
+// STRICT=1 plays a graphics card that is less forgiving than the one used here: a negative number raised to a power,
+// which has no defined answer, becomes not-a-number. Pixels that end up that way turn pink and are counted.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/')('playwright'); const [out, ...only] = process.argv.slice(2), [w, h] = (process.env.SIZE ?? '1280x720').split('x').map(Number), url = process.env.URL_ ?? 'http://localhost:5199/', dpr = Number(process.env.DPR ?? 1);
 const PERSON = { name: 'Obbo Plonk', face: 0, tone: 1, age: 2, iris: 0, hair: 1, shave: 1, seed: 12345 };
@@ -14,16 +16,22 @@ const day = (n, ...steps) => ({ go: `game.play(${n})`, steps }); const SCENES = 
   dossier: { go: "game.save.career={shifts:12,through:114,crashes:1,stings:2,bestStill:34,cones:1,stamped:4,nothings:7,perfectCeremony:true,beeFriend:true,promoted:true}; game.openFile()", steps: [[0.4, '']] },
   letter: { go: "game.play(2); game.shift.dignity=0", steps: [[4, ''], [0.1, '', "document.getElementById('newsok').click()"]], wait: 1 }, office: { go: 'game.office()', wait: 1, steps: [[4.5, '']] }, officeStamp: { go: 'game.office()', wait: 1, steps: [[5.2, ''], [0.28, '', 'game.desk.stamp(); game.world.office.stamp(); game.desk.nothing(); game.world.office.pushNothing()']] }, office2: { go: 'game.office()', wait: 1, steps: [[37, '']] }, office3: { go: 'game.office()', wait: 1, steps: [[59, '']] }, pause: day(1, [1, ''], [0.1, '', "document.getElementById('pauseBtn').click()"]),
 };
+const strict = () => {
+  const P = WebGL2RenderingContext.prototype, send = P.shaderSource, fn = ['float', 'vec2', 'vec3', 'vec4'].map(T => `${T} strictPow(${T} a,${T} b){ return ${T === 'float' ? 'a<0.' : `any(lessThan(a,${T}(0.)))`} ? ${T}(uintBitsToFloat(0x7fc00000u)) : pow(a,b); }`).join('\n');
+  const end = 'void main(){ plainMain(); if(any(isnan(gl_FragColor))||any(isinf(gl_FragColor))) gl_FragColor=vec4(6e4,0.,6e4,1.); }';
+  P.shaderSource = function (s, t) { if (t.includes('gl_FragColor')) t = `${t.replace(/void\s+main\s*\(\s*\)/, 'void plainMain()')}\n${end}`; return send.call(this, s, t.replace(/\bpow\s*\(/g, 'strictPow(').replace(/precision highp int;/, m => `${m}\n${fn}`)); };
+};
+const wild = () => { const st = window.game.world.stage, h = st.hdr, a = new Uint16Array(h.width * h.height * 4); let n = 0; st.renderer.readRenderTargetPixels(h, 0, 0, h.width, h.height, a); for (let i = 0; i < a.length; i++) if (i % 4 < 3 && (a[i] & 0x7fff) > 0x5fd0) { n++; i |= 3; } return n; };
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), names = only.length ? only : Object.keys(SCENES), home = { status: 'home', where: '' }; let bad = 0, now = 'load';
 const open = async () => {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: !!process.env.TOUCH, isMobile: !!process.env.TOUCH }), p = await ctx.newPage(), say = m => { bad++; console.log(`[${now}]`, m.slice(0, 600)); }; p.on('pageerror', e => say(e.stack ?? e.message)); p.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|swiftshader|AudioContext/i.test(m.text()))) say(m.text()); });
-  await p.goto(url + (process.env.URL_ ? '#debug' : '')); await p.waitForFunction('window.ready', null, { timeout: 100000 }); await p.evaluate("game.stop=true; window.s=()=>game.shift"); return p;
+  if (process.env.STRICT) await p.addInitScript(strict); await p.goto(url + (process.env.URL_ ? '#debug' : '')); await p.waitForFunction('window.ready', null, { timeout: 100000 }); await p.evaluate("game.stop=true; window.s=()=>game.shift"); return p;
 };
 const covered = async p => { await p.waitForTimeout(60); await p.waitForFunction("document.getElementById('load').classList.contains('gone')", null, { timeout: 60000 }); await p.waitForTimeout(700); };
 const run = async (p, n) => {
   const S = SCENES[n], T = process.env.TIME ? performance.now() : 0; now = n; await p.evaluate(v => { Object.assign(game.save, v); game.world.stage.setQuality(v.settings.quality); game.world.person(v.person ?? { face: 0, tone: 1, age: 2, iris: 0, hair: 1, shave: 1, seed: 1 }); game.title(); }, { person: S.person ?? (n === 'title' ? null : PERSON), unlocked: S.unlocked ?? 9, best: S.unlocked ? { first: 4, rush: 3, silence: 2 } : {}, family: S.away ? [home, { status: 'away', where: 'x' }, home, { status: 'review', where: '' }, home] : [home, home, home, home, home], settings: { sound: true, music: true, rumble: true, quality: process.env.Q ?? 'medium' } });
   if (S.go) await p.evaluate(S.go + '; 0'); if (S.wait) await covered(p);
   for (const [t, keys, code] of S.steps) await p.evaluate(([t, keys, code]) => { game.input.held = new Set(keys.split(' ').filter(Boolean)); if (code) (0, eval)(code); for (let i = 0; i < t / 0.04; i++) game.tick(0.04); }, [t, keys, code ?? '']);
-  if (n === 'letter') await covered(p); await p.evaluate('game.world.draw(); 0'); await p.waitForTimeout(350); await p.evaluate('game.world.draw(); 0'); await p.screenshot({ path: `${out}${n}.png` }); if (T) console.log(n, Math.round(performance.now() - T));
+  if (n === 'letter') await covered(p); await p.evaluate('game.world.draw(); 0'); await p.waitForTimeout(350); await p.evaluate('game.world.draw(); 0'); await p.screenshot({ path: `${out}${n}.png` }); if (process.env.STRICT) { const k = await p.evaluate(wild); if (k) { bad++; console.log(`[${n}] ${k} pixels depend on undefined arithmetic`); } } if (T) console.log(n, Math.round(performance.now() - T));
 };
 const q = [...names]; await Promise.all(Array.from({ length: Math.min(2, names.length) }, async () => { const p = await open(); while (q.length) { const n = q.shift(); try { await run(p, n); } catch (e) { bad++; console.log(`[${n}]`, String(e).slice(0, 500)); } } })); await b.close(); console.log(bad ? `${bad} problems` : `${names.length} scenes, no errors`); process.exit(bad ? 1 : 0);

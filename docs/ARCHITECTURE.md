@@ -16,6 +16,8 @@
 
 **Stage** (`view/stage.ts`): shadow pass, mirrored pass for the wet road, main view, then a second shadow pass and the face view with its own portrait sun. Then glow, tone mapping and grain. It lowers its own resolution when frames run late.
 
+**Shaders:** a negative number raised to a power has no defined answer. The software renderer used for pictures forgives it; many real cards do not. Values passed to a thin triangle can be read outside it, so clamp before `pow`. After touching a shader, run the scenes with `STRICT=1 node tools/play.mjs`, which reports every pixel that depends on it.
+
 **Units:** the city is in meters, people in centimeters scaled by 0.01. The conductor stands at the origin facing -Z. Sides are 0 front, 1 right, 2 behind, 3 left, counted from heading 0.
 
 **Assets:** set `ICT_FACEKIT` to a clone of ICT-FaceKit, `MAKEHUMAN` to one of makehuman and `ASSET_CACHE` to a scratch folder, then run `build_heads.py`, `build_hand.py` or `build_tiles.py` in `tools/assets` (numpy, numba, scipy, Pillow, bpy).
