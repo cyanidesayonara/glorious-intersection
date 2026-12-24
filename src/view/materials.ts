@@ -49,7 +49,7 @@ col=mix(col,as*.9+vec3(.03,.026,.022),plaza*.6); col=mix(col,vec3(.42,.075,.11)*
 gPud=smoothstep(.545,.66,big*.62+mid*.42-(mk.b-.9)*.4)*uWet; float damp=smoothstep(.40,.60,big*.62+mid*.42)*uWet; diffuseColor.rgb=col*mix(1.,.55,damp);`],
     ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.92,.44,damp*.9)-gPaint*.12, .045, gPud);'],
     ['#include <normal_fragment_maps>', 'vec3 mapN=texture2D(normalMap,uv1).xyz*2.-1.; mapN.xy*=(1.-gPud)*1.1; normal=normalize((viewMatrix*vec4(mapN.x,mapN.z,-mapN.y,0.)).xyz);'],
-    ['#include <opaque_fragment>', `if(uMirrorOn>.5){ vec2 mu=vMir.xy/vMir.w; vec3 vd=normalize(cameraPosition-vW); float fr=.03+.97*pow(1.-max(vd.y,0.),5.); vec2 j=mapN.xy*.03*(1.-gPud); float k=(1.-gPud); vec3 rf=vec3(0.); for(int i=0;i<5;i++){ float o=(float(i)-2.); rf+=texture2D(uMirror,mu+j+vec2(o*.0016,o*.011)*k).rgb; } rf/=5.;
+    ['#include <opaque_fragment>', `if(uMirrorOn>.5){ vec2 mu=vMir.xy/vMir.w; vec3 vd=normalize(cameraPosition-vW); float fr=.03+.97*pow(1.-clamp(vd.y,0.,1.),5.); vec2 j=mapN.xy*.03*(1.-gPud); float k=(1.-gPud); vec3 rf=vec3(0.); for(int i=0;i<5;i++){ float o=(float(i)-2.); rf+=texture2D(uMirror,mu+j+vec2(o*.0016,o*.011)*k).rgb; } rf/=5.;
  outgoingLight = totalDiffuse + reflectedLight.directSpecular*.6 + rf*fr*mix(damp*.42,1.35,gPud); }
 #include <opaque_fragment>`],
   ], { uMask: { value: t.asphaltM }, uMirror: mirror.texture, uMirrorOn: mirror.on, uMirrorM: mirror.matrix, uWet: { value: 1 } }, 'road', [['#include <common>', '#include <common>\nvarying vec3 vW; varying vec4 vMir; uniform mat4 uMirrorM;'], ['#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz; vMir=uMirrorM*vec4(vW,1.);']]);

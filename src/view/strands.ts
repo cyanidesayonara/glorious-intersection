@@ -45,16 +45,18 @@ void main(){ float t=position.y; vec3 p=iRoot+rot(iTwist, iDir.xyz*iDir.w*t + iB
 #include <shadowmask_pars_fragment>
 #include <fog_pars_fragment>
 varying vec3 vT, vV, vN, vCol; varying float vA, vTint, vCover; uniform vec3 uColor; uniform float uGrey, uOpacity, uKeep, uShade, uSpec, uWrap;
-void main(){ vec3 base=mix(uColor*vCol*(.7+.6*fract(vTint*7.)), vec3(.22,.21,.20), step(1.-uGrey,vTint)); vec3 c=base*(ambientLightColor*.35);
+// A strand is thinner than a pixel, so with antialiasing its values are often read a little outside it. Cover then drops
+// below zero and directions grow longer than one: pull both back, or pow() has no answer and some cards burn the face white.
+void main(){ vec3 along=normalize(vT), view=normalize(vV); float cover=clamp(vCover,0.,1.); vec3 base=mix(uColor*vCol*(.7+.6*fract(vTint*7.)), vec3(.22,.21,.20), step(1.-uGrey,vTint)); vec3 c=base*(ambientLightColor*.35);
  #if NUM_HEMI_LIGHTS > 0
  c+=base*mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,.6)*.32;
  #endif
  #if NUM_DIR_LIGHTS > 0
- vec3 L=directionalLights[0].direction; float tl=dot(vT,L), tv=dot(vT,vV); float sl=sqrt(max(0.,1.-tl*tl)), sv=sqrt(max(0.,1.-tv*tv)); float sp=max(0.,sl*sv-tl*tv);
+ vec3 L=directionalLights[0].direction; float tl=dot(along,L), tv=dot(along,view); float sl=sqrt(max(0.,1.-tl*tl)), sv=sqrt(max(0.,1.-tv*tv)); float sp=clamp(sl*sv-tl*tv,0.,1.);
  float lit=mix(1.,getShadowMask(),uShade)*smoothstep(-uWrap,.28,dot(normalize(vN),L));
  c+=lit*directionalLights[0].color*(base*sl*.28 + (vec3(.05)*pow(sp,60.) + base*.7*pow(sp,14.))*uSpec);
  #endif
- gl_FragColor=vec4(c, pow(vCover,uKeep)*uOpacity*smoothstep(1.02,.75,vA)*smoothstep(0.,.08,vA+.04));
+ gl_FragColor=vec4(c, pow(cover,uKeep)*uOpacity*smoothstep(1.02,.75,vA)*smoothstep(0.,.08,vA+.04));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  #include <fog_fragment>
