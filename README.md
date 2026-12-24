@@ -14,8 +14,8 @@ Then open the address it prints. Chrome or Edge give rumble; other browsers play
 | | Controller | Keyboard | Touch |
 |---|---|---|---|
 | Arms | both sticks | WASD and arrows | both thumbs |
-| Turn | LB, RB | Q, E | buttons |
-| Swat | A | Space | button |
+| Turn | LB, RB | Q, E | turn yourself, or buttons |
+| Swat | A | Space | flick the phone, or button |
 | Whistle | RT | F | button |
 
 ## Work on it
