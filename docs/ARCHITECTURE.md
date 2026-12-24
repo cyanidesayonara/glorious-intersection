@@ -10,6 +10,8 @@
 
 **World** (`app/world.ts`) reads the shift every frame and moves the models. It answers one question for the sim: where the nose, gloves and hat are, so the bee can land on them.
 
+**His gaze:** `Shift.watch` and `Shift.returning` decide it. The arch sign (`view/gazeSign.ts`), the eyes and beam (`view/statue.ts`) and the label (`app/hud.ts`) only show it, and must always agree.
+
 **Phone motion** (`app/motion.ts`): turning about the vertical becomes `turnL` and `turnR`, a flick becomes `swat`, and shaking is added to the stick speed the bee judges, so the sim knows nothing of phones. It pauses during ceremonies, when the script decides which way he faces, and while the phone's own vibration runs. The buttons only go once the phone has shown that it has sensors. Sensors need https.
 
 **Stage** (`view/stage.ts`): shadow pass, mirrored pass for the wet road, main view, then a second shadow pass and the face view with its own portrait sun. Then glow, tone mapping and grain. It lowers its own resolution when frames run late.

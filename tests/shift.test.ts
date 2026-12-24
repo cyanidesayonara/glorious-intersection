@@ -36,6 +36,12 @@ describe('traffic', () => {
   it('stops at the line until told, then leaves', () => { const t = new Traffic(rng(1)), c = t.spawn(3); for (let i = 0; i < 900; i++) t.update(1 / 60, [false, false, false, false], false, false, {}); expect(c.stuck).toBe(true); expect(c.d - c.len / 2).toBeGreaterThan(12); for (let i = 0; i < 900; i++) t.update(1 / 60, [false, false, false, true], false, false, {}); expect(t.cars.length).toBe(0); });
   it('crashes when crossed', () => { const t = new Traffic(rng(2)); t.spawn(3, 'car', 40); t.spawn(0, 'car', 33.5); let n = 0; for (let i = 0; i < 400; i++) t.update(1 / 60, [true, true, true, true], false, false, { crash: () => { n++; } }); expect(n).toBe(1); });
 });
+describe('being looked at', () => {
+  it('is always announced a moment before', () => {
+    const { out } = reporter(), s = new Shift(function* (x) { yield x.sec(120); }, places, out, rng(5), 1), hands: Hands = { sticks: [{ x: 0, y: 0 }, { x: 0, y: 0 }], speed: [0, 0], drift: 1, take: () => false }; let warned = 0, looks = 0;
+    for (let i = 0; i < 60 * 100; i++) { const away = !s.watch; s.step(1 / 60, hands); if (s.watch && away) { looks++; expect(warned).toBeGreaterThan(0.4); } warned = s.returning ? warned + 1 / 60 : 0; } expect(looks).toBeGreaterThan(4);
+  });
+});
 describe('the week', () => {
   const line = (r: ReturnType<typeof play>[]) => r.map(({ s }) => `${s.cone ? 'CONE' : Math.round(s.dignity)} in ${Math.round(s.t)}s, ${s.stats.crashes}c ${s.stats.stings}s`).join(' | ');
   it.each(DAYS.map((d, i) => [d.title, i] as const))('%s can be finished well by a careful player', (_, i) => { const runs = [11, 222, 3333, 44].map(seed => play(i, seed, 'good')); console.log('careful', DAYS[i]!.id, line(runs)); for (const r of runs) { expect(r.s.over).toBe(true); expect(r.s.dignity).toBeGreaterThan(60); expect(r.s.t).toBeLessThan(180); } });

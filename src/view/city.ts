@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NAMES } from '../data/names';
 import { STOP } from '../sim/traffic';
 import { rng } from './cloth';
+import { GazeSign } from './gazeSign';
 import { board, concrete, facade, road, type Mirror, type Tiles } from './materials';
 
 export const HALF = 13;
@@ -19,7 +20,7 @@ function portrait(g: G, cx: number, cy: number, s: number, ink: string, paper: s
 }
 
 export class City {
-  readonly root = new THREE.Group(); readonly citizens: { mesh: THREE.Object3D; fall: number; v: number }[] = []; private actors: THREE.Group[] = []; private power: THREE.IUniform; private lamps: THREE.MeshStandardMaterial; private flags: { m: THREE.Mesh; seed: number }[] = [];
+  readonly root = new THREE.Group(); readonly sign = new GazeSign(); readonly citizens: { mesh: THREE.Object3D; fall: number; v: number }[] = []; private actors: THREE.Group[] = []; private power: THREE.IUniform; private lamps: THREE.MeshStandardMaterial; private flags: { m: THREE.Mesh; seed: number }[] = [];
   constructor(tiles: Tiles, mirror: Mirror) {
     const R = this.root, r = rng(12), geos = new Map<THREE.Material, THREE.BufferGeometry[]>(), put = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, ry = 0) => { const q = g.index ? g.toNonIndexed() : g.clone(); q.rotateY(ry); q.translate(x, y, z); for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv', 'shade'].includes(k)) q.deleteAttribute(k); if (!geos.has(m)) geos.set(m, []); geos.get(m)!.push(q); }, box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
     const add = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; R.add(o); return o; };
@@ -47,7 +48,7 @@ export class City {
       for (const e of [-1, 1]) for (const q of k ? [10.8, 22.6] : [11.2, 19.6]) { const c = new THREE.CylinderGeometry(0.85, 1.0, H - 4.6, 28); place(c, stone, e * q, (H - 4.6) / 2 + 0.2, -D + 0.9); place(box(2.6, 0.8, 2.2), stone, e * q, H - 4.2, -D + 0.8); }
       // The banner sits on the attic, above the ledge: the ledge sticks out and would cut through the words.
       if (k) { const b = board(36, 4.3, (g, w, h) => { g.fillStyle = '#b22a44'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f1eee6'; g.lineWidth = h * 0.03; g.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h * 0.86); g.fillStyle = '#f1eee6'; g.textAlign = 'center'; lines(g, [slogans[k]!], w / 2, h * 0.68, h * 0.56); }, { px: 40 }); const p = at(0, -D - 0.38); add(b, p.x, H + 3.65, p.z, ry); }
-      else { const b = board(27, 3, (g, w, h) => { g.fillStyle = '#d8cfbf'; g.fillRect(0, 0, w, h); g.fillStyle = '#6b4a22'; g.textAlign = 'center'; lines(g, ['HE IS LOOKING FORWARD TO YOU'], w / 2, h * 0.68, h * 0.55); }, { px: 44 }); add(b, 0, H - 1.55, -D + 0.52); }
+      else { this.sign.root.position.set(0, H - 1.55, -D + 0.48); R.add(this.sign.root); }
     }
     // Ministry on the left: columns, banners and a portrait the size of a tennis court.
     { const x = -(HALF + 32), z = -52; put(box(30, 24, 46), stone, x, 12.2, z); put(box(33, 1.6, 49), stone, x, 25, z); put(box(22, 7, 34), stone, x, 29, z); put(box(12, 6, 16), dark, x, 35.5, z); for (let i = 0; i < 9; i++) { put(new THREE.CylinderGeometry(1.0, 1.2, 19, 24), stone, x + 18, 10.6, z - 20 + i * 5); } put(box(5, 1.2, 46), stone, x + 17.6, 0.8, z); put(box(4.6, 2.4, 46), stone, x + 17.6, 21.4, z); for (let i = 0; i < 8; i++) put(box(0.3, 13, 2.6), glass, x + 15.1, 9, z - 17.5 + i * 5);
