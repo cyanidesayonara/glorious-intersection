@@ -1,0 +1,3 @@
+- Added The Exchange Program shift featuring Conductor No. 1 of Sciatica on a visiting marble-and-brass podium.
+- Added The Grand Parade shift with crimson velvet carpets, corner obelisk braziers, dual grandstands, and a combined Marshal and Prize Turnip procession.
+- Added the Nothing touch button on The Desk and made the shift list scroll cleanly across all fourteen shifts.

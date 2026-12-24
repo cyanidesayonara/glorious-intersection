@@ -1,5 +1,6 @@
 // Intersection set pieces: statue head maintenance scaffolding/crane and Endless Rush Hour festival dressing.
 import * as THREE from 'three';
+import { NAMES } from '../data/names';
 import type { Setpiece } from '../sim/shift';
 import { board } from './materials';
 import { cone } from './props';
@@ -7,13 +8,18 @@ import { live, weld } from './weld';
 
 /** World position of the crane hook where the Marshal's detached bronze head hangs on Maintenance Day. */
 export const CRANE_HEAD = new THREE.Vector3(14.5, 27.0, -56);
+/** World position of the Exchange Visitor's podium top, clear of all four traffic lanes and crosswalks. */
+export const RIVAL_POS = new THREE.Vector3(6.2, 0.58, -8.6);
 const CRANE_TOP = new THREE.Vector3(14.5, 47.5, -56);
 
 export class Setpieces {
   readonly root = new THREE.Group();
   private maint = new THREE.Group();
   private fest = new THREE.Group();
+  private exch = new THREE.Group();
+  private par = new THREE.Group();
   private cable: THREE.Mesh;
+  private flames: THREE.Mesh[] = [];
   private mode: Setpiece = 'none';
 
   constructor() {
@@ -21,12 +27,33 @@ export class Setpieces {
     const yellow = new THREE.MeshStandardMaterial({ color: 0xe2a820, roughness: 0.45, metalness: 0.2 });
     const wood = new THREE.MeshStandardMaterial({ color: 0x9b7448, roughness: 0.85 });
     const crimson = new THREE.MeshStandardMaterial({ color: 0xb22a44, roughness: 0.75, side: THREE.DoubleSide });
-    const gold = new THREE.MeshStandardMaterial({ color: 0xe6b83c, roughness: 0.55, side: THREE.DoubleSide });
+    const carpetMat = new THREE.MeshStandardMaterial({ color: 0x9c1c34, roughness: 0.92 });
+    const emerald = new THREE.MeshStandardMaterial({ color: 0x265c44, roughness: 0.65, side: THREE.DoubleSide });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xe6b83c, roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide });
+    const marble = new THREE.MeshStandardMaterial({ color: 0xeae5db, roughness: 0.35 });
     const cream = new THREE.MeshStandardMaterial({ color: 0xf1eee6, roughness: 0.75, side: THREE.DoubleSide });
     const white = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.5 });
     const orange = new THREE.MeshStandardMaterial({ color: 0xe8541c, roughness: 0.5 });
+    const flameMat = new THREE.MeshStandardMaterial({ color: 0xffd060, emissive: 0xff8818, emissiveIntensity: 3.5, roughness: 0.3 });
     const add = (to: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, ry = 0) => {
       const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; to.add(o); return o;
+    };
+    const fit = (g: CanvasRenderingContext2D, text: string, family: string, start: number, maxW: number) => {
+      let s = start; g.font = `${family.replace('{s}', String(s))}`;
+      while (g.measureText(text).width > maxW && s > 8) { s -= 1; g.font = `${family.replace('{s}', String(s))}`; }
+    };
+    const mats = [crimson, gold, cream];
+    const grandstand = (to: THREE.Object3D, x: number, z: number, ry: number) => {
+      const stand = new THREE.Group(); stand.position.set(x, 0.22, z); stand.rotation.y = ry;
+      for (let t = 0; t < 3; t++) {
+        add(stand, new THREE.BoxGeometry(8.5, 0.65, 1.2), wood, 0, 0.35 + t * 0.65, -t * 1.15);
+        for (let j = -3; j <= 3; j += 2) {
+          add(stand, new THREE.BoxGeometry(0.6, 1.15, 0.12), mats[(j + t + 9) % 3]!, j * 1.05, 1.15 + t * 0.65, -t * 1.15);
+          add(stand, new THREE.SphereGeometry(0.22, 10, 8), cream, j * 1.05, 1.9 + t * 0.65, -t * 1.15);
+        }
+      }
+      add(stand, new THREE.BoxGeometry(8.6, 0.7, 0.1), crimson, 0, 0.9, 0.65);
+      to.add(stand);
     };
 
     // --- Maintenance Day: scaffolding around the headless statue, a traffic cone on its neck, and a crane holding the head. ---
@@ -38,10 +65,6 @@ export class Setpieces {
       for (const sx of [-5.2, 5.2]) add(M, new THREE.BoxGeometry(0.22, 0.22, 9.2), steel, sx, y, -70);
     }
     const neckCone = cone(); neckCone.scale.setScalar(0.042); neckCone.position.set(0, 36.8, -70.4); M.add(neckCone);
-    const fit = (g: CanvasRenderingContext2D, text: string, family: string, start: number, maxW: number) => {
-      let s = start; g.font = `${family.replace('{s}', String(s))}`;
-      while (g.measureText(text).width > maxW && s > 8) { s -= 1; g.font = `${family.replace('{s}', String(s))}`; }
-    };
     const mSign = board(17.5, 3.8, (g, w, h) => {
       g.fillStyle = '#b22a44'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffc800'; g.lineWidth = h * 0.06; g.strokeRect(h * 0.05, h * 0.05, w - h * 0.1, h * 0.9);
       g.fillStyle = '#f1eee6'; g.textAlign = 'center';
@@ -67,7 +90,6 @@ export class Setpieces {
 
     // --- Endless Rush Hour: bunting garlands, roadworks barriers, cones, grandstand and festival arch banner. ---
     const F = this.fest;
-    // Draped directly over the north arch slogan so it stays clear of the arch opening and HUD.
     const fSign = board(27.6, 3.2, (g, w, h) => {
       g.fillStyle = '#ffc800'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b22a44'; g.lineWidth = h * 0.08; g.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h * 0.88);
       g.fillStyle = '#2b2a2d'; g.textAlign = 'center';
@@ -76,9 +98,7 @@ export class Setpieces {
     }, { px: 44 });
     fSign.position.set(0, 15.45, -61.1); F.add(fSign);
 
-    // Overhead bunting garlands strung between streetlamp poles around the four avenues.
     const flagGeo = new THREE.ConeGeometry(0.32, 0.72, 3); flagGeo.rotateX(Math.PI);
-    const mats = [crimson, gold, cream];
     const spans: [number, number, number, number][] = [
       [-14.6, -17.5, 14.6, -17.5], [-14.6, -36.5, 14.6, -36.5],
       [-17.5, -14.6, -17.5, 14.6], [17.5, -14.6, 17.5, 14.6], [-14.6, 17.5, 14.6, 17.5],
@@ -91,12 +111,8 @@ export class Setpieces {
         fl.castShadow = false;
       }
     }
-
-    // Roadworks barriers and official cones along the four corners.
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
-        const c = cone(); c.scale.setScalar(0.011); c.position.set(sx * (14.4 + i * 2.2), 0.22, sz * 14.2); F.add(c);
-      }
+      for (let i = 0; i < 3; i++) { const c = cone(); c.scale.setScalar(0.011); c.position.set(sx * (14.4 + i * 2.2), 0.22, sz * 14.2); F.add(c); }
       const bar = new THREE.Group(); bar.position.set(sx * 14.3, 0.22, sz * 15.8); bar.rotation.y = (sx * sz > 0 ? -1 : 1) * Math.PI / 4;
       add(bar, new THREE.BoxGeometry(2.6, 0.32, 0.12), orange, 0, 0.85, 0);
       add(bar, new THREE.BoxGeometry(0.6, 0.34, 0.14), white, -0.65, 0.85, 0);
@@ -104,29 +120,81 @@ export class Setpieces {
       for (const lx of [-1.05, 1.05]) add(bar, new THREE.BoxGeometry(0.1, 1.05, 0.55), steel, lx, 0.52, 0);
       F.add(bar);
     }
+    grandstand(F, -20.5, -21.5, Math.PI / 4);
+    weld(F); F.visible = false; this.root.add(F);
 
-    // Wooden spectator grandstand on the northwest corner.
-    const stand = new THREE.Group(); stand.position.set(-20.5, 0.22, -21.5); stand.rotation.y = Math.PI / 4;
-    for (let t = 0; t < 3; t++) {
-      add(stand, new THREE.BoxGeometry(8.5, 0.65, 1.2), wood, 0, 0.35 + t * 0.65, -t * 1.15);
-      for (let j = -3; j <= 3; j += 2) {
-        add(stand, new THREE.BoxGeometry(0.6, 1.15, 0.12), mats[(j + t + 9) % 3]!, j * 1.05, 1.15 + t * 0.65, -t * 1.15);
-        add(stand, new THREE.SphereGeometry(0.22, 10, 8), cream, j * 1.05, 1.9 + t * 0.65, -t * 1.15);
+    // --- Exchange Program: gleaming marble-and-brass visiting podium for Sciatica No. 1 and emerald welcome banners. ---
+    const E = this.exch;
+    const rx = RIVAL_POS.x, rz = RIVAL_POS.z;
+    for (const [rad, h, y] of [[1.45, 0.18, 0.09], [1.15, 0.2, 0.28], [0.9, 0.2, 0.48]] as const) {
+      add(E, new THREE.CylinderGeometry(rad, rad + 0.04, h, 36), marble, rx, y, rz);
+      const ring = new THREE.TorusGeometry(rad, 0.035, 8, 48); ring.rotateX(Math.PI / 2);
+      add(E, ring, gold, rx, y + h / 2, rz);
+    }
+    const ePlacard = board(2.4, 0.72, (g, w, h) => {
+      g.fillStyle = '#265c44'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e6b83c'; g.lineWidth = h * 0.1; g.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h * 0.88);
+      g.fillStyle = '#f1eee6'; g.textAlign = 'center';
+      fit(g, `${NAMES.neighbor.toUpperCase()} No. 1`, '400 {s}px "Bowlby One", Impact, sans-serif', h * 0.42, w * 0.86);
+      g.fillText(`${NAMES.neighbor.toUpperCase()} No. 1`, w / 2, h * 0.48);
+      fit(g, 'EXCHANGE VISITOR', '700 {s}px "Archivo Variable", Arial', h * 0.26, w * 0.86);
+      g.fillText('EXCHANGE VISITOR', w / 2, h * 0.82);
+    }, { px: 180 });
+    ePlacard.position.set(rx, 0.36, rz + 1.48); E.add(ePlacard);
+    const eArch = board(27.6, 3.2, (g, w, h) => {
+      g.fillStyle = '#265c44'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e6b83c'; g.lineWidth = h * 0.08; g.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h * 0.88);
+      g.fillStyle = '#f1eee6'; g.textAlign = 'center';
+      const msg = `WELCOME ${NAMES.neighbor.toUpperCase()} — PLEASE DO NOT STAY`;
+      fit(g, msg, '400 {s}px "Bowlby One", Impact, sans-serif', h * 0.46, w * 0.88);
+      g.fillText(msg, w / 2, h * 0.68);
+    }, { px: 44 });
+    eArch.position.set(0, 15.45, -61.1); E.add(eArch);
+    for (const sx of [-1, 1]) for (const sz of [-18, -32]) {
+      add(E, new THREE.CylinderGeometry(0.06, 0.08, 6.2, 10), gold, sx * 13.8, 3.3, sz);
+      add(E, new THREE.BoxGeometry(0.08, 2.2, 1.3), emerald, sx * 13.8, 5.2, sz + 0.65);
+    }
+    weld(E); E.visible = false; this.root.add(E);
+
+    // --- Grand Parade: crimson state carpets, corner brass obelisk braziers, dual grandstands, and parade arch banner. ---
+    const P = this.par;
+    const pSign = board(27.6, 3.2, (g, w, h) => {
+      g.fillStyle = '#b22a44'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e6b83c'; g.lineWidth = h * 0.08; g.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h * 0.88);
+      g.fillStyle = '#f1eee6'; g.textAlign = 'center';
+      fit(g, 'GRAND PARADE OF STILLNESS', '400 {s}px "Bowlby One", Impact, sans-serif', h * 0.5, w * 0.88);
+      g.fillText('GRAND PARADE OF STILLNESS', w / 2, h * 0.68);
+    }, { px: 44 });
+    pSign.position.set(0, 15.45, -61.1); P.add(pSign);
+    for (const z of [-3.35, 3.35]) {
+      const strip = add(P, new THREE.BoxGeometry(120, 0.03, 2.25), carpetMat, 0, 0.015, z); strip.castShadow = false;
+      for (const dz of [-1.05, 1.05]) { const trim = add(P, new THREE.BoxGeometry(120, 0.034, 0.14), gold, 0, 0.017, z + dz); trim.castShadow = false; }
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const ox = sx * 14.4, oz = sz * 14.4;
+      add(P, new THREE.BoxGeometry(1.6, 0.7, 1.6), marble, ox, 0.57, oz);
+      add(P, new THREE.CylinderGeometry(0.45, 0.65, 3.6, 4), marble, ox, 2.7, oz, Math.PI / 4);
+      add(P, new THREE.CylinderGeometry(0.7, 0.45, 0.55, 16), gold, ox, 4.75, oz);
+      const fl = live(add(P, new THREE.ConeGeometry(0.38, 1.05, 10), flameMat, ox, 5.45, oz));
+      fl.castShadow = false; this.flames.push(fl);
+      for (let i = 0; i < 4; i++) {
+        const px = sx * (16.5 + i * 4.5);
+        add(P, new THREE.CylinderGeometry(0.05, 0.06, 1.05, 10), gold, px, 0.74, sz * 13.4);
+        add(P, new THREE.SphereGeometry(0.11, 10, 8), gold, px, 1.3, sz * 13.4);
       }
     }
-    add(stand, new THREE.BoxGeometry(8.6, 0.7, 0.1), crimson, 0, 0.9, 0.65);
-    F.add(stand);
-
-    weld(F); F.visible = false; this.root.add(F);
+    grandstand(P, -20.5, -21.5, Math.PI / 4);
+    grandstand(P, 20.5, -21.5, -Math.PI / 4);
+    weld(P); P.visible = false; this.root.add(P);
   }
 
   set(mode: Setpiece) {
     if (mode === this.mode) return; this.mode = mode;
     this.maint.visible = mode === 'maintenance';
     this.fest.visible = mode === 'festival';
+    this.exch.visible = mode === 'exchange';
+    this.par.visible = mode === 'parade';
   }
 
   update(t: number) {
     if (this.mode === 'maintenance') this.cable.position.x = CRANE_TOP.x + Math.sin(t * 1.1) * 0.35;
+    if (this.mode === 'parade') this.flames.forEach((f, i) => f.scale.set(1 + Math.sin(t * 17 + i) * 0.1, 1 + Math.sin(t * 23 + i * 2) * 0.22, 1 + Math.cos(t * 19 + i) * 0.1));
   }
 }

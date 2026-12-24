@@ -20,7 +20,7 @@ export interface Walker { side: number; u: number; v: number; dir: 1 | -1; falle
 export const CROSSING = 10.6, KERB = 14.5;
 const wander = (t: number, i: number) => (Math.sin(t * 0.83 + i * 2) + Math.sin(t * 1.37 + i * 5) * 0.7 + Math.sin(t * 2.9 + i) * 0.3) / 1.7;
 
-export type Setpiece = 'none' | 'maintenance' | 'festival';
+export type Setpiece = 'none' | 'maintenance' | 'festival' | 'exchange' | 'parade';
 export class Shift {
   t = 0; dignity = 100; over = false; cone = false; heading = 0;
   /** What the statue demands right now, left hand then right. Null outside ceremonies. */
