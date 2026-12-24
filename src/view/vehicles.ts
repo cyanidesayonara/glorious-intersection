@@ -35,6 +35,19 @@ export function buildVehicle(type: CarType, marshal?: MarshalAssets): Vehicle {
   } else if (type === 'limo') {
     add(shell([[-2.75, 0.4], [-2.8, 0.82], [-1.35, 0.98], [2.2, 0.98], [2.75, 0.84], [2.75, 0.4]], 1.75, 0.13), M.ink); add(shell([[-1.35, 0.92], [-0.75, 1.5], [1.85, 1.5], [2.25, 0.92]], 1.5, 0.1), M.glass); add(shell([[-0.72, 1.46], [-0.66, 1.54], [1.76, 1.54], [1.86, 1.46]], 1.4, 0.05), M.ink); for (const z of [-0.1, 0.75, 1.5]) for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.56, 0.09), M.ink, s * 0.735, 1.2, z);
     for (const s of [-1, 1]) { add(new THREE.BoxGeometry(0.03, 0.035, 4.6), M.chrome, s * 0.885, 0.74, 0); add(new THREE.CylinderGeometry(0.012, 0.012, 0.6), M.chrome, s * 0.72, 1.2, -2.35); const f = add(new THREE.PlaneGeometry(0.42, 0.26, 8, 1), Object.assign(M.pink.clone(), { side: THREE.DoubleSide }), s * 0.72, 1.36, -2.13); f.rotation.y = Math.PI / 2; const t = add(new THREE.BoxGeometry(0.2, 0.12, 0.05), M.tail, s * 0.66, 0.72, 2.84); t.castShadow = false; } face(-2.86, 0.62, 0.66); bumper(-2.92, 0.8); bumper(2.9, 0.8); wheels([-1.85, 1.85], 0.82, 1.08); plate(2.96, 0.5);
+  } else if (type === 'float') {
+    const crimson = paint(0xb22a44), gold = new THREE.MeshStandardMaterial({ color: 0xe0aa3e, metalness: 0.85, roughness: 0.3 }), leaf = new THREE.MeshStandardMaterial({ color: 0x4e8a3a, roughness: 0.7 });
+    const rootM = new THREE.MeshPhysicalMaterial({ color: 0xf3e8e4, roughness: 0.4, clearcoat: 0.4 }), topM = new THREE.MeshPhysicalMaterial({ color: 0xa9367a, roughness: 0.38 });
+    add(shell([[-2.4, 0.38], [-2.45, 0.82], [-1.35, 0.92], [2.45, 0.92], [2.5, 0.38]], 1.85, 0.1), crimson);
+    add(shell([[-1.95, 0.88], [-1.7, 1.48], [-0.95, 1.48], [-0.85, 0.88]], 1.44, 0.08), M.glass);
+    add(shell([[-1.7, 1.44], [-1.64, 1.54], [-0.96, 1.54], [-0.9, 1.44]], 1.38, 0.04), crimson);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.09, 4.7), gold, s * 0.94, 0.84, 0.05);
+    add(new THREE.CylinderGeometry(0.75, 0.85, 0.55, 28), gold, 0, 1.2, 0.8);
+    // The giant national turnip, carried in triumph.
+    add(new THREE.SphereGeometry(0.95, 28, 20), rootM, 0, 2.25, 0.8);
+    add(new THREE.SphereGeometry(0.965, 28, 12, 0, Math.PI * 2, 0, 1.28), topM, 0, 2.25, 0.8);
+    for (let i = 0; i < 8; i++) { const l = add(new THREE.CapsuleGeometry(0.09, 1.1, 4, 8), leaf, Math.sin(i * 0.8) * 0.28, 3.35, 0.8 + Math.cos(i * 0.8) * 0.28); l.rotation.set(Math.cos(i * 0.8) * 0.45, 0, -Math.sin(i * 0.8) * 0.45); }
+    person(-0.3, 1.15, -1.35, true); face(-2.52, 0.62, 0.64); bumper(-2.58, 0.84); bumper(2.58, 0.84); wheels([-1.65, 1.55], 0.86, 1.05); plate(2.62, 0.48);
   } else {
     const boss = type === 'marshal', p = boss ? M.pink : PAINTS[count % 4]!; add(shell([[-1.42, 0.36], [-1.45, 0.76], [-0.62, 0.9], [1.25, 0.9], [1.45, 0.78], [1.42, 0.36]], 1.56, 0.12), p);
     if (boss) {

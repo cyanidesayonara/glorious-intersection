@@ -20,11 +20,12 @@ export interface Walker { side: number; u: number; v: number; dir: 1 | -1; falle
 export const CROSSING = 10.6, KERB = 14.5;
 const wander = (t: number, i: number) => (Math.sin(t * 0.83 + i * 2) + Math.sin(t * 1.37 + i * 5) * 0.7 + Math.sin(t * 2.9 + i) * 0.3) / 1.7;
 
+export type Setpiece = 'none' | 'maintenance' | 'festival';
 export class Shift {
   t = 0; dignity = 100; over = false; cone = false; heading = 0;
   /** What the statue demands right now, left hand then right. Null outside ceremonies. */
   demand: [Pose, Pose] | null = null; hintZones: [Pose | null, Pose | null] | null = null;
-  silence: number | null = null; motorcade = false; anthem = false; busy: number | null = null; prop: 'fish' | 'cake' | null = null; /** How dark it is, and how much of the road the fog has taken. 0 to 1. */ night = 0; fog = 0; walkers: Walker[] = []; private grace = 0;
+  silence: number | null = null; motorcade = false; anthem = false; busy: number | null = null; quota: number | null = null; setpiece: Setpiece = 'none'; prop: 'fish' | 'cake' | null = null; /** How dark it is, and how much of the road the fog has taken. 0 to 1. */ night = 0; fog = 0; walkers: Walker[] = []; private grace = 0;
   watch = true; yaw = 0; turning = false; private yawTo = 0; private watchT = 5; private fake = false;
   arms = [{ x: 0, y: 0, pose: 'down' as Pose }, { x: 0, y: 0, pose: 'down' as Pose }]; tired = [0, 0]; /** Gymnastics: the bee expects movement. */ gym = false; flail = 0; swat = 0; hurry = 0; ok = true; still = 0; bestStill = 0; quiet = 0; emptyT = 0;
   readonly stats = { through: 0, crashes: 0, stings: 0, honks: 0 }; readonly traffic: Traffic; readonly bees: Bee[]; beeTold = false; open = [false, false, false, false];
@@ -57,7 +58,7 @@ export class Shift {
   private stung() { this.stats.stings++; this.flail = 1.35; this.quiet = 1.5; this.score(-10, 'Stung'); this.out.sound('sting'); this.out.bump(1, 1, 900); this.still = 0; this.out.photo('sting', 8, 0.33); }
   private readonly events = {
     honk: (c: Car) => { this.stats.honks++; this.out.sound('horn', c.id); this.out.bump(0.1, 0.35, 180); this.score(-0.6 - 0.9 * this.level); this.out.honk((c.from - this.heading + 4) % 4); },
-    through: (c: Car) => { this.stats.through++; if (!c.vip) { this.score(2 - 1.4 * this.level); this.out.sound('good'); } },
+    through: (c: Car) => { this.stats.through++; if (this.quota !== null && this.quota > 0) this.quota--; if (!c.vip) { this.score(2 - 1.4 * this.level); this.out.sound('good'); } },
     screech: () => this.out.sound('screech'),
     crash: (x: number, z: number, a: Car, b: Car) => { this.stats.crashes++; const vip = a.vip || b.vip; this.score(vip ? -30 : -14, vip ? 'That was the motorcade' : 'Collision'); this.out.sound('crash'); this.out.bump(1, 1, 480); this.out.crash(x, z); this.out.photo(vip ? 'vipcrash' : 'crash', vip ? 9 : 6, 0.22, [x, z]); this.out.tip(Math.floor(this.random() * 7)); },
   };

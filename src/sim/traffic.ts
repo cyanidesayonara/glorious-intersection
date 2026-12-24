@@ -1,9 +1,9 @@
 // Cars come out of an arch, obey the arms far too literally, and leave through another arch. No pictures here: see view/trafficView.ts.
-export type CarType = 'car' | 'limo' | 'tank' | 'marshal';
+export type CarType = 'car' | 'limo' | 'tank' | 'marshal' | 'float';
 export const LANE = 3.25, STOP = 12, END = 118;
 /** Travel direction of a car arriving from the north, east, south, west. */
 export const MOVE = [[0, 1], [-1, 0], [0, -1], [1, 0]] as const;
-export const LENGTH: Record<CarType, number> = { car: 3.2, limo: 5.9, tank: 5, marshal: 3.2 };
+export const LENGTH: Record<CarType, number> = { car: 3.2, limo: 5.9, tank: 5, marshal: 3.2, float: 5.2 };
 export interface Car { id: number; from: number; type: CarType; len: number; wid: number; d: number; v: number; wait: number; honk: number; vip: boolean; committed: boolean; out: boolean; gone: boolean; stuck: boolean; screeched: boolean; t: number; x: number; y: number; z: number; pitch: number; yaw: number; roll: number; wreck: number; vx: number; vy: number; vz: number; spin: number }
 export interface TrafficEvents { honk(c: Car): void; through(c: Car): void; screech(): void; crash(x: number, z: number, a: Car, b: Car): void }
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -14,7 +14,7 @@ export class Traffic {
   clear() { this.cars = []; }
   spawn(from: number, type: CarType = 'car', d = END): Car {
     const len = LENGTH[type]; for (const c of this.cars) if (c.from === from && !c.wreck && !c.out) d = Math.max(d, c.d + (c.len + len) / 2 + 1.6);
-    const c: Car = { id: ++this.n, from, type, len, wid: 1.7, d, v: 16, wait: 0, honk: 0, vip: type !== 'car', committed: false, out: false, gone: false, stuck: false, screeched: false, t: 0, x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, wreck: 0, vx: 0, vy: 0, vz: 0, spin: 0 };
+    const c: Car = { id: ++this.n, from, type, len, wid: 1.7, d, v: 16, wait: 0, honk: 0, vip: type === 'limo' || type === 'tank' || type === 'marshal', committed: false, out: false, gone: false, stuck: false, screeched: false, t: 0, x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, wreck: 0, vx: 0, vy: 0, vz: 0, spin: 0 };
     this.cars.push(c); this.place(c); return c;
   }
   private place(c: Car) { const [mx, mz] = MOVE[c.from]!, m = c.type === 'marshal', off = LANE + (m ? Math.sin(c.t * 4.2) * 0.55 : 0); c.x = -mx * c.d - mz * off; c.z = -mz * c.d + mx * off; c.yaw = Math.atan2(-mx, -mz) + (m ? -Math.cos(c.t * 4.2) * 0.16 : 0); }
