@@ -1,0 +1,3 @@
+- The slogans on the three far arches can be read in full; a ledge used to cut off the second half of each.
+- The flags along the side avenues are no longer printed backwards.
+- The Official Drought's yellow notices hang on the front of the lamp posts instead of hiding behind them.
