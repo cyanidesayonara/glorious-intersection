@@ -57,7 +57,7 @@ function* gymnastics(s: Shift): Script {
   }
   s.gym = false; s.end(); s.hush(); s.say('Excellent. You are now rested. Do not rest again before Sunday.', 6); s.score(6); yield s.sec(4.5);
 }
-function* motorcade(s: Shift, list: readonly ('limo' | 'tank' | 'marshal')[], text = `Attention! ${NAMES.leader} is coming. He must not stop. He does not know how.`, bees = 1): Script {
+function* motorcade(s: Shift, list: readonly ('limo' | 'tank' | 'marshal' | 'float')[], text = `Attention! ${NAMES.leader} is coming. He must not stop. He does not know how.`, bees = 1): Script {
   s.say(text, 6); for (const c of s.traffic.cars) if (!c.out) c.gone = true; s.motorcade = true; s.anthem = true; s.out.restart('anthem'); while (s.heading) s.turn(s.heading === 3 ? 1 : -1); s.begin(['out', 'salute']); s.hint('Keep saluting, and wave him through with your left arm'); s.spawn(0); yield s.sec(2.5);
   for (const [i, type] of list.entries()) { s.spawn(3, type); yield s.sec(1.7); if (i === 2) { s.hint(); s.buzz(bees); } } s.hint();
   yield s.until(() => s.traffic.cars.filter(c => c.vip).every(c => c.out || c.wreck > 0), 50); s.anthem = false; s.motorcade = false; s.end(); s.hush(); s.say('He is gone. You may blink.', 4); yield s.sec(4.5);
@@ -94,6 +94,28 @@ function* endless(s: Shift): Script {
   yield s.until(cleared(s), 38); s.hush(); s.quota = null; s.score(6);
   s.say('That was all fourteen. The rush hour has been declared historic.', 5.5); yield s.sec(3.5);
 }
+function* exchange(s: Shift): Script {
+  s.setpiece = 'exchange';
+  s.say(`Under the Cultural Exchange Treaty, we welcome Conductor No. 1 of ${NAMES.neighbor}. Do not look at his posture.`, 6.5); yield s.sec(4.5);
+  yield* cars(s, [[3, 2.4], [1, 2.3], [0, 2.3], [2, 2.2], [3, 2.1], [1, 2.1], [0, 2.1]], {
+    1: () => s.say(`Notice his elbows. ${NAMES.neighbor} has elbows.`, 5),
+    4: () => { s.buzz(); s.say('The Ministry reminds you that comparison is unpatriotic. Also, he is winning.', 5.5); },
+  });
+  s.say('Side-by-side posture inspection. Face the statue and hold a full salute. Try to look expensive.', 6);
+  yield* attention(s, ['out', 'salute'], 'Face the statue. Left arm out, right arm in a salute');
+  s.silence = 22; s.beeTold = true; yield s.sec(2.5); s.buzz();
+  yield s.until(() => s.silence! < 11); s.say(`A bee has landed on Conductor No. 1 of ${NAMES.neighbor}. He has offered it a tiny chair.`, 6);
+  yield s.until(() => s.silence! <= 0);
+  s.silence = null; s.end(); s.hush(); s.out.sound('gong'); s.score(8);
+  s.say('Our guest has been asked to leave early. He was making the statue self-conscious.', 5.5); yield s.sec(3.5);
+}
+function* parade(s: Shift): Script {
+  s.setpiece = 'parade';
+  s.say('The Grand Parade of Stillness. The red carpet has been hoovered. Clear the ordinary cars before the carpet gets marks.', 6.5); yield s.sec(4);
+  yield* cars(s, [[0, 2.2], [2, 2.1], [1, 2.1], [3, 2.1], [0, 2.0], [2, 2.0], [1, 1.9]], { 3: () => s.walk(0, 2.3) });
+  yield* motorcade(s, ['limo', 'tank', 'float', 'marshal', 'tank', 'limo'], `Clear the carpet! ${NAMES.leader} and the Prize Turnip are parading together.`, 1);
+  s.score(8); s.say('The carpet will now be rolled up until the next spontaneous celebration.', 5); yield s.sec(3);
+}
 function* birthday(s: Shift): Script {
   s.say(`Today ${NAMES.leader} is forty-nine again. Happy birthday, every year, by order.`, 6); yield s.sec(5); s.say('You are the candelabrum. Both arms up. Do not blow.', 6);
   yield* attention(s, ['up', 'up'], 'Face the statue. Both arms straight up'); s.prop = 'cake'; s.silence = 24; s.beeTold = true; yield s.sec(3); s.buzz(); yield s.until(() => s.silence! < 2); s.silence! += 14; s.say('He has not made a wish yet. He already has everything. Keep holding.', 6); yield s.until(() => s.silence! <= 0); s.silence = null; s.prop = null; s.end(); s.hush(); s.out.sound('gong'); yield s.sec(2);
@@ -113,6 +135,8 @@ export const DAYS: readonly Day[] = [
   day('blackout', 'Tuesday, again', 'Festival of Electricity', 'Work in the dark. It is festive.', function* (s) { yield* blackout(s); yield* off(s); }),
   day('maintenance', 'Wednesday, again', 'Head Maintenance', 'The statue’s head is off for polishing. Act watched anyway.', function* (s) { yield* maintenance(s); yield* off(s); }),
   day('endless', 'Thursday, again', 'Endless Rush Hour', 'Direct an endless tide of fourteen cars, plus the Turnip Float.', function* (s) { yield* endless(s); yield* off(s, 'The shift is over. The banners will be folded until next year.'); }),
-  day('birthday', 'Friday, again', 'His Birthday', 'Be a candelabrum. Then be a conductor. Then be grateful.', function* (s) { yield* birthday(s); s.say('The guests are arriving. Both of them, several times.'); yield* cars(s, [[3, 2.2], [0, 2.2], [1, 2], [2, 2], [3, 2], [0, 1.9], [1, 1.9], [2, 1.9]], { 3: () => s.walk(0, 2.4) }); yield* motorcade(s, ['tank', 'limo', 'tank', 'limo', 'tank', 'marshal', 'tank'], 'And now the cake. It is coming by tank.', 2); yield* off(s, 'He has noticed you. Please remain where you are.'); }),
+  day('exchange', 'Friday, again', 'The Exchange Program', `A conductor from ${NAMES.neighbor} is visiting. Do not embarrass the Ministry.`, function* (s) { yield* exchange(s); yield* off(s, `The shift is over. ${NAMES.neighbor} has been sent a polite invoice.`); }),
+  day('parade', 'Saturday, again', 'The Grand Parade', 'Keep the red carpet spotless for the Marshal and the Turnip.', function* (s) { yield* parade(s); yield* off(s); }),
+  day('birthday', 'Sunday, again', 'His Birthday', 'Be a candelabrum. Then be a conductor. Then be grateful.', function* (s) { yield* birthday(s); s.say('The guests are arriving. Both of them, several times.'); yield* cars(s, [[3, 2.2], [0, 2.2], [1, 2], [2, 2], [3, 2], [0, 1.9], [1, 1.9], [2, 1.9]], { 3: () => s.walk(0, 2.4) }); yield* motorcade(s, ['tank', 'limo', 'tank', 'limo', 'tank', 'marshal', 'tank'], 'And now the cake. It is coming by tank.', 2); yield* off(s, 'He has noticed you. Please remain where you are.'); }),
 ];
 export const level = (i: number) => i / (DAYS.length - 1);

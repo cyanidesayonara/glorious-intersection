@@ -14,7 +14,8 @@ import { loadMaps, type HeadLook, type HeadMaps } from '../view/head';
 import { loadTiles } from '../view/materials';
 import { DESK, Office } from '../view/office';
 import { candle, cone, fishBowl } from '../view/props';
-import { Setpieces } from '../view/setpieces';
+import { Rival } from '../view/rival';
+import { RIVAL_POS, Setpieces } from '../view/setpieces';
 import { PEOPLE, Stage } from '../view/stage';
 import { Statue } from '../view/statue';
 import { TrafficView } from '../view/trafficView';
@@ -28,16 +29,16 @@ const turned = new THREE.Matrix4(), round = (x: number) => -STAND - x * x * 0.7;
 export class World implements Places {
   readonly cams = new Cameras(); readonly traffic: TrafficView; readonly setpieces = new Setpieces(); album!: Album; t = 0; sweat = 0; heat = 0; photo: Photo | null = null; private req: { kind: PhotoKind; sev: number; t: number; at?: [number, number] } | null = null;
   private yaw = 0; private fish = fishBowl(); private candles = [candle(), candle()]; private cone = cone(); private feel = 0; private fog = 0; private night = 0; private face = -1; private faces = new Map<number, FaceData>(); seated = false; private watching = 0;
-  private constructor(readonly stage: Stage, readonly city: City, readonly statue: Statue, readonly who: Conductor, readonly bees: Bee[], readonly office: Office, private cast: Cast, private maps: HeadMaps) {
-    const s = stage.scene; s.add(city.root, this.setpieces.root, who.root, office.root, office.light, this.cone, this.fish, ...this.candles, ...bees.map(b => b.root)); statue.place(s); this.traffic = new TrafficView(s, { face: cast.make(0), maps }); for (const p of [this.fish, ...this.candles]) p.scale.setScalar(0.01); this.cone.scale.setScalar(0.014); this.cone.position.y = TOP; who.root.position.y = TOP; for (const b of bees) { b.root.scale.setScalar(0.0185); b.root.visible = false; }
+  private constructor(readonly stage: Stage, readonly city: City, readonly statue: Statue, readonly who: Conductor, readonly rival: Rival, readonly bees: Bee[], readonly office: Office, private cast: Cast, private maps: HeadMaps) {
+    const s = stage.scene; s.add(city.root, this.setpieces.root, who.root, rival.root, office.root, office.light, this.cone, this.fish, ...this.candles, ...bees.map(b => b.root)); statue.place(s); this.traffic = new TrafficView(s, { face: cast.make(0), maps }); for (const p of [this.fish, ...this.candles]) p.scale.setScalar(0.01); this.cone.scale.setScalar(0.014); this.cone.position.y = TOP; who.root.position.y = TOP; rival.root.position.copy(RIVAL_POS); for (const b of bees) { b.root.scale.setScalar(0.0185); b.root.visible = false; }
     for (const p of [this.fish, ...this.candles, this.cone]) p.visible = false; for (const o of [who.root, this.fish, ...this.candles, ...bees.map(b => b.root)]) o.traverse(x => x.layers.enable(PEOPLE));
   }
   static async create(canvas: HTMLCanvasElement, step: (k: number, t: string) => void) {
     const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }), stage = new Stage(r), base = `${import.meta.env.BASE_URL}assets/`, get = (n: string) => fetch(base + n).then(x => { if (!x.ok) throw Error(`${n}: ${x.status}`); return x.arrayBuffer(); }), breathe = () => new Promise(f => setTimeout(f, 16)); let done = 0; const tick = <T>(p: Promise<T>) => p.then(v => { step(0.1 + 0.4 * (++done / 6), 'Pouring concrete'); return v; });
     const [data, bronze, maps, glove, tiles] = await Promise.all([tick(FaceData.load(base + 'conductor.bin')), tick(FaceData.load(base + 'conductor.bin')), tick(loadMaps(base, 'conductor', r, stage.quality === 'high')), tick(get('hand.bin')), tick(loadTiles(base, r)), tick(Promise.all(['400 20px "Bowlby One"', '700 20px "Archivo Variable"'].map(f => document.fonts.load(f))).catch(() => []))]);
     const cast = await Cast.load(base + 'faces.bin', data); step(0.55, 'Erecting the statue'); await breathe(); const statue = new Statue(bronze, glove, tiles, V(0, 18, -70)); statue.update(0, true, 0, 0, false); step(0.65, 'Hiding the prices'); await breathe(); const city = new City(tiles, stage.mirror); step(0.75, 'Ironing the uniform'); await breathe();
-    const who = new Conductor(data, maps, { tone: TONES[1]!.value, iris: EYES[0]!.value, hair: HAIR[0]!.value, grey: 0.3, age: 1, stubble: 1 }, glove, { cap: { crown: 0x64748a, band: 0xc4405c }, body: { coat: 0x64748a, trim: 0xc4405c } }); step(0.85, 'Requisitioning a bee'); await breathe(); const bees = [new Bee(), new Bee()], office = new Office(tiles);
-    const w = new World(stage, city, statue, who, bees, office, cast, maps); w.album = new Album(stage, cast, maps, [who.root, statue.beam, city.root, statue.root, w.setpieces.root]); w.traffic.warm(); step(0.93, 'Denying the fog'); await breathe(); stage.survey([who.root, ...bees.map(b => b.root)]); step(1, 'Ready'); return w;
+    const who = new Conductor(data, maps, { tone: TONES[1]!.value, iris: EYES[0]!.value, hair: HAIR[0]!.value, grey: 0.3, age: 1, stubble: 1 }, glove, { cap: { crown: 0x64748a, band: 0xc4405c }, body: { coat: 0x64748a, trim: 0xc4405c } }); const rival = new Rival(cast.make(3), maps, glove); step(0.85, 'Requisitioning a bee'); await breathe(); const bees = [new Bee(), new Bee()], office = new Office(tiles);
+    const w = new World(stage, city, statue, who, rival, bees, office, cast, maps); w.album = new Album(stage, cast, maps, [who.root, rival.root, statue.beam, city.root, statue.root, w.setpieces.root]); w.traffic.warm(); step(0.93, 'Denying the fog'); await breathe(); stage.survey([who.root, ...bees.map(b => b.root)]); step(1, 'Ready'); return w;
   }
 
   // Places a bee can go. Metres.
@@ -49,7 +50,7 @@ export class World implements Places {
     const l = lookOf(p); if (p.face === this.face) { this.who.head.look(l); return; } let d = this.faces.get(p.face); if (!d) { d = this.cast.make(p.face); this.faces.set(p.face, d); } this.face = p.face;
     this.who.setHead(d, this.maps, l); this.who.root.traverse(x => x.layers.enable(PEOPLE)); if (this.seated) this.sit(true);
   }
-  reset() { this.photo = this.req = null; this.sweat = this.heat = this.feel = 0; this.city.reset(); this.setpieces.set('none'); this.cone.visible = false; this.who.root.visible = true; this.cams.snap(); this.cams.split = this.cams.pip = 0; }
+  reset() { this.photo = this.req = null; this.sweat = this.heat = this.feel = 0; this.city.reset(); this.setpieces.set('none'); this.rival.root.visible = false; this.cone.visible = false; this.who.root.visible = true; this.cams.snap(); this.cams.split = this.cams.pip = 0; }
   /** Up at the desk the conductor is only visible to the face camera: the main camera is their eyes. */
   sit(on: boolean) { this.seated = on; this.office.show(on); const r = this.who.root; r.position.set(0, TOP, 0); r.rotation.y = 0; if (on) { r.position.copy(DESK).add(V(0, -1.62, 0)).add(V(Math.sin(0.74), 0, Math.cos(0.74)).multiplyScalar(0.55)); r.rotation.y = 0.74; } r.traverse(x => { if (on) x.layers.set(PEOPLE); else { x.layers.enable(0); x.layers.enable(PEOPLE); } }); }
   becomeCone() { this.who.root.visible = false; this.cone.visible = true; this.traffic.puff(0, 1.6, 0, 14, 0.9); this.photo = this.photo ?? null; }
@@ -76,6 +77,7 @@ export class World implements Places {
     const hand = (o: THREE.Object3D, k: 'left' | 'right', on: boolean) => { o.visible = on; if (on) { this.who.site(k, o.position); o.rotation.y = this.yaw; } }; const alive = !!s && !s.cone; hand(this.fish, 'left', alive && s!.prop === 'fish'); hand(this.candles[0]!, 'left', alive && s!.prop === 'cake'); hand(this.candles[1]!, 'right', alive && s!.prop === 'cake'); if (this.fish.visible) { this.fish.rotation.z = arms[0]!.y * 0.4; this.fish.position.y += 0.09; } for (const c of this.candles) { const f = c.getObjectByName('flame')!; f.scale.set(1 + Math.sin(t * 23) * 0.08, 2.1 + Math.sin(t * 17) * 0.25, 1); }
     if (this.fish.visible) this.fish.getObjectByName('fish')!.rotation.x = Math.sin(t * 1.3) * 0.12;
     const set = s?.setpiece ?? 'none'; this.setpieces.set(set); this.setpieces.update(t);
+    this.rival.root.visible = set === 'exchange'; if (this.rival.root.visible) this.rival.update(dt, t, s?.demand ?? null);
     this.traffic.update(desk?.traffic.cars ?? s?.traffic.cars ?? [], dt); this.city.walkers(s?.walkers ?? [], t); this.city.update(dt, t); this.office.update(dt, desk ? desk.go : null, desk?.form ?? null);
     const yaw = s ? s.yaw : desk?.watched ? -0.33 : Math.sin(t * 0.16) * 0.7, watching = s ? s.watch : true; this.watching += ((watching ? 1 : 0) - this.watching) * ease(6); this.statue.update(yaw, watching, s && !s.cone ? (0.35 + 0.65 * (s.ceremony ? 1 : this.night)) * (1 + this.night * 1.2) : desk ? 0 : 0.4, t, !!s?.turning, set === 'maintenance');
     const film = this.stage.film; film.red.value += ((s?.ceremony && s.watch && !s.ok ? 1 : 0) - film.red.value) * ease(6); if (this.req && (this.req.t -= dt) <= 0) this.press();
