@@ -20,6 +20,7 @@ describe('the keyboard', () => {
     const told: string[] = [], i = setup('Windows', { getLayoutMap: () => Promise.resolve(new Map([['KeyW', 'z'], ['KeyA', 'q'], ['KeyF', 'f'], ['KeyG', 'п']])) }); Object.assign(i, { onDevice: (d: string) => told.push(d) }); await Promise.resolve(); await Promise.resolve();
     expect(i.letters).toEqual({ KeyW: 'Z', KeyA: 'Q', KeyF: 'F' }); expect(told.length).toBe(1);
   });
+  it('presses a button once, however long Enter is held', () => { setup(); let stopped = 0; for (const repeat of [false, true, true]) for (const f of on.keydown!) f({ code: 'Enter', key: 'Enter', repeat, preventDefault: () => { stopped++; } }); expect(stopped).toBe(2); });
   it('learns the letters by itself where the browser does not tell', () => { const i = setup(); fire('keydown', { code: 'KeyW', key: 'z' }); expect(i.letters).toEqual({ KeyW: 'Z' }); });
   it('lets a name be typed, but Escape still leads out of it', () => { const i = setup(), target = { tagName: 'INPUT' }; fire('keydown', { code: 'KeyF', key: 'f', target }); expect(i.take('whistle')).toBe(false); fire('keydown', { code: 'Escape', target }); expect(i.take('back')).toBe(true); });
 });

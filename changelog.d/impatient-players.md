@@ -1,0 +1,3 @@
+- Pressing Enter twice, or holding it, no longer skips the post or throws you out of a shift.
+- The screen stays on during a shift, also when only a controller is used.
+- The page has an icon and a description when it is shared.

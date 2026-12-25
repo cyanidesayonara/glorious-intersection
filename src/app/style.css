@@ -1,6 +1,6 @@
 :root{color-scheme:light;--ink:#2b2a2d;--pink:#f0627a;--deep:#b22a44;--paper:#f1eee6;--line:#b9b2a3;--bee:#ffc800;--big:"Bowlby One",Impact,"Arial Black",sans-serif;--body:"Archivo Variable",Archivo,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden;background:#a39c92;color:var(--ink);font:500 16px/1.45 var(--body);touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{overscroll-behavior:none;height:100%;margin:0;overflow:hidden;background:#a39c92;color:var(--ink);font:500 16px/1.45 var(--body);touch-action:none;user-select:none;-webkit-user-select:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--deep);color:#fff;z-index:20;transition:opacity .6s}#load.gone{opacity:0;pointer-events:none}#load b{font:400 clamp(26px,5vw,48px)/1 var(--big);display:block;margin-bottom:18px}#load .track{background:#7d1a2e;height:10px;margin-bottom:10px}#load i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
 button{font:700 16px/1.1 var(--body);color:var(--ink);background:var(--paper);border:0;min-height:44px;padding:12px 18px;cursor:pointer;border-radius:3px}button:hover{background:#fff}button.main{background:var(--deep);color:#fff}button.main:hover{background:#96203a}button:focus-visible,input:focus-visible,li:focus-visible{outline:4px solid var(--bee);outline-offset:2px}button:disabled{opacity:.45;cursor:default}

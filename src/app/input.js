@@ -22,7 +22,8 @@ export class Input {
       // With Ctrl or Cmd down the keys belong to the browser, and a Mac never tells when they are let go.
       if (e.ctrlKey || e.metaKey || e.altKey) { this.held.clear(); return; }
       if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-      if (e.repeat) return;
+      // A key held down presses a button once, not all the way through the letter and into the next shift.
+      if (e.repeat) { if (e.code === 'Enter' || e.code === 'NumpadEnter') e.preventDefault(); return; }
       this.held.add(e.code); if (this.learn(e.code, e.key)) this.onDevice?.(this.device); this.setDevice('keys');
       // Enter and Space on a focused button already click it.
       if (KEYBUTTONS[e.code] && !(document.activeElement?.tagName === 'BUTTON' && /Enter|Space/.test(e.code))) this.pressed[KEYBUTTONS[e.code]] = true;
@@ -45,6 +46,8 @@ export class Input {
   }
 
   bindTouch(zones, buttons) {
+    // A thumb that rests is saluting, not asking for a menu.
+    for (const e of [...zones, ...buttons]) e.addEventListener('contextmenu', m => m.preventDefault());
     zones.forEach((z, i) => {
       z.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; this.setDevice('touch'); z.setPointerCapture(e.pointerId); this.touch[i] = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 }; });
       z.addEventListener('pointermove', e => { const t = this.touch[i]; if (t?.id !== e.pointerId) return; let x = (e.clientX - t.ox) / 52, y = -(e.clientY - t.oy) / 52; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } t.x = x; t.y = y; });

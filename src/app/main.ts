@@ -9,6 +9,7 @@ import { STORIES } from '../data/stories';
 import { Desk } from '../sim/desk';
 import { Shift, type Hands, type Reporter } from '../sim/shift';
 import type { Quality } from '../view/stage';
+import { awake } from './awake';
 import { $, Hud, percent } from './hud';
 import { Input } from './input.js';
 import { askForMotion, listen, Motion, type MotionMode } from './motion';
@@ -21,7 +22,7 @@ const el = (tag: string, text = '', cls = '') => { const e = document.createElem
 const call = (n: string, a?: number, b?: number) => (sound as unknown as Record<string, ((a?: number, b?: number) => void) | undefined>)[n]?.(a, b);
 
 function go(m: Mode) {
-  mode = m; since = 0; document.body.dataset.mode = m === 'office' ? 'play' : m; document.body.classList.toggle('desk', m === 'office'); for (const id of ['title', 'form', 'week', 'dossier', 'news', 'letter']) $(id).hidden = id !== m; input.clear(); if (m !== 'play' && m !== 'office') { hud.say(''); hud.hint(''); sound.hush(); document.body.classList.remove('split'); }
+  mode = m; since = 0; void awake(m === 'play' || m === 'office'); document.body.dataset.mode = m === 'office' ? 'play' : m; document.body.classList.toggle('desk', m === 'office'); for (const id of ['title', 'form', 'week', 'dossier', 'news', 'letter']) $(id).hidden = id !== m; input.clear(); if (m !== 'play' && m !== 'office') { hud.say(''); hud.hint(''); sound.hush(); document.body.classList.remove('split'); }
   const f = $(m)?.querySelector<HTMLElement>('.next, .main'); if (input.device !== 'touch') f?.focus();
 }
 function title() { shift = desk = null; world.sit(false); world.reset(); $('start').textContent = save.person ? 'Report for duty' : 'Apply for the post'; $('renew').hidden = !save.person; go('title'); }
@@ -46,7 +47,9 @@ function submit() {
 }
 
 // ---------- The week ----------
-async function portraits(then: () => void) { const p = save.person!, rel = family(p); $('load').classList.remove('gone'); $('loadtext').textContent = 'Asking your family to sit still'; $('loadbar').style.width = '0'; await world.album.shoot(p, rel, i => { $('loadbar').style.width = `${(i + 1) * 20}%`; }); $('load').classList.add('gone'); then(); }
+/** One sitting at a time: a second press on a button must not open the next screen twice. */
+let sitting = false;
+async function portraits(then: () => void) { if (sitting) return; sitting = true; const p = save.person!, rel = family(p); $('load').classList.remove('gone'); $('loadtext').textContent = 'Asking your family to sit still'; $('loadbar').style.width = '0'; await world.album.shoot(p, rel, i => { $('loadbar').style.width = `${(i + 1) * 20}%`; }).finally(() => { sitting = false; }); $('load').classList.add('gone'); then(); }
 function week() {
   void portraits(() => {
     const p = save.person!, rel = family(p), done = save.best.birthday && save.best.birthday > 1, fc = DAYS.filter(d => (save.best[d.id] ?? 0) >= 4).length;
@@ -104,7 +107,7 @@ function retire() {
 const label = () => { $('mute').textContent = `Sound: ${save.settings.sound ? 'on' : 'off'}`; $('music').textContent = `Orchestra: ${save.settings.music ? 'on' : 'sent home'}`; $('rumble').textContent = `Rumble: ${save.settings.rumble ? 'on' : 'off'}`; $('motion').textContent = `Turning the phone: ${({ off: 'off', sitting: 'on, for sitting', standing: 'on, for standing' } as const)[save.settings.motion]}`; $('quality').textContent = `Picture: ${save.settings.quality ?? 'automatic'}`; };
 function apply() { sound.mute(!save.settings.sound); sound.music.on = save.settings.music; input.rumbleOn = save.settings.rumble; motion.mode = save.settings.motion; device(); label(); store(save); }
 let picked: Quality; function quality() { const o = [null, 'low', 'medium', 'high'] as const, q = o[(o.indexOf(save.settings.quality) + 1) % 4]!; save.settings.quality = q; world.stage.setQuality(q ?? picked); apply(); }
-function pause(on: boolean) { paused = on; input.clear(); const playing = mode === 'play' || mode === 'office'; $('pause').hidden = !on; $('pausehead').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep standing' : 'Done'; $('quit').hidden = !playing; $('rules').hidden = mode !== 'play'; if (on) { sound.hush(); $('resume').focus(); } else { if (playing) (document.activeElement as HTMLElement | null)?.blur(); } }
+function pause(on: boolean) { paused = on; input.clear(); const playing = mode === 'play' || mode === 'office'; void awake(playing && !on); $('pause').hidden = !on; $('pausehead').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep standing' : 'Done'; $('quit').hidden = !playing; $('rules').hidden = mode !== 'play'; if (on) { sound.hush(); $('resume').focus(); } else { if (playing) (document.activeElement as HTMLElement | null)?.blur(); } }
 function device() { const d = input.device as string, ps = (input as unknown as { padStyle: string }).padStyle; document.body.dataset.device = d; document.body.dataset.pad = ps; document.body.dataset.motion = motionOn() ? 'on' : 'off'; $('motion').hidden = !(d === 'touch' && motion.works); hud.letters = input.letters; hud.rename(d, ps, motionOn()); for (const k of document.querySelectorAll<HTMLElement>('[data-keys]')) k.textContent = k.dataset.keys!.split(' ').map(c => (input.letters as Record<string, string>)[c] ?? c[3]).join(''); $('padstate').textContent = input.pad ? (input.canRumble ? 'Controller connected, with rumble.' : 'Controller connected. This browser gives no rumble; Chrome and Edge do.') : input.blocked ? 'This page may not use controllers.' : d === 'touch' ? 'Best with a controller. On a phone, turn it sideways.' : 'Press a button on your controller to use it.'; }
 
 // ---------- Moving about the menus with a controller ----------
