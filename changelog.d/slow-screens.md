@@ -1,0 +1,1 @@
+- The bee is no longer easier to upset on a slow computer.

@@ -36,3 +36,8 @@ describe('controllers', () => {
     pads = [pad([0, 0, -1, 1, 0, 1, 0, -1], raw)]; run(i, 1); expect(i.sticks[1]!.x).toBeCloseTo(1); expect(i.take('whistle')).toBe(true); expect(i.take('up')).toBe(true); expect(i.take('left')).toBe(false);
   });
 });
+describe('how sudden a movement is', () => {
+  // What a bee makes of a key press, as in src/sim/bee.ts, on slow and fast screens.
+  const upset = (fps: number) => { const i = setup(); let anger = 0; fire('keydown', { code: 'KeyA', key: 'a' }); for (let k = 0; k < fps; k++) { i.update(1 / fps); anger += Math.min(6, Math.max(0, i.speed[0]! - 1.5)) / fps; } return anger; };
+  it('does not depend on how fast the pictures come', () => { const usual = upset(60); for (const fps of [20, 30, 144, 240]) expect(Math.abs(upset(fps) / usual - 1), `${fps} a second`).toBeLessThan(0.08); });
+});

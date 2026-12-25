@@ -87,7 +87,7 @@ export class Input {
       const s = this.sticks[i], k = 1 - Math.exp(-dt * 15);
       r.x = s.x + (x / m - s.x) * k; r.y = s.y + (y / m - s.y) * k;
     });
-    raw.forEach((r, i) => { const s = this.sticks[i], v = Math.hypot(r.x - s.x, r.y - s.y) / Math.max(dt, 0.001); this.speed[i] += (v - this.speed[i]) * Math.min(1, dt * 14); s.x = r.x; s.y = r.y; });
+    raw.forEach((r, i) => { const s = this.sticks[i], v = Math.hypot(r.x - s.x, r.y - s.y) / Math.max(dt, 0.001); this.speed[i] += (v - this.speed[i]) * (1 - Math.exp(-dt * 16)); s.x = r.x; s.y = r.y; });
   }
   take(act) { const p = this.pressed[act]; this.pressed[act] = false; return !!p; }
   clear() { this.pressed = {}; }
