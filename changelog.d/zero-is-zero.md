@@ -1,0 +1,1 @@
+- Losing your last dignity while holding the pose now does make you a cone. It used to leave you standing there with none.

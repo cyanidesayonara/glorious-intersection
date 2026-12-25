@@ -58,7 +58,8 @@ export class Shift {
   call(demand: [Pose, Pose], grace: number, show = true) { this.demand = demand; this.hintZones = show ? demand : null; this.grace = grace; }
   walk(side: number, v = 1.9) { const dir = this.random() < 0.5 ? 1 : -1, w: Walker = { side, u: -KERB * dir, v, dir, fallen: 0, x: 0, z: 0 }; this.place(w); this.walkers.push(w); return w; }
   private place(w: Walker) { const [mx, mz] = MOVE[w.side]!; w.x = -mx * CROSSING - mz * w.u; w.z = -mz * CROSSING + mx * w.u; }
-  score(n: number, text?: string) { this.dignity = clamp(this.dignity + n, 0, 100); if (text) this.out.pop(text, n < 0); }
+  /** Nothing comes back from zero, or holding the pose would undo the last blow before anybody has seen it. */
+  score(n: number, text?: string) { if (this.dignity > 0) this.dignity = clamp(this.dignity + n, 0, 100); if (text) this.out.pop(text, n < 0); }
   turn(k: number) { this.heading = (this.heading + k + 4) % 4; }
 
   private landed(_: Spot) { this.stats.landed = true; this.out.bump(0, 0.6, 120); if (!this.beeTold) { const tip = this.ceremony ? 'Bee! Move slowly. Press {swat}, but only while the statue looks away' : 'Bee! Sudden moves make it sting. Press {swat} while the statue looks away'; this.beeTold = true; this.beeTip = reading(tip) + 1; this.out.hint(tip); } }

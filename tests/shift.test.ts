@@ -36,6 +36,12 @@ describe('traffic', () => {
   it('stops at the line until told, then leaves', () => { const t = new Traffic(rng(1)), c = t.spawn(3); for (let i = 0; i < 900; i++) t.update(1 / 60, [false, false, false, false], false, false, {}); expect(c.stuck).toBe(true); expect(c.d - c.len / 2).toBeGreaterThan(12); for (let i = 0; i < 900; i++) t.update(1 / 60, [false, false, false, true], false, false, {}); expect(t.cars.length).toBe(0); });
   it('crashes when crossed', () => { const t = new Traffic(rng(2)); t.spawn(3, 'car', 40); t.spawn(0, 'car', 33.5); let n = 0; for (let i = 0; i < 400; i++) t.update(1 / 60, [true, true, true, true], false, false, { crash: () => { n++; } }); expect(n).toBe(1); });
 });
+describe('dignity', () => {
+  it('cannot be won back in the moment it runs out', () => {
+    const { out } = reporter(), s = new Shift(function* (x) { x.begin(['down', 'down']); x.silence = 60; yield x.sec(60); }, places, out, rng(5), 0.2); let blow = false; const hands: Hands = { sticks: [{ x: 0, y: 0 }, { x: 0, y: 0 }], speed: [0, 0], drift: 1, take: a => a === 'whistle' && blow };
+    for (let i = 0; i < 60; i++) s.step(1 / 60, hands); s.dignity = 5; blow = true; s.step(1 / 60, hands); expect(s.dignity).toBe(0); expect(s.cone).toBe(true);
+  });
+});
 describe('being looked at', () => {
   it('is always announced a moment before', () => {
     const { out } = reporter(), s = new Shift(function* (x) { yield x.sec(120); }, places, out, rng(5), 1), hands: Hands = { sticks: [{ x: 0, y: 0 }, { x: 0, y: 0 }], speed: [0, 0], drift: 1, take: () => false }; let warned = 0, looks = 0;

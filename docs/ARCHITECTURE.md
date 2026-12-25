@@ -18,6 +18,8 @@
 
 **The rehearsal** (`World.rehearse`) draws everything once behind the loading screen, so that no shader is prepared in the middle of a shift.
 
+**Far and near:** the road camera sees the conductor from behind, eight metres away, so `Head.distance` keeps eyes, lashes, beard and teeth on the `PEOPLE` layer and swaps the cap for a coarse copy. Shadows and the mirror follow the camera's layers, so they save the same. Photographs and menus ask for `near`. The statue and the visitor are always far: `coarsen` (`view/weld.ts`) merges points that would share a pixel. A new camera that comes close has to say so.
+
 **Phone motion** (`app/motion.ts`): turning about the vertical becomes `turnL` and `turnR`, a flick becomes `swat`, and shaking is added to the stick speed the bee judges, so the sim knows nothing of phones. It pauses during ceremonies, when the script decides which way he faces, and while the phone's own vibration runs. The buttons only go once the phone has shown that it has sensors. Sensors need https.
 
 **Stage** (`view/stage.ts`): shadow pass, mirrored pass for the wet road, main view, then a second shadow pass and the face view with its own portrait sun. Then glow, tone mapping and grain. It lowers its own resolution when frames run late.
