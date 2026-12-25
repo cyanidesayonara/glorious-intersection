@@ -59,6 +59,8 @@ export class Sound {
   powerdown() { this.tone(420, 1.6, 'sawtooth', 0.12, 28); this.tone(210, 1.9, 'triangle', 0.2, 24); }
   stamp() { this.hiss(0.12, 500, 0.8, 'lowpass'); this.tone(95, 0.14, 'triangle', 0.35, 50); }
   gong() { this.tone(98, 2.6, 'sine', 0.3, 94); this.tone(233, 1.8, 'sine', 0.09, 229); this.tone(371, 1.2, 'sine', 0.05, 366); }
+  /** Officially, there is no sea. */
+  ship() { for (const [f, v] of [[74, 0.2], [111, 0.09], [149, 0.05]]) this.tone(f, 2.4, 'triangle', v, f * 0.985, 0, 0.3); }
   // A loudspeaker voice: the tone is clear, the words are not.
   babble(n) {
     const c = this.ctx; if (!c) return; let w = 0.12; this.tone(880, 0.09, 'square', 0.03); this.tone(660, 0.12, 'square', 0.03, 660, 0.09);

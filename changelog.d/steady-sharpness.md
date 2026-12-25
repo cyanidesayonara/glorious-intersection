@@ -1,0 +1,1 @@
+- A phone in battery saving keeps a sharp picture, and a slower computer settles on one sharpness and stays there.

@@ -95,7 +95,7 @@ function office() {
   });
 }
 function retire() {
-  const home = save.family.filter(m => m.status !== 'away').length, n = desk!.through, st = desk!.stamped, no = desk!.nothings; recordDesk(save.career, desk!); store(save); world.sit(false); desk = null; world.reset();
+  const home = save.family.filter(m => m.status !== 'away').length, n = desk!.through, st = desk!.stamped, no = desk!.nothings; recordDesk(save.career, desk!, save.family); store(save); world.sit(false); desk = null; world.reset();
   const extra = `${st ? `, stamped ${st} ${st === 1 ? 'form' : 'forms'}` : ''}${no ? `, and checked the button that does nothing ${no} ${no === 1 ? 'time' : 'times'}` : ''}`;
   letter({ kind: 'none', who: -1, heading: 'Employee of the month', text: `You let ${n} ${n === 1 ? 'car' : 'cars'} through, sitting down${extra}. ${home === 5 ? 'Your whole family came to look at your window. They waved. The waving has been filed, under good.' : home ? `The ${home === 1 ? 'one relative' : `${home} relatives`} you still have came to look at your window. The others send turnips.` : 'Your desk has room for a photograph. The plant looks well.'} Thank you for standing in our road.` }, title);
 }

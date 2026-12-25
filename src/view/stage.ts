@@ -1,6 +1,7 @@
 // Everything between the scene and the screen: sun, sky, wet-road mirror, the two cameras, glow and film look.
 // The game may draw two views at once, so all of it goes into one high-range picture that is developed at the end.
 import * as THREE from 'three';
+import { Pace } from './pace';
 import type { Mirror } from './materials';
 import { skyMaterial, SUN } from './sky';
 
@@ -12,7 +13,7 @@ export const PEOPLE = 1; // layer for the conductor and the bee: all the face ca
 export class Stage {
   readonly scene = new THREE.Scene(); readonly sun = new THREE.DirectionalLight(0xffdfb4, 4.4); readonly mirror: Mirror = { texture: { value: null }, matrix: { value: new THREE.Matrix4() }, on: { value: 0 } };
   private sky = skyMaterial(); private hdr!: THREE.WebGLRenderTarget; private mir!: THREE.WebGLRenderTarget; private glow: THREE.WebGLRenderTarget[] = []; private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private mcam = new THREE.PerspectiveCamera();
-  private down: THREE.ShaderMaterial; private up: THREE.ShaderMaterial; private develop: THREE.ShaderMaterial; private blurred: THREE.Texture | null = null; private w = 1; private h = 1; private scale = 1; private slow = 0; private ring = 0; quality: Quality = 'medium'; adapt = true;
+  private down: THREE.ShaderMaterial; private up: THREE.ShaderMaterial; private develop: THREE.ShaderMaterial; private blurred: THREE.Texture | null = null; private w = 1; private h = 1; private readonly speed = new Pace(); quality: Quality = 'medium'; adapt = true;
   readonly film; private road: THREE.Object3D | null = null;
   constructor(readonly renderer: THREE.WebGLRenderer) {
     const r = renderer; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.autoClear = false; r.info.autoReset = false; const s = this.scene; s.fog = new THREE.FogExp2(0xbdb4a8, 0.0052);
@@ -29,9 +30,9 @@ void main(){ vec3 c=texture2D(a,u).rgb+texture2D(b,u).rgb*glow; vec2 q=u-.5; c*=
     this.quad.frustumCulled = false; this.setQuality(this.guess());
   }
   private guess(): Quality { const small = Math.min(innerWidth, innerHeight) < 520 || /Android|iPhone|iPad/.test(navigator.userAgent); return small ? 'low' : (navigator.hardwareConcurrency ?? 4) >= 8 ? 'high' : 'medium'; }
-  setQuality(q: Quality) { this.quality = q; this.scale = 1; this.sun.shadow.mapSize.setScalar(TIERS[q].shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.resize(); }
+  setQuality(q: Quality) { this.quality = q; this.speed.reset(); this.sun.shadow.mapSize.setScalar(TIERS[q].shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.resize(); }
   resize(w = innerWidth, h = innerHeight) {
-    const q = TIERS[this.quality], r = Math.min(devicePixelRatio || 1, q.ratio) * this.scale; this.renderer.setPixelRatio(r); this.renderer.setSize(w, h); this.w = Math.max(2, Math.floor(w * r)); this.h = Math.max(2, Math.floor(h * r)); const f = { type: THREE.HalfFloatType, depthBuffer: false } as const;
+    const q = TIERS[this.quality], r = Math.min(devicePixelRatio || 1, q.ratio) * this.speed.scale; this.renderer.setPixelRatio(r); this.renderer.setSize(w, h); this.w = Math.max(2, Math.floor(w * r)); this.h = Math.max(2, Math.floor(h * r)); const f = { type: THREE.HalfFloatType, depthBuffer: false } as const;
     for (const t of [this.hdr, this.mir, ...this.glow]) t?.dispose(); this.hdr = new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, samples: q.samples }); this.mir = new THREE.WebGLRenderTarget(Math.max(2, Math.floor(this.w * (q.mirror || 0.01))), Math.max(2, Math.floor(this.h * (q.mirror || 0.01))), { type: THREE.HalfFloatType }); this.mirror.texture.value = this.mir.texture; this.mirror.on.value = q.mirror ? 1 : 0; this.glow = []; for (let i = 1; i <= 6; i++) this.glow.push(new THREE.WebGLRenderTarget(Math.max(1, this.w >> i), Math.max(1, this.h >> i), f));
   }
 
@@ -69,8 +70,5 @@ void main(){ vec3 c=texture2D(a,u).rgb+texture2D(b,u).rgb*glow; vec2 q=u-.5; c*=
     for (let i = this.glow.length - 1; i > 0; i--) { const g = this.glow[i]!; this.up.uniforms.a!.value = g.texture; (this.up.uniforms.px!.value as THREE.Vector2).set(1 / g.width, 1 / g.height); this.blit(this.up, this.glow[i - 1]!); }
     this.develop.uniforms.a!.value = this.hdr.texture; this.develop.uniforms.b!.value = this.glow[0]!.texture; this.film.press.value = press ? 1 : 0; this.film.t.value = (performance.now() / 1000) % 7; this.blit(this.develop, null);
   }
-  /** Keeps it smooth: if frames run late for a while, draw fewer pixels; if there is time to spare, bring them back. */
-  pace(ms: number) {
-    if (!this.adapt || document.hidden || ms > 250) return; this.slow += ((ms > 21 ? 1 : ms < 17.4 ? -0.35 : 0) - this.slow * 0.01) * 0.02; if (++this.ring < 90) return; const want = this.slow > 0.45 ? this.scale * 0.85 : this.slow < -0.25 && this.scale < 1 ? this.scale * 1.08 : this.scale, next = Math.min(1, Math.max(0.5, want)); if (Math.abs(next - this.scale) > 0.01) { this.scale = next; this.slow = 0; this.ring = 0; this.resize(); }
-  }
+  pace(ms: number) { if (this.adapt && !document.hidden && ms <= 250 && this.speed.frame(ms)) this.resize(); }
 }
