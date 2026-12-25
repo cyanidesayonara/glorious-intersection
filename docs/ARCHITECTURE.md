@@ -33,3 +33,5 @@
 **Benches** (dev server only): `look.html` for the face, bee, hand and uniform, `city.html` for the city.
 
 **Sharpness** (`view/pace.ts`) lowers the resolution when frames run late. It remembers what was too much, so it settles, and it gives up lowering when that does not help. It only counts frames, so `tests/pace.test.ts` can play a slow graphics card.
+
+**Ordinary hands** (`tests/human.test.ts`) play every shift knowing only what the screen shows, a third or three quarters of a second late, on a controller and on keys. `npx vitest run tests/human.test.ts --silent=false --reporter=verbose` prints the dignity each shift leaves, which is the quickest look at what a change did to the difficulty. It says nothing about feel.

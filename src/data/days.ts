@@ -167,7 +167,7 @@ function* parade(s: Shift): Script {
 }
 function* birthday(s: Shift): Script {
   s.say(`Today ${NAMES.leader} is forty-nine again. Happy birthday, every year, by order.`, 6); yield s.heard(); s.say('You are the candelabrum. Both arms up. Do not blow.', 6);
-  yield* attention(s, ['up', 'up'], 'Face the statue. Both arms straight up'); s.prop = 'cake'; s.silence = 24; s.beeTold = true; yield s.sec(3); s.buzz(); yield s.until(() => s.silence! < 2); s.silence! += 14; s.say('He has not made a wish yet. He already has everything. Keep holding.', 6); yield s.until(() => s.silence! <= 0); s.silence = null; s.prop = null; s.end(); s.hush(); s.out.sound('gong'); yield s.sec(2);
+  yield* attention(s, ['up', 'up'], 'Face the statue. Both arms straight up'); s.prop = 'cake'; s.silence = 24; s.beeTold = true; yield s.sec(3); s.buzz(); s.hint('When the statue looks away, drop both arms and rest'); yield s.sec(6); s.hint(); yield s.until(() => s.silence! < 2); s.silence! += 14; s.say('He has not made a wish yet. He already has everything. Keep holding.', 6); yield s.until(() => s.silence! <= 0); s.silence = null; s.prop = null; s.end(); s.hush(); s.out.sound('gong'); yield s.sec(2);
 }
 function* off(s: Shift, text = 'The shift is over. Your replacement will arrive when there is one.'): Script { yield s.heard(); s.say(text); yield s.heard(); }
 const day = (id: string, weekday: string, title: string, order: string, script: (s: Shift) => Script): Day => ({ id, weekday, title, order, script });
