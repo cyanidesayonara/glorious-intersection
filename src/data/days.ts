@@ -56,7 +56,7 @@ function* crossing(s: Shift): Script {
 }
 function* fog(s: Shift): Script {
   s.fog = 1; s.say('There is no fog today. If you see fog, please report yourself.', 6); yield s.sec(4.5); s.hint('You cannot see far. Listen for engines and horns'); s.spawn(3); yield s.sec(3); s.spawn(1); yield s.sec(4); s.hint();
-  yield* cars(s, [[0, 3], [2, 2.8], [3, 2.6], [1, 2.8], [0, 2.6], [2, 2.4], [3, 2.4], [0, 2.4], [1, 2.4], [3, 2]], { 2: () => s.buzz(), 5: () => s.walk(1, 2.3), 8: () => s.say('A ship has been heard. We have no sea. Disregard the ship.', 5) }); s.say('The fog that was not here has left.', 4); yield s.sec(3); s.fog = 0;
+  yield* cars(s, [[0, 3], [2, 2.8], [3, 2.6], [1, 2.8], [0, 2.6], [2, 2.4], [3, 2.4], [0, 2.4], [1, 2.4], [3, 2]], { 2: () => s.buzz(), 5: () => s.walk(1, 2.3), 7: () => s.out.sound('ship'), 8: () => s.say('A ship has been heard. We have no sea. Disregard the ship.', 5) }); s.say('The fog that was not here has left.', 4); yield s.sec(3); s.fog = 0;
 }
 const MOVES: readonly (readonly [string, Pose, Pose])[] = [['arms out', 'out', 'out'], ['arms up', 'up', 'up'], ['arms down', 'down', 'down'], ['salute', 'down', 'salute'], ['left arm up, right arm out', 'up', 'out'], ['right arm up, left arm out', 'out', 'up'], ['left arm out', 'out', 'down'], ['salute, and wave', 'out', 'salute']];
 function* gymnastics(s: Shift): Script {
@@ -88,7 +88,7 @@ function* maintenance(s: Shift): Script {
 }
 function* endless(s: Shift): Script {
   s.setpiece = 'festival'; s.quota = 14;
-  s.say('Citizens, brace yourselves. Today is Endless Rush Hour. All fourteen cars in the republic are out at once.', 6.5); yield s.sec(4);
+  s.say('Citizens, brace yourselves. Today is Endless Rush Hour. All fourteen vehicles in the republic are out at once.', 6.5); yield s.sec(4);
   s.hint('Direct all fourteen vehicles, including the State Turnip Float');
   const waves: readonly (readonly [number, number, 'car' | 'float'])[] = [
     [3, 2.2, 'car'], [1, 2.1, 'car'], [0, 2.1, 'car'], [2, 2.1, 'car'], [3, 2.0, 'car'], [1, 2.0, 'car'], [3, 2.5, 'float'],
@@ -183,7 +183,7 @@ export const DAYS: readonly Day[] = [
   day('motorcade', 'Monday, again', 'The Motorcade', 'Salute with one arm, wave with the other. Do not mix them up.', function* (s) { s.say('Something important is on its way. First, some things that are not.'); yield* cars(s, [[0, 2.4], [2, 2], [1, 2.4], [3, 2.2], [0, 2], [1, 2.2]]); yield* motorcade(s, ['limo', 'limo', 'tank', 'limo', 'marshal', 'limo']); yield* off(s); }),
   day('blackout', 'Tuesday, again', 'Festival of Electricity', 'Work in the dark. It is festive.', function* (s) { yield* blackout(s); yield* off(s); }),
   day('maintenance', 'Wednesday, again', 'Head Maintenance', 'The statue’s head is off for polishing. Act watched anyway.', function* (s) { yield* maintenance(s); yield* off(s); }),
-  day('endless', 'Thursday, again', 'Endless Rush Hour', 'Direct an endless tide of fourteen cars, plus the Turnip Float.', function* (s) { yield* endless(s); yield* off(s, 'The shift is over. The banners will be folded until next year.'); }),
+  day('endless', 'Thursday, again', 'Endless Rush Hour', 'Direct an endless tide of fourteen vehicles. One of them is a turnip.', function* (s) { yield* endless(s); yield* off(s, 'The shift is over. The banners will be folded until next year.'); }),
   day('roundabout', 'Friday, again', 'The Roundabout of Progress', 'Turn clockwise with the traffic and mind the State Omnibus.', function* (s) { yield* roundabout(s); yield* off(s); }),
   day('drought', 'Saturday, again', 'The Official Drought', 'Direct traffic through heavy non-existent rain.', function* (s) { yield* drought(s); yield* off(s, 'The shift is over. Towels are discouraged.'); }),
   day('exchange', 'Sunday, again', 'The Exchange Program', `A conductor from ${NAMES.neighbor} is visiting. Do not embarrass the Ministry.`, function* (s) { yield* exchange(s); yield* off(s, `The shift is over. ${NAMES.neighbor} has been sent a polite invoice.`); }),

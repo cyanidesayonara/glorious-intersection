@@ -31,3 +31,5 @@
 **Assets:** set `ICT_FACEKIT` to a clone of ICT-FaceKit, `MAKEHUMAN` to one of makehuman and `ASSET_CACHE` to a scratch folder, then run `build_heads.py`, `build_hand.py` or `build_tiles.py` in `tools/assets` (numpy, numba, scipy, Pillow, bpy).
 
 **Benches** (dev server only): `look.html` for the face, bee, hand and uniform, `city.html` for the city.
+
+**Sharpness** (`view/pace.ts`) lowers the resolution when frames run late. It remembers what was too much, so it settles, and it gives up lowering when that does not help. It only counts frames, so `tests/pace.test.ts` can play a slow graphics card.

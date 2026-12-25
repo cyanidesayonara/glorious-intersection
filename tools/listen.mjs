@@ -21,6 +21,7 @@ await hear('a car waiting on the right', `${empty}; game.shift.spawn(1, 'car', 3
 await hear('the same car after a turn', 'game.shift.turn(2)', r => r.left > r.right * 1.3);
 await hear('holding a pose', `game.shift.turn(2); ${empty}; game.shift.begin(['down', 'down']); game.shift.silence = 60`, r => r.tune === 'king' && r.tones > 8 && r.both > 0.04);
 await hear('a bee in the air', "game.shift.bees[0].arrive()", r => r.tune === 'bee' && r.tones > 30 && r.both > 0.06, 1200);
+await hear('the ship that is not there', `${empty}; game.sound.ship()`, r => !r.tune && r.both > 0.06, 1200);
 await hear('the anthem', `${empty}; game.shift.begin(['out', 'salute']); game.shift.anthem = true`, r => r.tune === 'anthem' && r.tones > 8 && r.both > 0.06);
 await hear('the pause screen', "document.getElementById('pauseBtn').click()", r => !r.tune && r.both < 0.03, 2600);
 await hear('orchestra sent home', `document.getElementById('music').click(); document.getElementById('resume').click(); ${empty}; game.shift.begin(['down', 'down']); game.shift.silence = 60`, r => !r.tune && r.tones === 0, 2600);

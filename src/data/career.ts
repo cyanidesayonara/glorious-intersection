@@ -14,13 +14,15 @@ export interface Career {
   perfectCeremony: boolean;
   beeFriend: boolean;
   promoted: boolean;
+  /** Everybody was home when the Desk was reached. What happens to them later does not undo it. */
+  unanimous: boolean;
 }
 
 export interface Commendation { id: string; title: string; detail: string; earned: boolean }
 
 export const freshCareer = (): Career => ({
   shifts: 0, through: 0, crashes: 0, stings: 0, bestStill: 0, cones: 0, stamped: 0, nothings: 0,
-  perfectCeremony: false, beeFriend: false, promoted: false,
+  perfectCeremony: false, beeFriend: false, promoted: false, unanimous: false,
 });
 
 export function recordShift(c: Career, s: { dignity: number; cone: boolean; bestStill: number; stats: { through: number; crashes: number; stings: number; swats: number; landed: boolean; hadCeremony: boolean } }) {
@@ -34,8 +36,11 @@ export function recordShift(c: Career, s: { dignity: number; cone: boolean; best
   if (!s.cone && s.stats.landed && s.stats.stings === 0 && s.stats.swats === 0) c.beeFriend = true;
 }
 
-export function recordDesk(c: Career, d: { through: number; stamped: number; nothings: number }) {
+const complete = (family: readonly Member[]) => family.length === 5 && family.every(m => m.status === 'home');
+
+export function recordDesk(c: Career, d: { through: number; stamped: number; nothings: number }, family: readonly Member[]) {
   c.promoted = true;
+  c.unanimous ||= complete(family);
   c.through += d.through;
   c.stamped += d.stamped;
   c.nothings += d.nothings;
@@ -43,11 +48,10 @@ export function recordDesk(c: Career, d: { through: number; stamped: number; not
 
 export function commendations(c: Career, best: Record<string, number>, family: readonly Member[]): Commendation[] {
   const allFirst = DAYS.every(d => (best[d.id] ?? 0) >= 4);
-  const allHome = family.length === 5 && family.every(m => m.status === 'home');
   return [
     { id: 'statue', title: 'Still as a Statue', detail: 'Finish any ceremony shift with 100% dignity.', earned: c.perfectCeremony },
     { id: 'apiary', title: 'Friend of the Apiary', detail: 'Let a bee land and leave without swatting or being stung.', earned: c.beeFriend },
-    { id: 'family', title: 'Unanimous Household', detail: 'Reach The Desk with all five relatives still at home.', earned: c.promoted && allHome },
+    { id: 'family', title: 'Unanimous Household', detail: 'Reach The Desk with all five relatives still at home.', earned: c.unanimous || (c.promoted && complete(family)) },
     { id: 'stamp', title: 'Bureaucrat of Distinction', detail: 'Approve 3 or more forms at The Desk.', earned: c.stamped >= 3 },
     { id: 'nothing', title: 'Inspector of Nothing', detail: 'Press the Nothing button 6 times in the line of duty.', earned: c.nothings >= 6 },
     { id: 'flawless', title: 'Order of Total Stillness', detail: `Earn First Class on all ${DAYS.length} shifts.`, earned: allFirst },

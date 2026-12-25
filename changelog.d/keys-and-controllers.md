@@ -1,0 +1,5 @@
+- The keys are named as they are printed on your keyboard, French ones included.
+- Escape goes back in the menus, and so does B on a controller.
+- Browser shortcuts no longer blow the whistle or leave an arm stuck in the air.
+- Controllers that lean by themselves, or that Linux numbers in its own way, no longer raise an arm.
+- Dignity only reads 0 when there is none left.
