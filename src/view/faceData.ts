@@ -1,6 +1,7 @@
 // Loads a .head file (see tools/assets/build_heads.py) and deforms it on the CPU.
 // Few enough vertices that this is cheap, and it gives exact normals for every expression.
 import * as THREE from 'three';
+import { bytes } from './fetching';
 
 interface Header {
   vertices: number; indices: number; position: number; uv: number; index: number; weld: number;
@@ -29,7 +30,7 @@ export class FaceData {
   }
 
   static async load(url: string): Promise<FaceData> {
-    const buf = await (await fetch(url)).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
+    const buf = await bytes(url), n = new DataView(buf).getUint32(0, true);
     return new FaceData(buf, JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Header, 4 + n);
   }
 

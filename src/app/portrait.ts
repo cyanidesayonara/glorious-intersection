@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { HAIR, TONES, EYES, type Member, type Person, type Relative } from '../data/people';
 import type { FaceData } from '../view/faceData';
 import { Head, type HeadMaps } from '../view/head';
+import { bytes } from '../view/fetching';
 import { PEOPLE, type Stage } from '../view/stage';
 
 export class Cast {
   constructor(private base: FaceData, private raw: Int16Array, private n: number, private scale: number) {}
-  static async load(url: string, base: FaceData) { const b = await (await fetch(url)).arrayBuffer(), v = new DataView(b); return new Cast(base, new Int16Array(b, 12), v.getUint32(4, true), v.getFloat32(8, true)); }
+  static async load(url: string, base: FaceData) { const b = await bytes(url), v = new DataView(b); return new Cast(base, new Int16Array(b, 12), v.getUint32(4, true), v.getFloat32(8, true)); }
   /** A face, or half of one and half of another. */
   make(a: number, b = a, k = 0): FaceData { const L = this.n * 3, o = new Float32Array(L), A = a * L, B = b * L; for (let i = 0; i < L; i++) o[i] = (this.raw[A + i]! * (1 - k) + this.raw[B + i]! * k) * this.scale; return this.base.variant(o); }
 }

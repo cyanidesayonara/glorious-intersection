@@ -1,10 +1,11 @@
 // City materials, all fed by the seamless tiles from tools/assets/build_tiles.py.
 import * as THREE from 'three';
+import { picture } from './fetching';
 import { patch } from './skin';
 
 export interface Tiles { asphalt: THREE.Texture; asphaltN: THREE.Texture; asphaltM: THREE.Texture; concrete: THREE.Texture; concreteN: THREE.Texture; facade: THREE.Texture; facadeN: THREE.Texture; facadeM: THREE.Texture }
 export async function loadTiles(base: string, r: THREE.WebGLRenderer): Promise<Tiles> {
-  const l = new THREE.TextureLoader(), t = async (n: string, srgb = false) => { const x = await l.loadAsync(`${base}${n}.webp`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy()); if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
+  const l = new THREE.TextureLoader(), t = async (n: string, srgb = false) => { const x = await picture(l, `${base}${n}.webp`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy()); if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
   const [asphalt, asphaltN, asphaltM, concrete, concreteN, facade, facadeN, facadeM] = await Promise.all([t('asphalt_color', true), t('asphalt_normal'), t('asphalt_mask'), t('concrete_color', true), t('concrete_normal'), t('facade_color', true), t('facade_normal'), t('facade_mask')]);
   return { asphalt, asphaltN, asphaltM, concrete, concreteN, facade, facadeN, facadeM } as Tiles;
 }

@@ -5,6 +5,7 @@ import { buildBobble, buildFlatCap, buildScarf } from './hats';
 import { rng } from './cloth';
 import { Eye } from './eyes';
 import { FaceData } from './faceData';
+import { picture } from './fetching';
 import { SkinMaterial } from './skin';
 import { Strands, type Strand } from './strands';
 import { coarsen, weld } from './weld';
@@ -13,7 +14,7 @@ export interface HeadLook { tone: number; iris: number; hair: number; grey: numb
 export interface HeadMaps { face: Record<'color' | 'normal' | 'mask', THREE.Texture>; back: Record<'color' | 'normal' | 'mask', THREE.Texture> }
 
 export async function loadMaps(base: string, name: string, renderer: THREE.WebGLRenderer, fine = false): Promise<HeadMaps> {
-  const l = new THREE.TextureLoader(), one = async (p: string, k: string) => { const t = await l.loadAsync(`${base}${name}_${p}_${k}${fine && p === 'face' && k !== 'mask' ? '_4k' : ''}.webp`); if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
+  const l = new THREE.TextureLoader(), one = async (p: string, k: string) => { const t = await picture(l, `${base}${name}_${p}_${k}${fine && p === 'face' && k !== 'mask' ? '_4k' : ''}.webp`); if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
   const set = async (p: string) => { const [color, normal, mask] = await Promise.all(['color', 'normal', 'mask'].map(k => one(p, k))); return { color: color!, normal: normal!, mask: mask! }; };
   const [face, back] = await Promise.all([set('face'), set('back')]); return { face, back };
 }

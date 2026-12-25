@@ -90,7 +90,7 @@ function letter(v: Verdict, next: () => void, extra = '') { void portraits(() =>
 const actLabel = (a: string, x: string) => { document.querySelector(`#acts [data-act=${a}]`)!.textContent = x; };
 function office() {
   void portraits(() => {
-    shift = null; world.reset(); const c = document.createElement('canvas'); c.width = 1200; c.height = 860; world.album.draw(c, family(save.person!), save.family); world.office.portrait(c); world.sit(true); world.cams.snap(); sound.start(); actLabel('swat', 'Light'); actLabel('whistle', 'Stamp');
+    shift = null; world.reset(); const c = document.createElement('canvas'); c.width = 1200; c.height = 860; world.album.draw(c, family(save.person!), save.family); world.office.portrait(c); world.sit(true); world.rehearse('office'); world.cams.snap(); sound.start(); actLabel('swat', 'Light'); actLabel('whistle', 'Stamp');
     desk = new Desk({ say: report.say, hint: r => hud.hint(r), sound: n => report.sound(n), bump: report.bump, crash: report.crash, bee: on => { if (on) sound.music.restart('bee'); } }); go('office'); (document.activeElement as HTMLElement | null)?.blur();
   });
 }
@@ -149,4 +149,4 @@ async function boot() {
   title(); world.update(0.016, 'title', null, null, calm); world.draw(); $('load').classList.add('gone'); if (import.meta.env.DEV || location.hash === '#debug') Object.assign(window, { game: { motion, sound, title, world, save, input, hud, play, office, week, openFile, tick, form, get shift() { return shift; }, get desk() { return desk; }, get mode() { return mode; }, set stop(v: boolean) { stopped = v; } } }); (window as unknown as { ready: boolean }).ready = true; last = performance.now(); requestAnimationFrame(n => { last = n; loop(n); });
 }
 let stopped = false; function loop(n: number) { requestAnimationFrame(loop); if (!stopped) frame(n); }
-boot().catch((e: unknown) => { console.error(e); $('loadtext').textContent = `The capital could not be built. ${e instanceof Error ? e.message : ''} Reload the page, or try Chrome or Edge.`; });
+boot().catch((e: unknown) => { console.error(e); $('loadtext').textContent = `The capital could not be built. ${e instanceof Error ? e.message.replace(/\.?$/, '.') : ''} Reload the page, or try Chrome or Edge.`; });

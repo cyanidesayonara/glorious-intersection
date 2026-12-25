@@ -16,6 +16,7 @@ import { DESK, Office } from '../view/office';
 import { candle, cone, fishBowl } from '../view/props';
 import { Rival } from '../view/rival';
 import { RIVAL_POS, Setpieces } from '../view/setpieces';
+import { bytes } from '../view/fetching';
 import { PEOPLE, Stage } from '../view/stage';
 import { Statue } from '../view/statue';
 import { TrafficView } from '../view/trafficView';
@@ -35,7 +36,7 @@ export class World implements Places {
     for (const p of [this.fish, ...this.candles, this.cone]) p.visible = false; for (const o of [who.root, this.fish, ...this.candles, ...bees.map(b => b.root)]) o.traverse(x => x.layers.enable(PEOPLE));
   }
   static async create(canvas: HTMLCanvasElement, step: (k: number, t: string) => void) {
-    const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }), stage = new Stage(r), base = `${import.meta.env.BASE_URL}assets/`, get = (n: string) => fetch(base + n).then(x => { if (!x.ok) throw Error(`${n}: ${x.status}`); return x.arrayBuffer(); }), breathe = () => new Promise(f => setTimeout(f, 16)); let done = 0; const tick = <T>(p: Promise<T>) => p.then(v => { step(0.1 + 0.4 * (++done / 6), 'Pouring concrete'); return v; });
+    const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }), stage = new Stage(r), base = `${import.meta.env.BASE_URL}assets/`, get = (n: string) => bytes(base + n), breathe = () => new Promise(f => setTimeout(f, 16)); let done = 0; const tick = <T>(p: Promise<T>) => p.then(v => { step(0.1 + 0.4 * (++done / 6), 'Pouring concrete'); return v; });
     const [data, bronze, maps, glove, tiles] = await Promise.all([tick(FaceData.load(base + 'conductor.bin')), tick(FaceData.load(base + 'conductor.bin')), tick(loadMaps(base, 'conductor', r, stage.quality === 'high')), tick(get('hand.bin')), tick(loadTiles(base, r)), tick(Promise.all(['400 20px "Bowlby One"', '700 20px "Archivo Variable"'].map(f => document.fonts.load(f))).catch(() => []))]);
     const cast = await Cast.load(base + 'faces.bin', data); step(0.55, 'Erecting the statue'); await breathe(); const statue = new Statue(bronze, glove, tiles, V(0, 18, -70)); statue.update(0, true, 0, 0, false); step(0.65, 'Hiding the prices'); await breathe(); const city = new City(tiles, stage.mirror); step(0.75, 'Ironing the uniform'); await breathe();
     const who = new Conductor(data, maps, { tone: TONES[1]!.value, iris: EYES[0]!.value, hair: HAIR[0]!.value, grey: 0.3, age: 1, stubble: 1 }, glove, { cap: { crown: 0x64748a, band: 0xc4405c }, body: { coat: 0x64748a, trim: 0xc4405c } }); const rival = new Rival(cast.make(3), maps, glove); step(0.85, 'Requisitioning a bee'); await breathe(); const bees = [new Bee(), new Bee()], office = new Office(tiles);
@@ -46,10 +47,15 @@ export class World implements Places {
   light() { this.stage.mood(0, 0, 0); this.stage.survey([this.who.root, ...this.bees.map(b => b.root)]); this.stage.mood(this.fog, this.night, this.rain); }
 
   /** Draws everything once behind the loading screen. Otherwise the graphics card prepares some thirty shaders the first time the face camera opens, which is when the bee arrives. */
-  rehearse() {
+  rehearse(shot: 'form' | 'office' = 'form') {
     // What holds a lamp stays as it is: the number of lamps is part of every shader.
-    const was: [THREE.Object3D, boolean, boolean][] = [], lamp = (o: THREE.Object3D) => { let l = false; o.traverse(x => { l ||= !!(x as THREE.Light).isLight; }); return l; }; this.update(0, 'form', null, null, true);
-    this.stage.scene.traverse(o => was.push([o, o.visible, o.frustumCulled])); for (const [o, seen] of was) { o.frustumCulled = false; if (!seen && !lamp(o)) o.visible = true; } this.stage.resize(innerWidth / 16, innerHeight / 16); this.draw(); this.stage.resize(); for (const [o, seen, culled] of was) { o.visible = seen; o.frustumCulled = culled; } this.reset();
+    const was: [THREE.Object3D, boolean, boolean][] = [], lamp = (o: THREE.Object3D) => { let l = false; o.traverse(x => { l ||= !!(x as THREE.Light).isLight; }); return l; }; this.update(0, shot, null, null, true);
+    // The Desk opens its face camera only for the bee, so it is opened here by hand.
+    if (shot === 'office') this.cams.faceRect = { x: 0, y: 0, w: innerWidth / 16, h: innerHeight / 16 };
+    const never = shot === 'office' ? [...this.setpieces.root.children, this.rival.root, this.weather.mesh] : [];
+    this.stage.scene.traverse(o => was.push([o, o.visible, o.frustumCulled])); for (const [o, seen] of was) { o.frustumCulled = false; if (!seen && !lamp(o) && !never.includes(o)) o.visible = true; }
+    // Shadows are drawn with the number of lamps from the picture before, and the face camera sees only one. So: once with it, twice without.
+    this.stage.resize(innerWidth / 16, innerHeight / 16); this.draw(); this.cams.faceRect = null; this.draw(); this.draw(); this.stage.resize(); for (const [o, seen, culled] of was) { o.visible = seen; o.frustumCulled = culled; } this.reset();
   }
 
   // Places a bee can go. Metres.
