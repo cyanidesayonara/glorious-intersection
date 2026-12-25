@@ -2,7 +2,7 @@
 const DEAD = 0.18;
 const KEYS = { left: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], right: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], alt: ['KeyJ', 'KeyL', 'KeyI', 'KeyK'] };
 const BUTTONS = { turnL: [4], turnR: [5], swat: [0], whistle: [7], stamp: [2], nothing: [1], start: [9], up: [12], down: [13], left: [14], right: [15] };
-const KEYBUTTONS = { KeyQ: 'turnL', KeyE: 'turnR', Space: 'swat', KeyF: 'whistle', KeyR: 'stamp', KeyG: 'nothing', Enter: 'start', KeyP: 'start', Escape: 'start' };
+const KEYBUTTONS = { KeyQ: 'turnL', KeyE: 'turnR', Space: 'swat', KeyF: 'whistle', KeyR: 'stamp', KeyG: 'nothing', Enter: 'start', KeyP: 'start', Escape: 'start', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
 export class Input {
   constructor() {
@@ -11,6 +11,8 @@ export class Input {
     this.pressed = {}; this.held = new Set(); this.prev = {}; this.blocked = false; this.pad = null; this.padStyle = 'xbox'; this.rumbleOn = true;
     this.touch = [null, null]; this.kick = { s: 0, w: 0, until: 0 }; this.lastRumble = 0;
     addEventListener('keydown', e => {
+      // Somebody typing a name needs the space bar and the arrows for that.
+      if (e.target?.tagName === 'INPUT') return;
       if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
       if (e.repeat) return;
       this.held.add(e.code); this.setDevice('keys');

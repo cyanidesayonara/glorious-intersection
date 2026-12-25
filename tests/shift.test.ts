@@ -10,9 +10,9 @@ function reporter() { const log = { said: [] as string[], photos: [] as PhotoKin
 const AIM: Record<Pose, [number, number]> = { out: [1, 0], up: [0, 1], salute: [-0.77, 0.64], down: [0, 0], mid: [0.7, 0.7] };
 
 /** Plays a day like a careful person: corrects drift late, faces cars, swats when unseen. */
-function play(day: number, seed: number, skill: 'good' | 'clumsy' | 'idle') {
-  const { log, out } = reporter(), s = new Shift(DAYS[day]!.script, places, out, rng(seed), level(day)), slow = skill === 'clumsy', luck = rng(seed + 9), sticks = [{ x: 0, y: 0 }, { x: 0, y: 0 }], speed = [0, 0], acts = new Set<Act>(), dt = 1 / 60; let think = 0, aim = [0, 0];
-  const hands: Hands = { sticks, speed, drift: 1, take: a => acts.delete(a) }; let want: [Pose, Pose] = ['down', 'down'];
+function play(day: number, seed: number, skill: 'good' | 'clumsy' | 'idle', listen: (r: Reporter) => Reporter = r => r, meet: (s: Shift) => void = () => {}) {
+  const { log, out } = reporter(), s = new Shift(DAYS[day]!.script, places, listen(out), rng(seed), level(day)), slow = skill === 'clumsy', luck = rng(seed + 9), sticks = [{ x: 0, y: 0 }, { x: 0, y: 0 }], speed = [0, 0], acts = new Set<Act>(), dt = 1 / 60; let think = 0, aim = [0, 0];
+  const hands: Hands = { sticks, speed, drift: 1, take: a => acts.delete(a) }; let want: [Pose, Pose] = ['down', 'down']; meet(s);
   while (!s.over && !s.cone && s.t < 400) {
     if (skill !== 'idle') {
       if ((think -= dt) <= 0) {
@@ -41,6 +41,20 @@ describe('being looked at', () => {
     const { out } = reporter(), s = new Shift(function* (x) { yield x.sec(120); }, places, out, rng(5), 1), hands: Hands = { sticks: [{ x: 0, y: 0 }, { x: 0, y: 0 }], speed: [0, 0], drift: 1, take: () => false }; let warned = 0, looks = 0;
     for (let i = 0; i < 60 * 100; i++) { const away = !s.watch; s.step(1 / 60, hands); if (s.watch && away) { looks++; expect(warned).toBeGreaterThan(0.4); } warned = s.returning ? warned + 1 / 60 : 0; } expect(looks).toBeGreaterThan(4);
   });
+});
+describe('what is said', () => {
+  const still: Hands = { sticks: [{ x: 0, y: 0 }, { x: 0, y: 0 }], speed: [0, 0], drift: 1, take: () => false };
+  it('stays until it has been read, however fast the player obeys', () => {
+    for (const [i, d] of DAYS.entries()) for (const skill of ['good', 'clumsy'] as const) {
+      let s: Shift | null = null, last: { text: string; at: number } | null = null; const cut: string[] = [], check = play(i, 77, skill, r => ({ ...r, say(text) { const now = s?.t ?? 0; if (last && !/says: |^(Arms|Left arm|Right arm|Salute)/.test(last.text) && now - last.at < Math.min(5, last.text.length / 18)) cut.push(`${(now - last.at).toFixed(1)} s for "${last.text}"`); last = { text, at: now }; } }), x => { s = x; });
+      expect(check.s.over || check.s.cone, d.id).toBe(true); expect(cut, d.id).toEqual([]);
+    }
+  });
+  it('leaves the warning about the bee up long enough to read', () => {
+    const { out } = reporter(); let told = '', shown = 0; const s = new Shift(function* (x) { x.begin(['down', 'down']); x.buzz(); for (let i = 0; i < 40; i++) { yield x.sec(0.5); x.hint(); } }, places, { ...out, hint: t => { told = t; } }, rng(5), 0.2);
+    for (let i = 0; i < 60 * 19; i++) { s.step(1 / 60, still); if (/^Bee!/.test(told)) shown += 1 / 60; } expect(shown).toBeGreaterThan(5); expect(told).toBe('');
+  });
+  it('never blames anybody for traffic that a ceremony holds up', () => { const { out } = reporter(), s = new Shift(function* (x) { x.spawn(0, 'car', 40); x.begin(['down', 'down']); x.silence = 60; yield x.sec(60); }, places, out, rng(5), 1); for (let i = 0; i < 60 * 50; i++) s.step(1 / 60, still); expect(s.stats.honks).toBeGreaterThan(5); expect(s.dignity).toBe(100); });
 });
 describe('the week', () => {
   const line = (r: ReturnType<typeof play>[]) => r.map(({ s }) => `${s.cone ? 'CONE' : Math.round(s.dignity)} in ${Math.round(s.t)}s, ${s.stats.crashes}c ${s.stats.stings}s`).join(' | ');

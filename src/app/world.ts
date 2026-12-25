@@ -39,7 +39,14 @@ export class World implements Places {
     const [data, bronze, maps, glove, tiles] = await Promise.all([tick(FaceData.load(base + 'conductor.bin')), tick(FaceData.load(base + 'conductor.bin')), tick(loadMaps(base, 'conductor', r, stage.quality === 'high')), tick(get('hand.bin')), tick(loadTiles(base, r)), tick(Promise.all(['400 20px "Bowlby One"', '700 20px "Archivo Variable"'].map(f => document.fonts.load(f))).catch(() => []))]);
     const cast = await Cast.load(base + 'faces.bin', data); step(0.55, 'Erecting the statue'); await breathe(); const statue = new Statue(bronze, glove, tiles, V(0, 18, -70)); statue.update(0, true, 0, 0, false); step(0.65, 'Hiding the prices'); await breathe(); const city = new City(tiles, stage.mirror); step(0.75, 'Ironing the uniform'); await breathe();
     const who = new Conductor(data, maps, { tone: TONES[1]!.value, iris: EYES[0]!.value, hair: HAIR[0]!.value, grey: 0.3, age: 1, stubble: 1 }, glove, { cap: { crown: 0x64748a, band: 0xc4405c }, body: { coat: 0x64748a, trim: 0xc4405c } }); const rival = new Rival(cast.make(3), maps, glove); step(0.85, 'Requisitioning a bee'); await breathe(); const bees = [new Bee(), new Bee()], office = new Office(tiles);
-    const w = new World(stage, city, statue, who, rival, bees, office, cast, maps); w.album = new Album(stage, cast, maps, [who.root, rival.root, statue.beam, city.root, statue.root, w.setpieces.root, w.weather.mesh]); w.traffic.warm(); step(0.93, 'Denying the fog'); await breathe(); stage.survey([who.root, ...bees.map(b => b.root)]); step(1, 'Ready'); return w;
+    const w = new World(stage, city, statue, who, rival, bees, office, cast, maps); w.album = new Album(stage, cast, maps, [who.root, rival.root, statue.beam, city.root, statue.root, w.setpieces.root, w.weather.mesh]); w.traffic.warm(); step(0.93, 'Denying the fog'); await breathe(); stage.survey([who.root, ...bees.map(b => b.root)]); return w;
+  }
+
+  /** Draws everything once behind the loading screen. Otherwise the graphics card prepares some thirty shaders the first time the face camera opens, which is when the bee arrives. */
+  rehearse() {
+    // What holds a lamp stays as it is: the number of lamps is part of every shader.
+    const was: [THREE.Object3D, boolean, boolean][] = [], lamp = (o: THREE.Object3D) => { let l = false; o.traverse(x => { l ||= !!(x as THREE.Light).isLight; }); return l; }; this.update(0, 'form', null, null, true);
+    this.stage.scene.traverse(o => was.push([o, o.visible, o.frustumCulled])); for (const [o, seen] of was) { o.frustumCulled = false; if (!seen && !lamp(o)) o.visible = true; } this.stage.resize(innerWidth / 16, innerHeight / 16); this.draw(); this.stage.resize(); for (const [o, seen, culled] of was) { o.visible = seen; o.frustumCulled = culled; } this.reset();
   }
 
   // Places a bee can go. Metres.

@@ -1,20 +1,20 @@
 // What the player sees over the picture: sticks, dignity, the loudspeaker, waiting cars.
 import type { Shift, Pose } from '../sim/shift';
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const DEG = 180 / Math.PI, ANG: Partial<Record<Pose, [number, number]>> = { out: [180, 0], salute: [42, 138], up: [90, 90] }, NAME: Record<Pose, string> = { down: 'At rest', out: 'Go', up: 'Stop', salute: 'Salute', mid: 'Unclear' };
+const DEG = 180 / Math.PI, ANG: Partial<Record<Pose, [number, number]>> = { out: [180, 0], salute: [42, 138], up: [90, 90] }, NAME: Record<Pose, string> = { down: 'At rest', out: 'Out', up: 'Up', salute: 'Salute', mid: 'Unclear' };
 /** What the same arm means to a driver. */
-const MEANS: Record<Pose, string> = { ...NAME, down: 'Wait', up: 'All stop' };
+const MEANS: Record<Pose, string> = { ...NAME, down: 'Wait', out: 'Go', up: 'All stop' };
 const STICKS = { outL: 'left stick, to the left', outR: 'right stick, to the right', up: 'either stick, straight up' };
 const KEYS: Record<string, Record<string, string>> = {
-  pad: { ...STICKS, turnL: 'LB', turnR: 'RB', swat: 'A', whistle: 'RT', stamp: 'X', nothing: 'B' },
-  ps: { ...STICKS, turnL: 'L1', turnR: 'R1', swat: 'Cross', whistle: 'R2', stamp: 'Square', nothing: 'Circle' },
-  keys: { outL: 'hold A', outR: 'hold the right arrow', up: 'hold W', turnL: 'Q', turnR: 'E', swat: 'Space', whistle: 'F', stamp: 'R', nothing: 'G' },
-  touch: { outL: 'slide your left thumb left', outR: 'slide your right thumb right', up: 'slide a thumb up', turnL: 'the left', turnR: 'the right Turn button', swat: 'Swat', whistle: 'Whistle', stamp: 'Stamp', nothing: 'Nothing' },
+  pad: { ...STICKS, turnL: 'LB', turnR: 'RB', swat: 'A', light: 'A', whistle: 'RT', stamp: 'X', nothing: 'B' },
+  ps: { ...STICKS, turnL: 'L1', turnR: 'R1', swat: 'Cross', light: 'Cross', whistle: 'R2', stamp: 'Square', nothing: 'Circle' },
+  keys: { outL: 'hold A', outR: 'hold the right arrow', up: 'hold W', turnL: 'Q', turnR: 'E', swat: 'Space', light: 'Space', whistle: 'F', stamp: 'R', nothing: 'G' },
+  touch: { outL: 'slide your left thumb left', outR: 'slide your right thumb right', up: 'slide a thumb up', turnL: 'the left', turnR: 'the right Turn button', swat: 'Swat', light: 'Light', whistle: 'Whistle', stamp: 'Stamp', nothing: 'Nothing' },
 };
 /** With a phone in the hands, these are things to do and not buttons to press. */
 const MOVES: readonly (readonly [RegExp, string])[] = [
   [/Turn with \{turnL\} or \{turnR\}/, 'Turn yourself, phone and all,'],
-  [/Press \{swat\}(?! for the light)/, 'Flick the phone'],
+  [/Press \{swat\}/, 'Flick the phone'],
 ];
 const arc = (a: number, w: number) => { const p = (d: number) => `${50 + 38 * Math.cos(d / DEG)} ${50 - 38 * Math.sin(d / DEG)}`; return `M${p(a - w)}A38 38 0 0 0 ${p(a + w)}`; };
 const text = (e: Element, t: string) => { if (e.textContent !== t) e.textContent = t; };

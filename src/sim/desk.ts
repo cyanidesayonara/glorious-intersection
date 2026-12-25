@@ -50,7 +50,7 @@ export class Desk {
     }
     const cues: [number, () => void][] = [
       [0.4, () => this.out.say('Congratulations. You are the operator of the nation’s traffic light. It has two opinions.', 7)],
-      [5, () => this.out.hint('Press {swat} for the light, {stamp} to stamp forms, {nothing} for nothing')],
+      [5, () => this.out.hint('Press {light} for the light, {stamp} to stamp forms, {nothing} for nothing')],
       [15, () => { this.out.hint(''); this.out.say('You may sit. Sitting is a privilege. Please do it quietly.', 5); }],
       [26, () => this.out.say('Your old post has been filled by a cone. The cone sends its regards.', 5)],
       [34, () => { this.bee = 'on'; this.beeAt = 0; this.out.bee(true); this.out.hint('There is a bee on the button. You know what to do'); }],

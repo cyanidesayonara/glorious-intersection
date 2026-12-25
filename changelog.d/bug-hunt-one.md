@@ -1,0 +1,9 @@
+- No more freeze when the first bee arrives: the game prepares everything while it loads.
+- Announcements and hints stay up long enough to read, and Radio Gymnastics always tells you its rule before it starts.
+- Drivers held up by a ceremony no longer cost you dignity. You were told to stand still.
+- The whistle is explained, and the pause screen lists it.
+- At The Desk on a phone, the hint no longer covers the window, it names the right buttons, and there is a button for nothing.
+- Names may contain spaces.
+- Unplugging the controller pauses the shift.
+- Arrow keys move through the menus.
+- A damaged save is repaired instead of keeping you out.
