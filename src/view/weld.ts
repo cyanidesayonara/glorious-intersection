@@ -23,3 +23,18 @@ export function weld(root: THREE.Object3D, frozen = false) {
   // Empty groups left behind still cost a matrix each.
   const tidy = (o: THREE.Object3D) => { for (const c of [...o.children]) { if (c.userData.live && !frozen) continue; tidy(c); if (!c.children.length && c.type === 'Group' && !c.name) c.removeFromParent(); } }; tidy(root); for (const m of moving) weld(m); return root;
 }
+
+/** For things seen only from far away: points that would share a pixel become one point, and triangles left without a surface go. `cell` is in the mesh's own units. */
+export function coarsen(m: THREE.Mesh, cell: number) {
+  const g = m.geometry, P = g.getAttribute('position'), N = g.getAttribute('normal'), U = g.getAttribute('uv'), { start, count } = g.drawRange, n = g.index ? g.index.count : P.count, last = Math.min(n, start + (count === Infinity ? n : count));
+  const ids = new Map<string, number>(), to = new Map<number, number>(), p: number[] = [], q: number[] = [], u: number[] = [], w: number[] = [], out: number[] = [];
+  const find = (i: number) => {
+    let k = to.get(i); if (k !== undefined) return k; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = N.getX(i), b = N.getY(i), c = N.getZ(i);
+    // Which way it faces is part of the name, or the two sides of a thin coat would meet.
+    const name = `${Math.round(x / cell)},${Math.round(y / cell)},${Math.round(z / cell)},${Math.round(a)},${Math.round(b)},${Math.round(c)}`; k = ids.get(name); if (k === undefined) { k = w.length; ids.set(name, k); w.push(0); p.push(0, 0, 0); q.push(0, 0, 0); u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); }
+    to.set(i, k); w[k]!++; p[k * 3]! += x; p[k * 3 + 1]! += y; p[k * 3 + 2]! += z; q[k * 3]! += a; q[k * 3 + 1]! += b; q[k * 3 + 2]! += c; return k;
+  };
+  for (let i = start; i + 2 < last; i += 3) { const [a, b, c] = [0, 1, 2].map(j => find(g.index ? g.index.getX(i + j) : i + j)) as [number, number, number]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
+  w.forEach((k, i) => { const l = Math.hypot(q[i * 3]!, q[i * 3 + 1]!, q[i * 3 + 2]!) || 1; for (let j = 0; j < 3; j++) { p[i * 3 + j]! /= k; q[i * 3 + j]! /= l; } });
+  const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); r.setAttribute('normal', new THREE.Float32BufferAttribute(q, 3)); r.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); r.setIndex(out); m.geometry = r;
+}

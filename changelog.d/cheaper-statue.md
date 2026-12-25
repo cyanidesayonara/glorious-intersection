@@ -1,0 +1,1 @@
+- The statue costs a third less to draw. He has not been told.

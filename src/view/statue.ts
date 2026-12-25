@@ -6,7 +6,7 @@ import type { FaceData } from './faceData';
 import { concrete, type Tiles } from './materials';
 import { marshalHair } from './marshal';
 import { CRANE_HEAD } from './setpieces';
-import { weld } from './weld';
+import { coarsen, weld } from './weld';
 
 function halo() {
   const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = c.height = 64; const f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -28,6 +28,8 @@ export class Statue {
     g.add(marshalHair(face, bronze));
     g.add(buildCap(face, { crown: 0x777777, band: 0x777777 })); this.head.position.set(0, 156, -4.5); this.head.add(g); this.head.scale.setScalar(1.12); this.root.add(this.head);
     this.root.traverse(o => { if (o instanceof THREE.Mesh) { if (o.material !== this.eyes) o.material = bronze; o.castShadow = o.receiveShadow = true; } }); weld(body.root, true); weld(this.head);
+    // Nobody ever stands closer than sixty metres, where a pixel covers seven centimetres of him. This is five.
+    this.root.traverse(o => { if (o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh) && o.material === bronze) coarsen(o, 0.05 / scale); });
     // The eyes are two pixels wide from the podium. The glow is what the player really sees, by day and through fog.
     for (const e of [face.head.eyeL, face.head.eyeR]) { const s = new THREE.Sprite(this.glow); s.position.fromArray(e).add(g.position); s.position.z += 7; s.scale.setScalar(13); this.head.add(s); } this.root.scale.setScalar(scale); this.root.position.copy(at); this.eyeY = at.y + HEAD_Y * scale * 1.02;
     // Being looked at: a faint cone of light, and an actual spotlight on whoever is in it.
