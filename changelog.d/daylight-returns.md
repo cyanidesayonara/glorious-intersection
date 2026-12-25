@@ -1,0 +1,1 @@
+- If a phone takes the graphics card away for a while, the shift pauses and the daylight comes back.

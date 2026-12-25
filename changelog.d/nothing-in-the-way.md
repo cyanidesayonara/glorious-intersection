@@ -1,0 +1,2 @@
+- The note about a car behind you is no longer hidden by the hint about it.
+- On phones and small windows, announcements, the clock and the face camera keep out of each other’s way.

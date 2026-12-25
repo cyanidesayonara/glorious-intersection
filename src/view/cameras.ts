@@ -11,7 +11,7 @@ export class Cameras {
     const W = innerWidth, H = innerHeight, tall = W / H < 0.95, short = H < 480, k5 = this.cut ? 1 : ease(dt, 5); this.split += ((shot === 'play' && s.ceremony ? 1 : 0) - this.split) * k5; this.pip += ((shot === 'play' && s.face ? 1 : 0) - this.pip) * k5; if (this.split < 0.004) this.split = 0; if (this.pip < 0.01) this.pip = 0; const k = this.split;
     if (shot === 'form') { this.faceRect = tall ? { x: 0, y: 0, w: W, h: H * 0.4 } : { x: 0, y: 0, w: W * 0.46, h: H }; this.mainRect = { x: 0, y: 0, w: W, h: H }; }
     else {
-      const pw = tall ? W * 0.4 : Math.min(300, W * 0.26), full = tall ? [0, 0, W, H * 0.4] : [W * 0.6, 0, W * 0.4, H], a = [W - pw - 14, tall ? 118 : 74, pw, pw * 0.9]; const r = a.map((n, i) => mix(n, full[i]!, k));
+      const pw = tall ? W * 0.4 : Math.min(300, W * 0.26, H * 0.45), full = tall ? [0, 0, W, H * 0.4] : [W * 0.6, 0, W * 0.4, H], a = [W - pw - 14, tall ? 222 : 80, pw, pw * 0.9]; const r = a.map((n, i) => mix(n, full[i]!, k));
       this.faceRect = Math.max(this.pip, k) > 0.05 ? { x: r[0]!, y: r[1]!, w: r[2]!, h: r[3]! } : null; this.mainRect = tall ? { x: 0, y: full[3]! * k, w: W, h: H - full[3]! * k } : { x: 0, y: 0, w: W - full[2]! * k, h: H };
     }
     let da = s.yaw - this.angle; da = Math.atan2(Math.sin(da), Math.cos(da)); this.angle += this.cut ? da : da * ease(dt, 7); const up = V(0, 1, 0), rot = (v: THREE.Vector3) => v.applyAxisAngle(up, this.angle), narrow = this.mainRect.w / this.mainRect.h; let p: THREE.Vector3, l: THREE.Vector3, fov: number;

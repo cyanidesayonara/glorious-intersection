@@ -12,7 +12,11 @@ export class Sound {
     const b = this.noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const loop = (type, f, q) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(); return g; };
     this.wind = loop('bandpass', 380, 0.8); this.wind.gain.value = 0.05;
-    this.grindG = loop('lowpass', 170, 6);
+    // One engine for each road, so that a car in the fog can be found by ear.
+    this.motors = [0, 1, 2, 3].map(i => {
+      const g = c.createGain(), l = c.createBiquadFilter(), p = c.createStereoPanner?.() || c.createGain(), o = c.createOscillator(), h = c.createBufferSource(), hg = c.createGain(); g.gain.value = 0; l.type = 'lowpass'; l.frequency.value = 700;
+      o.type = 'sawtooth'; o.frequency.value = 48 + i * 3; h.buffer = b; h.loop = true; hg.gain.value = 0.5; o.connect(l); h.connect(hg); hg.connect(l); l.connect(g); g.connect(p); p.connect(this.out); o.start(); h.start(0, i * 0.4); return { g, l, p, o, base: 48 + i * 3 };
+    });
     const o = this.beeO = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 210;
     const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.9;
     this.beeG = c.createGain(); this.beeG.gain.value = 0; this.beeP = c.createStereoPanner?.() || c.createGain();
@@ -20,11 +24,12 @@ export class Sound {
     o.connect(f); f.connect(this.beeG); this.beeG.connect(this.beeP); this.beeP.connect(this.out); o.start();
   }
   mute(m) { this.muted = m; if (this.ctx) this.out.gain.value = m ? 0 : 0.7; }
-  tone(f, dur, type = 'square', vol = 0.1, to = f, when = 0) {
+  tone(f, dur, type = 'square', vol = 0.1, to = f, when = 0, pan = 0) {
     const c = this.ctx; if (!c) return; const t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
-    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.02);
+    const p = pan && c.createStereoPanner?.(); if (p) { p.pan.value = pan; g.connect(p); p.connect(this.out); } else g.connect(this.out);
+    o.connect(g); o.start(t); o.stop(t + dur + 0.02);
   }
   hiss(dur, f, vol, type = 'bandpass', when = 0) {
     const c = this.ctx; if (!c) return; const t = c.currentTime + when, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
@@ -32,8 +37,14 @@ export class Sound {
     s.connect(fl); fl.connect(g); g.connect(this.out); s.start(t, Math.random()); s.stop(t + dur);
   }
   bee(vol, pan, pitch, t) { if (!this.ctx) return; const n = this.ctx.currentTime; this.beeG.gain.setTargetAtTime(vol * 0.32, n, 0.05); this.beeO.frequency.setTargetAtTime(pitch + Math.sin(t * 9) * 12, n, 0.04); this.beeP.pan?.setTargetAtTime(Math.max(-1, Math.min(1, pan)), n, 0.05); }
-  grind(v) { if (this.ctx) this.grindG.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
-  horn(seed = 0) { const f = [392, 330, 440, 294][seed % 4]; this.tone(f, 0.32, 'square', 0.05); this.tone(f * 1.26, 0.32, 'square', 0.045); }
+  /** The engine on one road: how loud and how fast from 0 to 1, how far to the right from -1 to 1. One that is behind sounds muffled. */
+  engine(i, vol, speed = 0, pan = 0, behind = false) { if (!this.ctx) return; const n = this.ctx.currentTime, m = this.motors[i]; m.g.gain.setTargetAtTime(vol * 0.16, n, 0.08); m.o.frequency.setTargetAtTime(m.base * (1 + speed * 0.9), n, 0.1); m.l.frequency.setTargetAtTime((behind ? 260 : 520) * (1 + speed), n, 0.1); m.p.pan?.setTargetAtTime(Math.max(-1, Math.min(1, pan)), n, 0.08); }
+  /** Everything that goes on until it is told to stop. */
+  hush() { this.music.play(null); this.bee(0, 0, 200, 0); for (let i = 0; i < 4; i++) this.engine(i, 0); }
+  /** Nobody wants to hear the wind from another tab. */
+  sleep(on) { const c = this.ctx; if (c) (on ? c.suspend() : c.resume())?.catch?.(() => {}); }
+  /** `side` counts clockwise from the front, as the conductor stands. */
+  horn(seed = 0, side = 0) { const f = [392, 330, 440, 294][seed % 4], pan = [0, 0.85, 0, -0.85][side], far = side === 2 ? 0.6 : 1; this.tone(f, 0.32, 'square', 0.05 * far, f, 0, pan); this.tone(f * 1.26, 0.32, 'square', 0.045 * far, f * 1.26, 0, pan); }
   whistle() { for (let i = 0; i < 9; i++) this.tone(2350 + (i % 2) * 170, 0.05, 'sine', 0.16, 2300 + (i % 2) * 170, i * 0.045); }
   snap() { this.hiss(0.09, 1500, 0.22); this.tone(190, 0.05, 'triangle', 0.14, 90); }
   heel() { this.tone(120, 0.05, 'square', 0.1, 60); this.tone(150, 0.05, 'square', 0.12, 70, 0.1); }

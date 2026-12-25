@@ -14,6 +14,12 @@
 
 **The coach** (`data/coach.ts`) stands behind the player on the first two shifts. When nothing moves for a few seconds it says what to do, and keeps saying it until that car has gone. `tests/coach.test.ts` plays newcomers who know only what the hints say; any change to First Day must still get them through.
 
+**Sound** has no files: `audio/audio.js` makes noises, `audio/music.js` plays the scores a moment ahead of time and must be updated every frame. Each road has its own engine, placed where the car is, so fog can be worked by ear. `node tools/listen.mjs` measures that everything which should be heard can be; no other test would notice silence.
+
+**The rehearsal** (`World.rehearse`) draws everything once behind the loading screen, so that no shader is prepared in the middle of a shift.
+
+**Far and near:** the road camera sees the conductor from behind, eight metres away, so `Head.distance` keeps eyes, lashes, beard and teeth on the `PEOPLE` layer and swaps the cap for a coarse copy. Shadows and the mirror follow the camera's layers, so they save the same. Photographs and menus ask for `near`. The statue and the visitor are always far: `coarsen` (`view/weld.ts`) merges points that would share a pixel. A new camera that comes close has to say so.
+
 **Phone motion** (`app/motion.ts`): turning about the vertical becomes `turnL` and `turnR`, a flick becomes `swat`, and shaking is added to the stick speed the bee judges, so the sim knows nothing of phones. It pauses during ceremonies, when the script decides which way he faces, and while the phone's own vibration runs. The buttons only go once the phone has shown that it has sensors. Sensors need https.
 
 **Stage** (`view/stage.ts`): shadow pass, mirrored pass for the wet road, main view, then a second shadow pass and the face view with its own portrait sun. Then glow, tone mapping and grain. It lowers its own resolution when frames run late.

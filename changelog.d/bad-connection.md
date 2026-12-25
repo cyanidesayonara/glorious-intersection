@@ -1,0 +1,1 @@
+- A bad connection gets three tries, and then you are told which file did not arrive.

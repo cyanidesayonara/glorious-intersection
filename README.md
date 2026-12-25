@@ -22,6 +22,8 @@ Then open the address it prints. Chrome or Edge give rumble; other browsers play
 
 - `npm run check` must print ALL OK before a commit.
 - `node tools/play.mjs out/ silence blackout` drives the real page and saves a picture of each screen (needs `npx vite --port 5199` running).
+- `node tools/listen.mjs` checks that the orchestra, the engines and the bee can be heard, against the same server.
+- `node tools/layout.mjs` checks that nothing on the screen covers anything else, on phones, tablets and desktops.
 - Start reading at [AGENTS.md](AGENTS.md).
 
 Models and licenses: [CREDITS.md](CREDITS.md).

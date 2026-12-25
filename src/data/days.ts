@@ -11,14 +11,14 @@ type Wave = readonly (readonly [number, number])[];
 /** The whole trade, one step at a time. Each step waits until it has been done, and says what it did. */
 function* lesson(s: Shift): Script {
   const c = new Coach(s, 2.5, true), down = (i: number) => () => s.arms[i]!.pose === 'down', up = () => s.arms.some(a => a.pose === 'up'), gone = () => c.mind(s.until(cleared(s), 90));
-  s.say(`Good morning, ${NAMES.country}! It is six o’clock. There is no traffic. Well done.`, 6); yield s.sec(4.5);
+  s.say(`Good morning, ${NAMES.country}! It is six o’clock. There is no traffic. Well done.`, 6); yield s.heard();
   s.say('Correction. There is one car.'); const first = s.spawn(3); c.show('A car is coming from your left. It stops at the line by itself, and then it waits for you'); yield c.mind(s.until(() => first.stuck || first.out, 14));
   c.show('It is waiting on your left. Point at it, and keep pointing until it has passed: {outL}', ['out', null]); yield gone();
   c.show('Off it goes. Now let go. An arm that is down makes the next car wait', ['down', null]); yield s.sec(2); yield s.until(down(0), 20);
   s.say('Magnificent. Another car, from the right. It is a different car.'); s.spawn(1); yield s.sec(2.5); c.show('The same on your right. Arm out means go: {outR}', [null, 'out']); yield gone();
   c.show('Arm out: go. Arm down: wait. That is most of the job', [null, 'down']); yield s.sec(2.5); yield s.until(down(1), 20);
   s.say('In an emergency, raise one arm. Everybody stops, including those who had plans.', 6); s.spawn(3); yield s.sec(1.5); c.show('One arm straight up freezes everybody, even in the middle. Try it: {up}', ['up', 'down']); yield c.hush(s.until(up, 40));
-  c.show('Nobody moves while it is up'); yield s.sec(1.6); c.show('Let go to carry on'); yield c.hush(s.until(() => !up(), 40)); c.show('Now send the car on your left through, as before', ['out', null]); yield gone(); c.show();
+  c.show('Nobody moves while it is up'); yield s.sec(2.6); c.show('Let go to carry on'); yield c.hush(s.until(() => !up(), 40)); c.show('Now send the car on your left through, as before', ['out', null]); yield gone(); c.show();
   s.say('A car is behind you. It has been there for some time.'); s.spawn(2, 'car', 50); yield s.sec(1.5); c.show('You can only point to the sides. Turn with {turnL} or {turnR} until the car is beside you, then point at it'); yield gone();
   c.show('No need to turn back. You may face any way you like'); yield s.sec(3); c.show();
 }
@@ -32,7 +32,7 @@ function* attention(s: Shift, want: [Pose, Pose], how: string): Script {
   s.hint(how, want); yield s.until(() => s.heading === 0 && s.arms.every((a, i) => a.pose === want[i] || want[i] === 'down'), 16); while (s.heading) s.turn(s.heading === 3 ? 1 : -1); s.hint(); s.out.sound('gong'); s.begin(want);
 }
 function* silence(s: Shift): Script {
-  s.say(`Sad news. ${NAMES.fish}, goldfish and close adviser to ${NAMES.short}, has passed away.`, 6); s.out.sound('gong'); yield s.sec(5);
+  s.say(`Sad news. ${NAMES.fish}, goldfish and close adviser to ${NAMES.short}, has passed away.`, 6); s.out.sound('gong'); yield s.heard();
   s.say('There will now be a minute of silence, performed by the State Orchestra. Face the statue and salute.', 7); yield* attention(s, ['down', 'salute'], 'Face the statue. Right arm: up and inward to salute. Left arm down');
   s.silence = 32; s.beeTold = false; yield s.sec(2.5); s.hint('Your arm gets tired and drifts. Steer the dot back into the pink'); yield s.sec(5); s.hint('When the statue looks away, drop your arm and rest'); s.buzz(); yield s.sec(6); s.hint();
   yield s.until(() => s.silence! < 14); s.out.tip(2); s.out.sound('slap'); yield s.until(() => s.silence! < 3);
@@ -40,7 +40,7 @@ function* silence(s: Shift): Script {
   s.silence = null; s.out.sound('gong'); s.say('The silence was very good. It will be repeated tomorrow, louder.'); yield s.sec(1.2); s.prop = null; s.end(); s.hush(); s.score(10); yield s.sec(4);
 }
 function* press(s: Shift): Script {
-  s.say('A foreign journalist is visiting. The journalist will write that our streets are full.', 6); yield s.sec(5); s.say('We have three cars. They will go round the block. Please make them look like more.', 6); yield s.sec(3);
+  s.say('A foreign journalist is visiting. The journalist will write that our streets are full.', 6); yield s.heard(); s.say('We have three cars. They will go round the block. Please make them look like more.', 6); yield s.sec(3);
   const loop: { from: number; at: number }[] = [{ from: 3, at: 0 }, { from: 1, at: 1.5 }, { from: 0, at: 6 }]; let t = 0, told = false, asked = false; s.busy = 60; s.hint('Keep something moving. Never let the junction look empty');
   yield dt => {
     t += dt; for (const c of s.traffic.cars) if (!c.vip && (c.out && c.d < -30 || c.wreck > 2.9)) { c.gone = true; loop.push({ from: Math.floor(s.random() * 4), at: t + 0.4 + s.random() * 1.6 }); }
@@ -51,7 +51,7 @@ function* press(s: Shift): Script {
 }
 function* crossing(s: Shift): Script {
   s.say('Today we welcome the Pedestrian. He is made of card and he is very brave.', 6); yield s.sec(4); const gone = () => s.walkers.every(w => w.fallen); s.walk(0, 2.1); s.hint('He is crossing ahead. Keep that road closed: nothing from the front or from behind'); s.spawn(0, 'car', 80); yield s.until(gone, 30); s.hint(); yield s.until(cleared(s), 40);
-  s.say('He enjoyed it. He would like to go again, from all sides.', 5); const at: Record<number, () => void> = { 0: () => s.walk(3, 2.1), 3: () => s.walk(0, 2.2), 4: () => s.buzz(), 6: () => s.walk(1, 2.2), 8: () => s.walk(2, 2.4) };
+  s.say('He enjoyed it. He would like to go again, from all sides.', 5); const at: Record<number, () => void> = { 0: () => { s.walk(3, 2.1); s.hint('Drivers who wait too long honk, and that costs you. Press {whistle} and they forgive you'); }, 2: () => s.hint(), 3: () => s.walk(0, 2.2), 4: () => s.buzz(), 6: () => s.walk(1, 2.2), 8: () => s.walk(2, 2.4) };
   yield* cars(s, [[3, 3], [0, 3], [1, 3], [0, 3.4], [2, 3], [3, 3], [1, 3.2], [0, 3], [2, 3.2], [1, 3]], at); yield s.until(gone, 20); s.say('The Pedestrian has returned to his cupboard. He speaks of nothing else.', 5); yield s.sec(3);
 }
 function* fog(s: Shift): Script {
@@ -60,7 +60,7 @@ function* fog(s: Shift): Script {
 }
 const MOVES: readonly (readonly [string, Pose, Pose])[] = [['arms out', 'out', 'out'], ['arms up', 'up', 'up'], ['arms down', 'down', 'down'], ['salute', 'down', 'salute'], ['left arm up, right arm out', 'up', 'out'], ['right arm up, left arm out', 'out', 'up'], ['left arm out', 'out', 'down'], ['salute, and wave', 'out', 'salute']];
 function* gymnastics(s: Shift): Script {
-  const who = NAMES.short[0]!.toUpperCase() + NAMES.short.slice(1); s.say(`It is Sunday, the day of rest. Rest is compulsory, and it is done with the arms.`, 6); yield s.sec(5); s.say(`Radio gymnastics! Do it only when you hear “${who} says”.`, 6); yield* attention(s, ['out', 'out'], 'Both arms out to the sides'); s.gym = true; let last = 0;
+  const who = NAMES.short[0]!.toUpperCase() + NAMES.short.slice(1); s.say(`It is Sunday, the day of rest. Rest is compulsory, and it is done with the arms.`, 6); yield s.heard(); s.say(`Radio gymnastics! Do it only when you hear “${who} says”.`, 6); yield* attention(s, ['out', 'out'], 'Both arms out to the sides'); s.gym = true; yield s.heard(); let last = 0;
   for (let i = 0; i < 15; i++) {
     const n = 1 + Math.floor(s.random() * (MOVES.length - 1)), m = MOVES[(last + n) % MOVES.length]!, trap = i > 2 && (i === 4 || i === 7 || i === 10 || i === 13), hold = 3.6 - i * 0.07; if (i === 6) s.buzz();
     s.out.sound('beat'); if (trap) s.say(`${m[0][0]!.toUpperCase()}${m[0].slice(1)}!`, hold); else { last = MOVES.indexOf(m); s.say(`${who} says: ${m[0]}!`, hold); s.call([m[1], m[2]], 1.9 - i * 0.04, i < 9); } yield s.sec(hold);
@@ -166,10 +166,10 @@ function* parade(s: Shift): Script {
   s.score(8); s.say('The carpet will now be rolled up until the next spontaneous celebration.', 5); yield s.sec(3);
 }
 function* birthday(s: Shift): Script {
-  s.say(`Today ${NAMES.leader} is forty-nine again. Happy birthday, every year, by order.`, 6); yield s.sec(5); s.say('You are the candelabrum. Both arms up. Do not blow.', 6);
+  s.say(`Today ${NAMES.leader} is forty-nine again. Happy birthday, every year, by order.`, 6); yield s.heard(); s.say('You are the candelabrum. Both arms up. Do not blow.', 6);
   yield* attention(s, ['up', 'up'], 'Face the statue. Both arms straight up'); s.prop = 'cake'; s.silence = 24; s.beeTold = true; yield s.sec(3); s.buzz(); yield s.until(() => s.silence! < 2); s.silence! += 14; s.say('He has not made a wish yet. He already has everything. Keep holding.', 6); yield s.until(() => s.silence! <= 0); s.silence = null; s.prop = null; s.end(); s.hush(); s.out.sound('gong'); yield s.sec(2);
 }
-function* off(s: Shift, text = 'The shift is over. Your replacement will arrive when there is one.'): Script { s.say(text); yield s.sec(4); }
+function* off(s: Shift, text = 'The shift is over. Your replacement will arrive when there is one.'): Script { yield s.heard(); s.say(text); yield s.heard(); }
 const day = (id: string, weekday: string, title: string, order: string, script: (s: Shift) => Script): Day => ({ id, weekday, title, order, script });
 
 export const DAYS: readonly Day[] = [

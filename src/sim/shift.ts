@@ -6,7 +6,7 @@ export type Pose = 'down' | 'out' | 'up' | 'salute' | 'mid';
 export type Act = 'turnL' | 'turnR' | 'swat' | 'whistle';
 export type PhotoKind = 'vipcrash' | 'sting' | 'whistle' | 'crash' | 'caught' | 'vipstop' | 'drop' | 'empty' | 'folded' | 'none';
 export interface Hands { sticks: readonly { x: number; y: number }[]; speed: readonly number[]; take(a: Act): boolean; /** Below 1 the arm drifts less: keys cannot make fine corrections. */ drift: number }
-export interface Reporter { say(text: string, secs?: number): void; hint(raw: string): void; pop(text: string, bad?: boolean): void; sound(name: string, arg?: number): void; bump(strong: number, weak: number, ms: number): void; photo(kind: PhotoKind, severity: number, delay: number, at?: [number, number]): void; honk(side: number): void; tip(i: number): void; crash(x: number, z: number): void; restart(track: string): void; folded(x: number, z: number): void }
+export interface Reporter { say(text: string, secs?: number): void; hint(raw: string): void; pop(text: string, bad?: boolean): void; sound(name: string, arg?: number, /** Clockwise from the front, 0 to 3. */ side?: number): void; bump(strong: number, weak: number, ms: number): void; photo(kind: PhotoKind, severity: number, delay: number, at?: [number, number]): void; honk(side: number): void; tip(i: number): void; crash(x: number, z: number): void; restart(track: string): void; folded(x: number, z: number): void }
 export type Wait = (dt: number) => boolean;
 export type Script = Generator<Wait, void, unknown>;
 const DEG = 180 / Math.PI, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -21,6 +21,8 @@ export const CROSSING = 10.6, KERB = 14.5;
 const wander = (t: number, i: number) => (Math.sin(t * 0.83 + i * 2) + Math.sin(t * 1.37 + i * 5) * 0.7 + Math.sin(t * 2.9 + i) * 0.3) / 1.7;
 
 export type Setpiece = 'none' | 'maintenance' | 'festival' | 'exchange' | 'parade' | 'roundabout' | 'drought';
+/** Seconds it takes to read a line while also directing traffic. */
+export const reading = (text: string) => 1 + text.length / 16;
 export class Shift {
   t = 0; dignity = 100; over = false; cone = false; heading = 0;
   /** What the statue demands right now, left hand then right. Null outside ceremonies. */
@@ -40,8 +42,11 @@ export class Shift {
   // Words for the day scripts.
   sec(n: number): Wait { let t = n; return dt => (t -= dt) <= 0; }
   until(fn: () => boolean, max = 1e9): Wait { let t = max; return dt => (t -= dt) <= 0 || fn(); }
-  say(text: string, secs = 5) { this.out.say(text, secs); }
-  hint(raw = '', zones: Shift['hintZones'] = null) { this.hintZones = zones ?? this.demand; this.out.hint(raw); }
+  private heardAt = 0; /** Seconds the warning about the bee still has to itself. */ private beeTip = 0;
+  say(text: string, secs = 5) { const n = Math.max(secs, reading(text)); this.heardAt = this.t + n; this.out.say(text, n); }
+  /** Until the last thing said has had time to be read. */
+  heard(): Wait { return () => this.t >= this.heardAt; }
+  hint(raw = '', zones: Shift['hintZones'] = null) { this.hintZones = zones ?? this.demand; if (!raw && this.beeTip > 0) return; this.beeTip = 0; this.out.hint(raw); }
   spawn(from: number, type?: CarType, d?: number) { return this.traffic.spawn(from, type, d); }
   /** His head is on its way back, but he cannot see you yet. */
   get returning() { return !this.watch && this.yawTo === 0; }
@@ -53,13 +58,15 @@ export class Shift {
   call(demand: [Pose, Pose], grace: number, show = true) { this.demand = demand; this.hintZones = show ? demand : null; this.grace = grace; }
   walk(side: number, v = 1.9) { const dir = this.random() < 0.5 ? 1 : -1, w: Walker = { side, u: -KERB * dir, v, dir, fallen: 0, x: 0, z: 0 }; this.place(w); this.walkers.push(w); return w; }
   private place(w: Walker) { const [mx, mz] = MOVE[w.side]!; w.x = -mx * CROSSING - mz * w.u; w.z = -mz * CROSSING + mx * w.u; }
-  score(n: number, text?: string) { this.dignity = clamp(this.dignity + n, 0, 100); if (text) this.out.pop(text, n < 0); }
+  /** Nothing comes back from zero, or holding the pose would undo the last blow before anybody has seen it. */
+  score(n: number, text?: string) { if (this.dignity > 0) this.dignity = clamp(this.dignity + n, 0, 100); if (text) this.out.pop(text, n < 0); }
   turn(k: number) { this.heading = (this.heading + k + 4) % 4; }
 
-  private landed(_: Spot) { this.stats.landed = true; this.out.bump(0, 0.6, 120); if (!this.beeTold) { this.beeTold = true; this.out.hint(this.ceremony ? 'Bee! Move slowly. Press {swat}, but only while the statue looks away' : 'Bee! Sudden moves make it sting. Press {swat} while the statue looks away'); } }
+  private landed(_: Spot) { this.stats.landed = true; this.out.bump(0, 0.6, 120); if (!this.beeTold) { const tip = this.ceremony ? 'Bee! Move slowly. Press {swat}, but only while the statue looks away' : 'Bee! Sudden moves make it sting. Press {swat} while the statue looks away'; this.beeTold = true; this.beeTip = reading(tip) + 1; this.out.hint(tip); } }
   private stung() { this.stats.stings++; this.flail = 1.35; this.quiet = 1.5; this.score(-10, 'Stung'); this.out.sound('sting'); this.out.bump(1, 1, 900); this.still = 0; this.out.photo('sting', 8, 0.33); }
   private readonly events = {
-    honk: (c: Car) => { this.stats.honks++; this.out.sound('horn', c.id); this.out.bump(0.1, 0.35, 180); this.score(-0.6 - 0.9 * this.level); this.out.honk((c.from - this.heading + 4) % 4); },
+    // During a ceremony nobody may be sent, so nobody can be blamed for the noise.
+    honk: (c: Car) => { const side = (c.from - this.heading + 4) % 4; this.stats.honks++; this.out.sound('horn', c.id, side); this.out.bump(0.1, 0.35, 180); if (!this.ceremony) this.score(-0.6 - 0.9 * this.level); this.out.honk(side); },
     through: (c: Car) => { this.stats.through++; if (this.quota !== null && this.quota > 0) this.quota--; if (!c.vip) { this.score(2 - 1.4 * this.level); this.out.sound('good'); } },
     screech: () => this.out.sound('screech'),
     crash: (x: number, z: number, a: Car, b: Car) => { this.stats.crashes++; const vip = a.vip || b.vip; this.score(vip ? -30 : -14, vip ? 'That was the motorcade' : 'Collision'); this.out.sound('crash'); this.out.bump(1, 1, 480); this.out.crash(x, z); this.out.photo(vip ? 'vipcrash' : 'crash', vip ? 9 : 6, 0.22, [x, z]); this.out.tip(Math.floor(this.random() * 7)); },
@@ -87,6 +94,7 @@ export class Shift {
   step(dt: number, hands: Hands) {
     this.t += dt; const alive = !this.cone && !this.over;
     if (this.script && alive && (!this.wait || this.wait(dt))) { const n = this.script.next(); if (n.done) { this.script = null; this.wait = null; this.over = true; } else this.wait = n.value; }
+    if (this.beeTip > 0 && (this.beeTip -= dt) <= 0) this.out.hint('');
     this.flail = Math.max(0, this.flail - dt); this.swat = Math.max(0, this.swat - dt); this.quiet -= dt; this.lookAround(dt); const landed = this.bee.state === 'land';
     this.arms.forEach((st, i) => {
       const r = hands.sticks[i]!, up = Math.hypot(r.x, r.y) > 0.4; let x = r.x, y = r.y; this.tired[i] = clamp(this.tired[i]! + dt * (up ? (this.ceremony ? 1 / 11 : 1 / 45) : -1 / 1.8), 0, 1);

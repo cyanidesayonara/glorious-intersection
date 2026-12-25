@@ -1,0 +1,1 @@
+- The Desk no longer stutters when the bee lands on the button.
