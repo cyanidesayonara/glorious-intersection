@@ -1,0 +1,3 @@
+- The State Orchestra plays. It had been standing by in silence since the first version.
+- Engines and horns can be heard from the side they are on, which helps when there is officially no fog.
+- Sound stops when you switch to another tab.
