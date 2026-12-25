@@ -8,7 +8,7 @@ const STICKS = { outL: 'left stick, to the left', outR: 'right stick, to the rig
 const KEYS: Record<string, Record<string, string>> = {
   pad: { ...STICKS, turnL: 'LB', turnR: 'RB', swat: 'A', light: 'A', whistle: 'RT', stamp: 'X', nothing: 'B' },
   ps: { ...STICKS, turnL: 'L1', turnR: 'R1', swat: 'Cross', light: 'Cross', whistle: 'R2', stamp: 'Square', nothing: 'Circle' },
-  keys: { outL: 'hold A', outR: 'hold the right arrow', up: 'hold W', turnL: 'Q', turnR: 'E', swat: 'Space', light: 'Space', whistle: 'F', stamp: 'R', nothing: 'G' },
+  keys: { outL: 'hold KeyA', outR: 'hold the right arrow', up: 'hold KeyW', turnL: 'KeyQ', turnR: 'KeyE', swat: 'Space', light: 'Space', whistle: 'KeyF', stamp: 'KeyR', nothing: 'KeyG' },
   touch: { outL: 'slide your left thumb left', outR: 'slide your right thumb right', up: 'slide a thumb up', turnL: 'the left', turnR: 'the right Turn button', swat: 'Swat', light: 'Light', whistle: 'Whistle', stamp: 'Stamp', nothing: 'Nothing' },
 };
 /** With a phone in the hands, these are things to do and not buttons to press. */
@@ -19,17 +19,20 @@ const MOVES: readonly (readonly [RegExp, string])[] = [
 const arc = (a: number, w: number) => { const p = (d: number) => `${50 + 38 * Math.cos(d / DEG)} ${50 - 38 * Math.sin(d / DEG)}`; return `M${p(a - w)}A38 38 0 0 0 ${p(a + w)}`; };
 const text = (e: Element, t: string) => { if (e.textContent !== t) e.textContent = t; };
 
+/** Nought is only shown when there is none left. */
+export const percent = (d: number) => String(d > 0 ? Math.max(1, Math.round(d)) : 0);
+
 export class Hud {
-  device = 'keys'; padStyle = 'xbox'; motion = false; private raw = ''; private speech = 0; private chips = [...document.querySelectorAll<HTMLElement>('.chip')];
+  letters: Record<string, string> = {}; device = 'keys'; padStyle = 'xbox'; motion = false; private raw = ''; private speech = 0; private chips = [...document.querySelectorAll<HTMLElement>('.chip')];
   say(t: string, secs = 5) { if (t) $('speech').textContent = t; $('speaker').classList.toggle('on', !!t); this.speech = secs; }
-  hint(raw: string) { this.raw = raw; const e = $('hint'), k = this.device === 'pad' && this.padStyle === 'ps' ? 'ps' : this.device; e.hidden = !raw; e.textContent = (this.motion ? MOVES.reduce((t, [a, b]) => t.replace(a, b), raw) : raw).replace(/\{(\w+)\}/g, (_, n: string) => KEYS[k]?.[n] ?? n); }
+  hint(raw: string) { this.raw = raw; const e = $('hint'), k = this.device === 'pad' && this.padStyle === 'ps' ? 'ps' : this.device; e.hidden = !raw; e.textContent = (this.motion ? MOVES.reduce((t, [a, b]) => t.replace(a, b), raw) : raw).replace(/\{(\w+)\}/g, (_, n: string) => (KEYS[k]?.[n] ?? n).replace(/Key([A-Z])/, (c, l: string) => this.letters[c] ?? l)); }
   rename(device: string, padStyle = this.padStyle, motion = this.motion) { this.device = device; this.padStyle = padStyle; this.motion = motion; this.hint(this.raw); }
   pop(t: string, bad = false) { const e = document.createElement('div'); e.className = `pop${bad ? ' bad' : ''}`; e.textContent = t; e.style.setProperty('--dx', `${(Math.random() - 0.5) * 90}px`); e.style.top = `${($('pops').childElementCount % 3) * 44}px`; $('pops').append(e); setTimeout(() => e.remove(), 1400); }
   honk(rel: number) { const c = this.chips.find(e => Number(e.dataset.rel) === rel); if (!c) return; c.classList.remove('honk'); void c.offsetWidth; c.classList.add('honk'); c.dataset.heard = '1.5'; }
   tick(dt: number) { if (this.speech > 0 && (this.speech -= dt) <= 0) $('speaker').classList.remove('on'); }
   monitor(r: { x: number; y: number; w: number; h: number } | null, full: boolean, alpha: number) { const m = $('monitor'); m.hidden = !r; if (r) { Object.assign(m.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px`, opacity: String(alpha) }); m.classList.toggle('full', full); } }
   show(s: Shift, split: boolean, dt: number) {
-    document.body.classList.toggle('split', split); const bar = $('bar'); bar.style.width = `${s.dignity}%`; bar.classList.toggle('low', s.dignity < 35); text($('pct'), String(Math.round(s.dignity)));
+    document.body.classList.toggle('split', split); const bar = $('bar'); bar.style.width = `${s.dignity}%`; bar.classList.toggle('low', s.dignity < 35); text($('pct'), percent(s.dignity));
     const g = $('gaze'); g.classList.toggle('watching', s.watch); g.classList.toggle('returning', s.returning); text(g.lastElementChild!, s.watch ? 'He is looking at you' : s.returning ? 'He is about to look' : 'He is looking away');
     const clock = $('clock'), n = s.silence ?? s.busy; clock.hidden = (n === null && s.quota === null) || s.cone;
     if (n !== null) { text(clock.firstElementChild!, `0:${String(Math.ceil(n)).padStart(2, '0')}`); text(clock.lastElementChild!, s.busy !== null ? 'of looking busy remaining' : s.prop === 'cake' ? 'of being a candelabrum' : 'of silence remaining'); }
