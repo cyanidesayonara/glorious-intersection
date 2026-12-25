@@ -1,0 +1,1 @@
+- At the Desk every line can be read before the next one, and the hint about the bee goes when the bee does.
