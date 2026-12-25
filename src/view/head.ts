@@ -7,7 +7,7 @@ import { Eye } from './eyes';
 import { FaceData } from './faceData';
 import { SkinMaterial } from './skin';
 import { Strands, type Strand } from './strands';
-import { weld } from './weld';
+import { coarsen, weld } from './weld';
 
 export interface HeadLook { tone: number; iris: number; hair: number; grey: number; age: number; stubble: number; hat?: 'cap' | 'scarf' | 'flat' | 'bobble'; hatColor?: number }
 export interface HeadMaps { face: Record<'color' | 'normal' | 'mask', THREE.Texture>; back: Record<'color' | 'normal' | 'mask', THREE.Texture> }
@@ -77,6 +77,17 @@ export class Head {
     for (const s of [...this.hair, f]) this.group.add(s.mesh);
   }
   fuzz!: THREE.Object3D;
+
+  private plain: THREE.Mesh[] | null = null; private fine: THREE.Object3D[] = [];
+  /** What the road camera, its mirror and its shadows get to see. `far` is for the back of him at eight metres: no eyes, lashes, teeth or down, and a cap without its threads. The face camera always sees everything. */
+  distance(d: 'near' | 'far' | 'none') {
+    if (!this.plain) {
+      const caps: THREE.Mesh[] = []; this.cap.traverse(o => { if (o instanceof THREE.Mesh) caps.push(o); });
+      this.plain = caps.map(m => { const c = new THREE.Mesh(m.geometry, m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = m.frustumCulled; coarsen(c, 0.3); m.add(c); return c; });
+      const skip = new Set<THREE.Object3D>([this.group.children[0]!, this.group.children[1]!, this.hair[3]!.mesh]); this.group.traverse(o => { if (o instanceof THREE.Mesh && !skip.has(o) && !this.plain!.includes(o)) this.fine.push(o); });
+    }
+    for (const o of this.fine) if (d === 'near') o.layers.enable(0); else o.layers.disable(0); for (const o of this.plain) if (d === 'far') o.layers.set(0); else o.layers.disableAll();
+  }
 
   /** Radians away from looking straight ahead; +x is the subject's left. */
   gaze(x: number, y: number) { const h = this.data.head; this.eyes[0].look(h.aimL[0] + x, h.aimL[1] + y); this.eyes[1].look(h.aimR[0] + x, h.aimR[1] + y); }

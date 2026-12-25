@@ -1,1 +1,1 @@
-- The statue costs a third less to draw. He has not been told.
+- The statue and the visiting conductor cost far less to draw, and so does the back of your own head. They have not been told.

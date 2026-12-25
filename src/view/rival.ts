@@ -7,6 +7,7 @@ import { Eye } from './eyes';
 import type { FaceData } from './faceData';
 import type { HeadMaps } from './head';
 import { SkinMaterial } from './skin';
+import { coarsen, weld } from './weld';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), REACH = UPPER + FORE - 1;
 const POSE_AIM: Record<Pose, [number, number]> = { down: [0, 0], out: [1, 0], up: [0, 1], salute: [-0.77, 0.64], mid: [0.6, 0.6] };
@@ -39,8 +40,9 @@ export class Rival {
     for (const [pos, sign, aim] of [[face.head.eyeL, 1, face.head.aimL], [face.head.eyeR, -1, face.head.aimR]] as const) {
       const e = new Eye(pos, face.head.eyeRadius * 0.992, sign); e.u.uIris.value.set(0x3a6a58); e.look(aim[0], aim[1]); head.add(e.pivot);
     }
-    head.add(buildCap(face, { crown: 0x265c44, band: 0xe6b83c }));
-    fig.add(head);
+    // He is never closer than fourteen metres, so his cap needs no threads.
+    const cap = weld(buildCap(face, { crown: 0x265c44, band: 0xe6b83c })); cap.traverse(o => { if (o instanceof THREE.Mesh) coarsen(o, 0.4); });
+    head.add(cap); fig.add(head);
     this.root.visible = false;
   }
 
