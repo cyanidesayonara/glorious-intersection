@@ -96,11 +96,12 @@ export class FaceData {
 
 /** Head to body: how much higher and further forward the head sits. */
 const lift = (h: Header) => 169.5 - (h.landmarks[36]![1] + h.landmarks[45]![1]) / 2, FORTH = 6.3;
-/** Some scans have a neck like a bottle, others like a bull. All of them have to fit the collar. `neck` is its size, 1 for the regular one. Returns what is shoulder and has to go. */
+/** Some scans have a neck like a bottle, others like a bull. All of them have to fit the collar. `neck` is its size, 1 for the regular one. Returns what is not worn: shoulders, and the top of the head. */
 function fit(p: Float32Array, h: Header, neck: number) {
-  const up = lift(h), ax = COLLAR.x * neck - 0.3, az = COLLAR.z * neck - 0.3, spare = new Uint8Array(p.length / 3);
+  const up = lift(h), ax = COLLAR.x * neck - 0.3, az = COLLAR.z * neck - 0.3, crown = h.landmarks[19]![1] + 4.5 + up, spare = new Uint8Array(p.length / 3);
   for (let i = 0; i < p.length; i += 3) {
-    const y = p[i + 1]! + up; if (y > 164) continue; const x = p[i]! / ax, z = (p[i + 2]! - FORTH - COLLAR.at) / az, r = Math.hypot(x, z), front = ss(0.3, 0.8, z / r), top = 163.5 - 6.6 * front, w = ss(top, top - 5 + 2.6 * front, y) * ss(0.66, 0.92, r);
+    // Whoever is fitted for a collar also wears a cap, and some skulls are taller than it is.
+    const y = p[i + 1]! + up; if (y > crown) spare[i / 3] = 1; if (y > 164) continue; const x = p[i]! / ax, z = (p[i + 2]! - FORTH - COLLAR.at) / az, r = Math.hypot(x, z), front = ss(0.3, 0.8, z / r), top = 163.5 - 6.6 * front, w = ss(top, top - 5 + 2.6 * front, y) * ss(0.66, 0.92, r);
     // What is well inside the collar stays there: some necks sit far back. The plain one below fills the gap. The scan ends just inside the collar, where the edge cannot be seen.
     if (y < 154.3 - 1.5 * front) spare[i / 3] = 1; if (r < 0.2) continue; const k = 1 + (1 / r - 1) * w; p[i] = x * k * ax; p[i + 2] = z * k * az + FORTH + COLLAR.at;
   }

@@ -2,5 +2,5 @@
 - What you win for a perfect shift is pinned to your chest. There is plenty of room.
 - Trousers have knees in them, so squats look like squats.
 - The jacket hangs from the belt, opens in front and gives way to the legs. The whistle is on a cord around the neck, and swings.
-- Collars fit the necks in them.
+- Collars fit the necks in them, and caps close over the heads.
 - An arm that points across the body goes in front of it, and no longer through it.
