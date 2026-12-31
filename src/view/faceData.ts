@@ -108,9 +108,10 @@ function fit(p: Float32Array, h: Header, neck: number) {
   return spare;
 }
 
-/** A plain neck inside the collar, for where the scan ends too early. Wears the skin from under the chin. */
+/** A plain neck inside the collar, for where the scan ends too early. It wears the painted neck at the scale it has on the scan: any other scale changes the shine, and with it the color. */
 export function throat(d: FaceData) {
-  const L = d.head.landmarks, up = lift(d.head), uv = d.geometry.getAttribute('uv'), v = d.nearest(0, L[8]![1] - 2.5, L[8]![2] - 4), x = uv.getX(v), y = uv.getY(v), ax = COLLAR.x * d.neck - 0.5, az = COLLAR.z * d.neck - 0.5;
-  const g = surface(48, 14, (u, t, o) => { const a = u * Math.PI * 2, k = 1 - 0.42 * ss(0.3, 0.95, t); o.set(Math.sin(a) * ax * k, 152 + t * 9 - up, COLLAR.at + FORTH + Math.cos(a) * az * k); }, [1, 1], true), q = g.getAttribute('uv');
-  for (let i = 0; i < q.count; i++) q.setXY(i, x + Math.sin(q.getX(i) * Math.PI * 2) * 0.02, y + (q.getY(i) - 0.5) * 0.02); return g;
+  const up = lift(d.head), ax = COLLAR.x * d.neck - 0.5, az = COLLAR.z * d.neck - 0.5;
+  const g = surface(48, 14, (u, t, o) => { const a = u * Math.PI * 2, k = 1 - 0.42 * ss(0.3, 0.95, t); o.set(Math.sin(a) * ax * k, 152 + t * 9 - up, COLLAR.at + FORTH + Math.cos(a) * az * k); }, [1, 1], true), q = g.getAttribute('uv'), n = g.getAttribute('normal');
+  // Lit as what it is, the underside of a jaw. By its real slope it would mirror the sky.
+  for (let i = 0; i < q.count; i++) { const u = q.getX(i), t = q.getY(i); q.setXY(i, 0.5 + (u > 0.5 ? u - 1 : u) * 0.95, 0.04 + t * 0.17); const a = u * Math.PI * 2, down = 0.04 + (0.1 + 0.4 * ss(0.3, 0.8, t)) * ss(0.2, 0.9, Math.cos(a)), l = Math.hypot(1, down); n.setXYZ(i, Math.sin(a) / l, -down / l, Math.cos(a) / l); } return g;
 }

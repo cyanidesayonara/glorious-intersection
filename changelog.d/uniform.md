@@ -4,3 +4,4 @@
 - The jacket hangs from the belt, opens in front and gives way to the legs. The whistle is on a cord around the neck, and swings.
 - Collars fit the necks in them, and caps close over the heads.
 - An arm that points across the body goes in front of it, and no longer through it.
+- The throat has the same skin as the face, in every complexion.

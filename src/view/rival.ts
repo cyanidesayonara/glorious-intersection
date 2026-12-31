@@ -6,7 +6,7 @@ import { reach } from './reach';
 import { Uniform } from './uniform';
 import { buildCap } from './cap';
 import { Eye } from './eyes';
-import type { FaceData } from './faceData';
+import { throat, type FaceData } from './faceData';
 import type { HeadMaps } from './head';
 import { SkinMaterial } from './skin';
 import { coarsen, weld } from './weld';
@@ -36,7 +36,7 @@ export class Rival {
     const tone = new THREE.Color(0xdcb498);
     for (const [part, map] of [['face', maps.face], ['back', maps.back]] as const) {
       const sm = new SkinMaterial(map); sm.look({ tone, age: 0.2, stubble: 0 });
-      const m = new THREE.Mesh(face.part(part), sm); m.castShadow = m.receiveShadow = true; head.add(m);
+      const m = new THREE.Mesh(face.part(part), sm); m.castShadow = m.receiveShadow = true; head.add(m); if (part === 'face') { const n = new THREE.Mesh(throat(face), sm); n.receiveShadow = true; head.add(n); }
     }
     for (const [pos, sign, aim] of [[face.head.eyeL, 1, face.head.aimL], [face.head.eyeR, -1, face.head.aimR]] as const) {
       const e = new Eye(pos, face.head.eyeRadius * 0.992, sign); e.u.uIris.value.set(0x3a6a58); e.look(aim[0], aim[1]); head.add(e.pivot);
