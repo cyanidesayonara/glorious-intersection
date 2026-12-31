@@ -9,7 +9,7 @@ export async function loadTiles(base: string, r: THREE.WebGLRenderer): Promise<T
   const [asphalt, asphaltN, asphaltM, concrete, concreteN, facade, facadeN, facadeM] = await Promise.all([t('asphalt_color', true), t('asphalt_normal'), t('asphalt_mask'), t('concrete_color', true), t('concrete_normal'), t('facade_color', true), t('facade_normal'), t('facade_mask')]);
   return { asphalt, asphaltN, asphaltM, concrete, concreteN, facade, facadeN, facadeM } as Tiles;
 }
-export interface Mirror { texture: { value: THREE.Texture | null }; matrix: { value: THREE.Matrix4 }; on: { value: number } }
+export interface Mirror { texture: { value: THREE.Texture | null }; matrix: { value: THREE.Matrix4 }; on: { value: number }; /** How much of the picture is in use. */ part: { value: THREE.Vector2 } }
 
 /** Uses world position for texture coordinates, so any box can be concrete without unwrapping. */
 export function concrete(t: Tiles, color: THREE.ColorRepresentation = 0xffffff, scale = 0.16, extra: { metalness?: number; roughness?: number; patina?: boolean; env?: number } = {}) {
@@ -34,7 +34,7 @@ export function road(t: Tiles, mirror: Mirror, half: number, stop: number) {
   const m = new THREE.MeshStandardMaterial({ map: t.asphalt, normalMap: t.asphaltN, roughness: 0.9 });
   patch(m, [
     ['#include <common>', `#include <common>
-varying vec3 vW; varying vec4 vMir; uniform sampler2D uMask, uMirror; uniform float uMirrorOn, uWet; float gPud, gPaint;
+varying vec3 vW; varying vec4 vMir; uniform sampler2D uMask, uMirror; uniform float uMirrorOn, uWet; uniform vec2 uMirrorK; float gPud, gPaint;
 float band(float x,float a,float b){ float w=fwidth(x)+.004; return smoothstep(a-w,a+w,x)*smoothstep(b+w,b-w,x); }
 float paint(vec2 p){ vec2 a=abs(p); float c=0.; float L=step(a.x,a.y); vec2 q=L>.5?a:a.yx; float along=q.y, across=q.x; // q: x across the avenue, y along it
  float far=step(${(stop + 0.2).toFixed(1)},along); c=max(c, far*band(across,.18,.36)); c=max(c, far*band(across,${(half - 0.7).toFixed(2)},${(half - 0.45).toFixed(2)}));
@@ -50,10 +50,10 @@ col=mix(col,as*.9+vec3(.03,.026,.022),plaza*.6); col=mix(col,vec3(.42,.075,.11)*
 gPud=smoothstep(.545,.66,big*.62+mid*.42-(mk.b-.9)*.4)*uWet; float damp=smoothstep(.40,.60,big*.62+mid*.42)*uWet; diffuseColor.rgb=col*mix(1.,.55,damp);`],
     ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.92,.44,damp*.9)-gPaint*.12, .045, gPud);'],
     ['#include <normal_fragment_maps>', 'vec3 mapN=texture2D(normalMap,uv1).xyz*2.-1.; mapN.xy*=(1.-gPud)*1.1; normal=normalize((viewMatrix*vec4(mapN.x,mapN.z,-mapN.y,0.)).xyz);'],
-    ['#include <opaque_fragment>', `if(uMirrorOn>.5){ vec2 mu=vMir.xy/vMir.w; vec3 vd=normalize(cameraPosition-vW); float fr=.03+.97*pow(1.-clamp(vd.y,0.,1.),5.); vec2 j=mapN.xy*.03*(1.-gPud); float k=(1.-gPud); vec3 rf=vec3(0.); for(int i=0;i<5;i++){ float o=(float(i)-2.); rf+=texture2D(uMirror,mu+j+vec2(o*.0016,o*.011)*k).rgb; } rf/=5.;
+    ['#include <opaque_fragment>', `if(uMirrorOn>.5){ vec2 mu=vMir.xy/vMir.w; vec3 vd=normalize(cameraPosition-vW); float fr=.03+.97*pow(1.-clamp(vd.y,0.,1.),5.); vec2 j=mapN.xy*.03*(1.-gPud); float k=(1.-gPud); vec3 rf=vec3(0.); for(int i=0;i<5;i++){ float o=(float(i)-2.); rf+=texture2D(uMirror,min((mu+j+vec2(o*.0016,o*.011)*k)*uMirrorK,uMirrorK-.001)).rgb; } rf/=5.;
  outgoingLight = totalDiffuse + reflectedLight.directSpecular*.6 + rf*fr*mix(damp*.42,1.35,gPud); }
 #include <opaque_fragment>`],
-  ], { uMask: { value: t.asphaltM }, uMirror: mirror.texture, uMirrorOn: mirror.on, uMirrorM: mirror.matrix, uWet: { value: 1 } }, 'road', [['#include <common>', '#include <common>\nvarying vec3 vW; varying vec4 vMir; uniform mat4 uMirrorM;'], ['#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz; vMir=uMirrorM*vec4(vW,1.);']]);
+  ], { uMask: { value: t.asphaltM }, uMirror: mirror.texture, uMirrorOn: mirror.on, uMirrorM: mirror.matrix, uMirrorK: mirror.part, uWet: { value: 1 } }, 'road', [['#include <common>', '#include <common>\nvarying vec3 vW; varying vec4 vMir; uniform mat4 uMirrorM;'], ['#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz; vMir=uMirrorM*vec4(vW,1.);']]);
   return m;
 }
 

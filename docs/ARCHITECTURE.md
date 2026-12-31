@@ -24,7 +24,7 @@
 
 **Rumble** (`app/rumble.ts`): the sim names what happened (`Bump`), `PATTERNS` says how each feels, and `app/feel.ts` reads what goes on all the time, like a heavy arm or a bee. The two are mixed into four motors: heavy, light, left trigger, right trigger. Triggers without motors are felt in the grips instead. A browser ends an effect when the next one starts, so everything is sent in short slices.
 
-**The rehearsal** (`World.rehearse`) draws everything once behind the loading screen, so that no shader is prepared in the middle of a shift.
+**The rehearsal** (`World.rehearse`) draws everything once behind the loading screen, so that no shader is prepared in the middle of a shift. Whatever is made later but looks different from everything before (a puff of dust, a prize) needs a hidden example in the scene. `Stage.hold` keeps shaders that nobody wears at the moment. `node tools/stall.mjs 0 3` plays shifts 0 to 3 badly and reports everything that is made or fetched while playing; it must find nothing.
 
 **The uniform** (`view/uniform.ts`) is cut to measurements (`view/cut.ts`), dyed with seams and shadows (`view/dye.ts`) and hung on the same arms and legs for everybody (`view/limbs.ts`), so whoever wears it moves the same. Prizes are models on ribbon (`view/prizes.ts`), pinned on by `World.wear`. `view/body.ts` is the General's coat with all the medals, and only his statue and his car use it. No red armbands: they belong to a real country.
 
@@ -50,6 +50,8 @@
 
 **Benches** (dev server only): `look.html` for the face, bee, hand and uniform, `city.html` for the city.
 
-**Sharpness** (`view/pace.ts`) lowers the resolution when frames run late. It remembers what was too much, so it settles, and it gives up lowering when that does not help. It only counts frames, so `tests/pace.test.ts` can play a slow graphics card.
+**Sharpness** (`view/pace.ts`) lowers the resolution when frames run late. It remembers what was too much, so it settles, and it gives up lowering when that does not help. It only counts frames, so `tests/pace.test.ts` can play a slow graphics card. The pictures keep their size and only a corner of them is used (`Stage.use`), because new ones cost hundreds of megabytes at the worst moment. `World.fit` measures the most expensive picture behind the loading screen and chooses the quality to begin with.
+
+**Press photographs** stay on the graphics card until the shift is over (`Stage.expose`, `Stage.negative`). Fetching a picture makes everything wait, so nothing may be fetched during a shift, and nobody is photographed twice for the same offense.
 
 **Ordinary hands** (`tests/human.test.ts`) play every shift knowing only what the screen shows, a third or three quarters of a second late, on a controller and on keys. `npx vitest run tests/human.test.ts --silent=false --reporter=verbose` prints the dignity each shift leaves, which is the quickest look at what a change did to the difficulty. It says nothing about feel.
