@@ -27,7 +27,7 @@ export class Glove {
 }
 
 /** A tube of cloth over two bones. `r` is its radius at a distance from its own top, `long` how far it hangs past the second joint. */
-export interface TubeCut { upper: number; lower: number; long: number; r: (s: number) => number; crease: number; tile: [number, number] }
+export interface TubeCut { upper: number; lower: number; long: number; r: (s: number) => number; crease: number; tile: [number, number]; /** How sharply it was ironed, front and back. */ press?: number }
 export const SLEEVE: TubeCut = { upper: UPPER, lower: FORE, long: -0.5, r: s => 7.5 - 1.3 * ss(6, 26, s) - 0.9 * ss(34, 58, s), crease: 1, tile: [3, 5] };
 export class Tube {
   readonly mesh: THREE.Mesh; private pos: THREE.BufferAttribute; readonly NU = 40; readonly NV = 48;
@@ -37,7 +37,7 @@ export class Tube {
   }
   update(a: THREE.Vector3, e: THREE.Vector3, w: THREE.Vector3, side: number) {
     const d1 = e.clone().sub(a).normalize(), d2 = w.clone().sub(e).normalize(), bend = Math.acos(THREE.MathUtils.clamp(d1.dot(d2), -1, 1)) / Math.PI, inner = d2.clone().sub(d1); if (inner.lengthSq() < 1e-4) inner.set(0, 0, 1); inner.normalize();
-    const { upper, lower, long, crease } = this.cut, R = this.cut.r(0), p0 = a.clone().addScaledVector(d1, -R), c = V(0, 0, 0), t = V(0, 0, 0), n = V(0, 0, 0), b = V(0, 0, 0), ref = V(0, 0, 1), o = V(0, 0, 0), U = upper + R, L = U + lower + long;
+    const { upper, lower, long, crease, press: iron = 0 } = this.cut, R = this.cut.r(0), p0 = a.clone().addScaledVector(d1, -R), c = V(0, 0, 0), t = V(0, 0, 0), n = V(0, 0, 0), b = V(0, 0, 0), ref = V(0, 0, 1), o = V(0, 0, 0), U = upper + R, L = U + lower + long;
     const at = (s: number, out: THREE.Vector3) => { const k = 6.5, m = s - U; if (m < -k) return out.copy(p0).addScaledVector(d1, s); if (m > k) return out.copy(e).addScaledVector(d2, m); const q = (m + k) / (2 * k), A = p0.clone().addScaledVector(d1, U - k), B = e.clone().addScaledVector(d2, k); return out.copy(A).multiplyScalar((1 - q) ** 2).addScaledVector(e, 2 * q * (1 - q)).addScaledVector(B, q * q); };
     n.copy(ref).addScaledVector(d1, -ref.dot(d1)); if (n.lengthSq() < 0.05) n.set(1, 0, 0).addScaledVector(d1, -d1.x); n.normalize();
     for (let j = 0; j <= this.NV; j++) {
@@ -46,7 +46,7 @@ export class Tube {
       for (let i = 0; i <= this.NU; i++) {
         const an = (i / this.NU) * Math.PI * 2, ca = Math.cos(an), sa = Math.sin(an), dx = n.x * ca + b.x * sa, dy = n.y * ca + b.y * sa, dz = n.z * ca + b.z * sa, inn = dx * inner.x + dy * inner.y + dz * inner.z;
         const wr = (elbow * (0.18 + bend * 1.9) * (0.5 + 0.5 * inn) * Math.sin(s * 1.25 + inn * 1.1) * 0.75 + Math.sin(s * 0.33 + an * 2 + side + Math.sin(s * 0.21 - an) * 1.3) * 0.2 * ss(3, 12, s) + Math.sin(s * 1.15 - an * 2 + Math.sin(s * 0.37 + an * 2) * 1.8) * 0.1 * ss(L * 0.6, L * 0.95, s) * (0.6 + 0.4 * Math.sin(an + s * 0.3)) + Math.sin(s * 0.7 + Math.sin(an + side) * 3.1) * 0.1 * elbow) * crease;
-        const q = r <= 0 ? 0 : r + wr * ss(0, R * 1.2, s) - elbow * bend * 1.2 * Math.max(0, inn) + elbow * bend * 0.9 * Math.max(0, -inn) - dy * 0.3 * (1 - v);
+        const q = r <= 0 ? 0 : r + wr * ss(0, R * 1.2, s) - elbow * bend * 1.2 * Math.max(0, inn) + elbow * bend * 0.9 * Math.max(0, -inn) - dy * 0.3 * (1 - v) + iron * ss(8, 22, s) * (1 - elbow * Math.min(1, bend * 4)) * (Math.exp(-((Math.min(an, Math.PI * 2 - an) / 0.2) ** 2)) + 0.8 * Math.exp(-(((an - Math.PI) / 0.2) ** 2)));
         this.pos.setXYZ(j * (this.NU + 1) + i, c.x + dx * q, c.y + dy * q, c.z + dz * q);
       }
     }
@@ -61,7 +61,7 @@ export class Arms {
   constructor(readonly gloves: [Glove, Glove], private sleeves: [Tube, Tube], readonly shoulder: { x: number; y: number; z: number }) {}
   /** Places a hand. `pole` is where the elbow points, `back` where the back of the hand faces, `fingers` where they point. Returns how far the shoulder rose. */
   place(i: 0 | 1, target: THREE.Vector3, pole: THREE.Vector3, fingers: THREE.Vector3, back: THREE.Vector3, curl: number, thumb?: number, close = 0) {
-    const S = this.shoulder, s = i ? -1 : 1, up = ss(-40, 45, target.y - S.y) * 4.2, sh = V(s * (S.x - up * 0.4), S.y + up, S.z), d = target.clone().sub(sh), l = Math.min(UPPER + FORE - 0.4, Math.max(12, d.length())); d.normalize();
+    const S = this.shoulder, s = i ? -1 : 1, up = ss(-40, 45, target.y - S.y) * 4.2, sh = V(s * (S.x - up * 0.95), S.y + up * 1.1, S.z), d = target.clone().sub(sh), l = Math.min(UPPER + FORE - 0.4, Math.max(12, d.length())); d.normalize();
     const x = (UPPER * UPPER - FORE * FORE + l * l) / (2 * l), h = Math.sqrt(Math.max(0, UPPER * UPPER - x * x)), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), e = sh.clone().addScaledVector(d, x).addScaledVector(p, h), w = sh.clone().addScaledVector(d, l);
     this.sleeves[i].update(sh, e, w, s); const f = fingers.clone().normalize(), Y = f.clone().negate(), X = back.clone().addScaledVector(Y, -back.dot(Y)).normalize().multiplyScalar(s), Z = X.clone().cross(Y), g = this.gloves[i], fore = w.clone().sub(e).normalize(); g.mesh.position.copy(w); g.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); g.curl(curl, thumb, close);
     const c = this.cuffs[i]; c.position.copy(w); c.quaternion.setFromUnitVectors(V(0, -1, 0), fore); this.hand[i].copy(w).addScaledVector(f, 9); return up;

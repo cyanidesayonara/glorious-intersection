@@ -23,7 +23,7 @@ export class Cut {
     const c = (k: 1 | 2 | 3) => 0.5 * (2 * a[k] + (b[k] - o[k]) * t + (2 * o[k] - 5 * a[k] + 4 * b[k] - q[k]) * t * t + (3 * a[k] - o[k] - 3 * b[k] + q[k]) * t * t * t); return [c(1), c(2), c(3)] as const;
   }
   /** Where the cloth falls in folds. Kept off the front edge, where the buttons pull it flat. */
-  private folds(a: number, y: number) {
+  folds(a: number, y: number) {
     const side = Math.abs(Math.sin(a)), back = Math.max(0, -Math.cos(a)), up = Math.max(0, y - 104), low = Math.max(0, 102 - y);
     // The belt gathers the cloth above and below it.
     const gather = Math.exp(-up / 6) * (y > 103 ? 1 : 0) + Math.exp(-low / 9) * (y <= 103 ? 1 : 0), g = (Math.sin(a * 19 + 1.1 + Math.sin(a * 5) * 1.4) * 0.3 + Math.sin(a * 31 + 4) * 0.14) * gather * (0.35 + 0.65 * Math.max(side, back));
@@ -38,6 +38,10 @@ export class Cut {
     const more = this.belly * Math.exp(-(((y - 109) / 11) ** 2)) * front ** 1.5 + this.bust * Math.exp(-(((y - 128) / 7.5) ** 2)) * front * (0.75 + 0.25 * Math.cos((Math.abs(a) - 0.5) * 3));
     return out.set(c * k * (w + f), y, z + s * k * (d + f) + more);
   }
+  /** The angle at which a point stands around the jacket. */
+  around(p: THREE.Vector3) { const [w, d, z] = this.section(p.y); return Math.atan2(p.x / w, (p.z - z) / d); }
+  /** How high the shoulder is there. */
+  roof(x: number, z: number) { let lo = 138, hi = TOP; for (let i = 0; i < 14; i++) { const y = (lo + hi) / 2, [w, d, c] = this.section(y); if ((Math.abs(x) / w) ** 2.25 + (Math.abs(z - c) / d) ** 2.25 < 1) lo = y; else hi = y; } return lo; }
   /** The angle at which the front of the jacket is `x` from the middle. */
   angle(x: number, y: number, back = false) { const p = V(), t = Math.abs(x); let lo = 0, hi = Math.PI / 2; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (this.coat(m, y, 0, p, true).x < t) lo = m; else hi = m; } const a = Math.sign(x) * lo; return back ? Math.PI - a : a; }
   /** A point on the front, `x` from the middle. */

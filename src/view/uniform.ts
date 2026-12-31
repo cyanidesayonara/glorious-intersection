@@ -7,6 +7,7 @@ import { Cut, HEM, NECK, REGULAR, type Build } from './cut';
 import { Dye } from './dye';
 import { Arms, Glove, ss, Tube, V } from './limbs';
 import { pinned } from './prizes';
+import { Skirt } from './skirt';
 import { live, weld } from './weld';
 
 export interface UniformColors { coat: number; trim: number }
@@ -15,10 +16,10 @@ type P = readonly [number, number];
 const between = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * (i / n)), mix = THREE.MathUtils.lerp;
 
 export class Uniform {
-  readonly root = new THREE.Group(); readonly arms: Arms; readonly shoulder: Cut['shoulder']; private boards: THREE.Group[] = []; private legs: [Tube, Tube]; private shoes: THREE.Group[] = []; private skirt!: THREE.Mesh; private flat!: Float32Array; private last = ''; private chest: THREE.Group | null = null; private cut: Cut;
+  readonly root = new THREE.Group(); readonly arms: Arms; readonly shoulder: Cut['shoulder']; private boards: THREE.Group[] = []; private legs: [Tube, Tube]; private shoes: THREE.Group[] = []; private skirt: Skirt; private bob = live(new THREE.Group()); private swing = { x: 0, z: 0, vx: 0, vz: 0 }; private last = ''; private chest: THREE.Group | null = null; private cut: Cut;
   constructor(glove: ArrayBuffer, colors: UniformColors, readonly build: Build = REGULAR) {
     const cut = this.cut = new Cut(build), over = build.woman ? -1 : 1; this.shoulder = cut.shoulder;
-    const wool = cloth(colors.coat, 'twill', 1, 0.55), trim = cloth(colors.trim, 'felt', 1, 0.5), linen = cloth(0xe6e3da, 'twill', 2, 0.25), silk = cloth(colors.trim, 'twill', 1.6, 0.3), hide = this.leather(), steel = new THREE.MeshStandardMaterial({ color: 0xd7dade, metalness: 1, roughness: 0.34 }), black = patent(), br = brass(); silk.roughness = 0.5; silk.color.multiplyScalar(0.72);
+    const wool = cloth(colors.coat, 'twill', 1, 0.55), trim = cloth(colors.trim, 'felt', 1, 0.5), linen = cloth(0xe6e3da, 'twill', 2, 0.25), silk = cloth(colors.trim, 'twill', 1.6, 0.3), hide = this.leather(), steel = new THREE.MeshStandardMaterial({ color: 0xc6cbd2, metalness: 1, roughness: 0.24 }), black = patent(), br = brass(); silk.roughness = 0.5; silk.color.multiplyScalar(0.72);
     for (const m of [wool, trim, linen, silk, hide]) m.side = THREE.DoubleSide;
     const add = (g: THREE.BufferGeometry, m: THREE.Material, at?: THREE.Vector3, to: THREE.Object3D = this.root) => { const o = new THREE.Mesh(g, m); if (at) o.position.copy(at); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
     /** A piece of cloth with a thickness: its rim is folded down to whatever it lies on. */
@@ -27,24 +28,29 @@ export class Uniform {
     const button = (at: THREE.Vector3, n: THREE.Vector3, r: number, to: THREE.Object3D = this.root) => { const g = new THREE.Group(); g.position.copy(at); g.quaternion.setFromUnitVectors(V(0, 1, 0), n); to.add(g); add(new THREE.SphereGeometry(r, 24, 10, 0, TAU, 0, Math.PI / 2), br, V(), g).scale.y = 0.42; const e = add(new THREE.TorusGeometry(r * 0.94, r * 0.13, 8, 28), br, V(0, 0.05, 0), g); e.rotation.x = Math.PI / 2; const k = add(new THREE.ConeGeometry(r * 0.32, r * 0.7, 12), br, V(0, r * 0.4, 0), g); k.rotation.x = -Math.PI / 2; k.scale.z = 0.35; };
 
     // The jacket, dyed first. The V in front shows the shirt, so everything that lies on the edge casts its shadow here.
-    const OPEN = 127, dye = new Dye(2048, 1536, colors.coat, [-Math.PI, Math.PI], [HEM, NECK]), col = (x: number, y0: number, y1: number, back = false) => between(y0, y1, 30).map(y => [cut.angle(x, y, back), y] as P), ring = (y: number) => between(-Math.PI, Math.PI, 40).map(a => [a, y] as P);
-    dye.shade(ring(BELT - 2.6), 34, 0.6); dye.shade(ring(BELT + 2.4), 30, 0.5); dye.shade(ring(HEM), 26, 0.3); dye.seam(ring(HEM + 1.6)); dye.seam(col(1.9 * over, HEM, OPEN), 5); dye.shade(col(3.2 * over, HEM, OPEN), 22, 0.25);
+    const OPEN = 122, dye = new Dye(2048, 1536, colors.coat, [-Math.PI, Math.PI], [HEM, NECK]), col = (x: number, y0: number, y1: number, back = false) => between(y0, y1, 30).map(y => [cut.angle(x, y, back), y] as P), ring = (y: number) => between(-Math.PI, Math.PI, 40).map(a => [a, y] as P);
+    dye.shade(ring(BELT - 2.6), 34, 0.6); dye.shade(ring(BELT + 2.4), 30, 0.5); dye.shade(ring(HEM), 26, 0.3); dye.seam(ring(HEM + 1.6)); dye.seam(col(-1.9 * over, BELT, OPEN), 5); dye.shade(col(-3.2 * over, BELT, OPEN), 22, 0.25);
     for (const s of [-1, 1]) {
-      const arm = between(0, 1, 24).map(t => { const y = 131 + 20 * t; return [s * (Math.PI / 2 - Math.sin(t * Math.PI) * 0.12), y] as P; }); dye.shade(arm, 60, 0.75); dye.seam(between(HEM, 132, 30).map(y => [s * (0.86 + 0.1 * ss(120, 132, y)), y] as P)); dye.seam(between(HEM, 138, 30).map(y => [s * (Math.PI - 0.62 - 0.3 * ss(118, 138, y)), y] as P), 4); dye.shade(between(118, 134, 12).map(y => [s * Math.PI / 2, y] as P), 70, 0.4);
+      const arm = between(0, 1, 24).map(t => { const y = 131 + 20 * t; return [s * (Math.PI / 2 - Math.sin(t * Math.PI) * 0.12), y] as P; }); dye.shade(arm, 60, 0.75); dye.seam(between(HEM, 132, 30).map(y => [s * (0.86 + 0.1 * ss(118, 132, y)), y] as P)); dye.seam(between(HEM, 138, 30).map(y => [s * (Math.PI - 0.62 - 0.3 * ss(118, 138, y)), y] as P), 4); dye.shade(between(118, 134, 12).map(y => [s * Math.PI / 2, y] as P), 70, 0.4);
     }
     dye.seam([[-Math.PI + 0.004, 99], [-Math.PI + 0.004, NECK]]); dye.seam([[Math.PI - 0.004, 99], [Math.PI - 0.004, NECK]]); dye.shade([[Math.PI, HEM], [Math.PI, 98]], 14, 0.9); dye.shade([[-Math.PI, HEM], [-Math.PI, 98]], 14, 0.9); const yoke = between(-1, 1, 30).map(t => t * 1.05); for (const s of [-1, 1]) dye.seam(yoke.filter(t => t * s >= 0).map(t => [s * (Math.PI - Math.abs(t)), 139 - Math.abs(t) * 2.2] as P), 4);
-    const jacket = dye.onto(cloth(colors.coat, 'twill', 1, 0.55)); jacket.normalMap!.repeat.set(26, 20); jacket.side = THREE.DoubleSide;
+    const jacket = dye.onto(cloth(colors.coat, 'twill', 1, 0.55), true); jacket.normalMap!.repeat.set(26, 20); jacket.side = THREE.DoubleSide;
     const shell = (y0: number, y1: number, nv: number) => { const g = surface(200, nv, (u, v, o) => { cut.coat((u - 0.5) * TAU, mix(y0, y1, v), 0, o); }), uv = g.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setY(i, (mix(y0, y1, uv.getY(i)) - HEM) / (NECK - HEM)); return g; };
-    add(shell(BELT - 1.5, NECK, 92), jacket); this.skirt = live(add(shell(HEM, BELT, 30), jacket)); this.flat = Float32Array.from(this.skirt.geometry.getAttribute('position').array); this.skirt.frustumCulled = false;
-    add(surface(48, 14, (u, v, o) => { const a = u * TAU; cut.coat(a, mix(79, BELT, v), -1.6 - 3 * ss(0.25, 0, v), o, true); }), wool);
+    add(shell(BELT - 1.5, NECK, 92), jacket); this.skirt = new Skirt(cut, BELT, HEM); 
+    // Below the belt it is open in front. It starts at the edge of the half that lies on top, goes round behind, and ends under it. The last rows are the hem, turned in.
+    { const NU = 200, lap = 0.15, round = (u: number) => mix(-lap, TAU + lap, u), g = surface(NU, 32, (u, v, o) => { const r = round(u), row = v * 32, y = row < 2 ? HEM + (2 - row) * 0.9 : mix(HEM, BELT, (row - 2) / 30), grow = 0.34 * ss(0.7, 0, r) - 0.3 * ss(TAU - 0.7, TAU, r) - (row < 1.5 ? 0.5 : 0); cut.coat(over * r, y, grow, o); }, [1, 1], true), uv = g.getAttribute('uv'), p = g.getAttribute('position');
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + over * round(uv.getX(i)) / TAU, (p.getY(i) - HEM) / (NECK - HEM)); this.skirt.add(live(add(g, jacket)), i => (i % (NU + 1) < NU / 2 ? over : -over)); }
+    // The seat of the trousers, for when the jacket swings away.
+    const navy = cloth(new THREE.Color(colors.coat).multiplyScalar(0.3), 'twill', 1, 0.55); navy.sheenColor.set(0x4a5a78);
+    add(surface(56, 22, (u, v, o) => { const y = mix(81, BELT, v), q = y < HIP ? Math.sqrt(Math.max(0, 1 - ((HIP - y) / (HIP - 81)) ** 2)) : 1; cut.coat(u * TAU, Math.max(y, HIP), -1.9, o, true); o.x *= q; o.z = -1.6 + (o.z + 1.6) * q; o.y = y; }, [22, 5], true), navy);
 
     // Shirt, tie, and a jacket folded open over both.
-    const wide = (y: number) => 0.4 + 5.4 * ss(OPEN - 6, 152, y) + (y > 145 ? (y - 145) * 0.1 : 0), LAPEL = 145.5;
+    const wide = (y: number) => 0.4 + 5.4 * ss(OPEN - 4, 152, y) + (y > 145 ? (y - 145) * 0.1 : 0), LAPEL = 145.5, edge = (v: number) => wide(mix(OPEN, LAPEL, v)) + 6.1 * v ** 0.72;
     add(surface(28, 24, (u, v, o) => { const y = mix(OPEN + 1.8, 154.9, v); cut.front((u * 2 - 1) * (wide(y) + 0.9 + Math.max(0, y - 149) * 0.2), y, 0.12 + 0.6 * ss(147, 152, y), o); }, [3, 7]), linen);
     panel(10, 26, [4, 24], 0.42, silk, (u, v, lift, o) => { const y = mix(OPEN + 0.8, 152, v), w = Math.min(wide(y) + 0.5, mix(3.1, 1.7, v)); cut.front((u * 2 - 1) * w, y, 0.16 + lift * (1 - 0.35 * (u * 2 - 1) ** 2) + 0.12 * Math.sin(v * 9), o); });
     const knot = V(0, 152.6, cut.front(0, 151.6).z + 0.95); { const k = add(surface(28, 10, (u, v, o) => { const a = u * TAU, w = mix(1.25, 2.05, ss(0, 1, v)) * Math.sin(Math.min(1, v * 6 + 0.3) * 1.57) * Math.cos(Math.max(0, v - 0.8) * 3.4); o.set(Math.sin(a) * w, (v - 0.5) * 3.6, Math.cos(a) * w * 0.62 + v * -0.7); }, [2, 1]), silk, knot); k.rotation.x = -0.14; }
     for (const s of [-1, 1]) {
-      const top = s * over > 0 ? 0.16 : 0, edge = (v: number) => { const y = mix(OPEN, LAPEL, v); return wide(y) + 6.1 * v ** 0.72; };
+      const top = s * over > 0 ? 0.16 : 0;
       panel(12, 26, [6, 19], 0.34, wool, (u, v, lift, o) => { const y = mix(OPEN, LAPEL, v), x0 = wide(y) - 0.25, x = mix(x0, edge(v), u); cut.front(s * x, y + u * v * 1.2, 0.22 + top + lift + 0.8 * (1 - u) ** 3 * Math.sin(Math.min(1, v * 2 + 0.55) * 1.57), o); });
       stitch(between(0.12, 0.98, 14).map(v => cut.front(s * (edge(v) - 0.5), mix(OPEN, LAPEL, v) + v * 1.1, 0.62 + top)));
       // The collar meets the lapel in a notch and goes round behind the neck.
@@ -52,38 +58,58 @@ export class Uniform {
       panel(36, 8, [24, 5], 0.3, wool, (u, v, lift, o) => fall(mix(0.62, Math.PI, u), v, lift, o)); stitch(between(0.02, 1, 24).map(u => { const o = V(); fall(mix(0.62, Math.PI, u), 0.9, 0.36, o); return o; }));
       const patch = V(); panel(8, 4, [4, 3], 0.12, trim, (u, v, lift, o) => fall(mix(0.7, 1.12, u), mix(0.2, 0.86, v), 0.36 + lift, o)); fall(0.91, 0.55, 0.62, patch); { const c = new THREE.Group(); c.position.copy(patch); c.quaternion.setFromUnitVectors(V(0, 0, 1), V(s * 0.45, 0.55, 0.75).normalize()); this.root.add(c); add(new THREE.ConeGeometry(0.5, 1.35, 20), br, V(0, 0.1, 0), c).scale.z = 0.5; add(new THREE.BoxGeometry(1.35, 0.2, 0.4), br, V(0, -0.6, 0), c); }
       // Shirt collar.
-      const pt = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = Math.exp(-(((a - 0.42) / 0.34) ** 2)), y = 157.3 - 1.5 * Math.max(0, Math.cos(a)), r = 7.5 * cut.neck + v * 0.75; o.set(s * Math.sin(a) * (r + lift), y - v * (3.6 + 2.4 * f), -4.05 + Math.cos(a) * (r + 0.55 + lift) + v * f * 0.5); };
+      const pt = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = Math.exp(-(((a - 0.42) / 0.34) ** 2)), y = 157.3 - 1.5 * Math.max(0, Math.cos(a)), r = 7.5 * cut.neck + v * 1.0; o.set(s * Math.sin(a) * (r + lift), y - v * (3.6 + 2.4 * f), -4.05 + Math.cos(a) * (r + 0.55 + lift) + v * f * 0.5); };
       panel(40, 6, [22, 4], 0.22, linen, (u, v, lift, o) => pt(mix(0.09 + v * 0.13, Math.PI, u), v, lift, o));
     }
-    for (const y of [124.2, 116.4, 108.6]) button(cut.front(0, y, 0.35), cut.facing(0, y), 1.02);
+    add(surface(60, 4, (u, v, o) => { const a = u * TAU, r = 7.2 * cut.neck; o.set(Math.sin(a) * r, mix(150, 156.9, v) - 1.4 * v * Math.max(0, Math.cos(a)), -4.05 + Math.cos(a) * (r + 0.5)); }, [22, 4]), linen);
+    for (const y of [117.6, 110.2]) button(cut.front(0, y, 0.35), cut.facing(0, y), 1.02);
 
     // Pockets that nothing may be kept in.
     for (const s of [-1, 1]) {
-      const X = 9.6, W = 5.1, tilt = (x: number) => (x - X) * 0.03; panel(12, 12, [10, 12], 0.3, wool, (u, v, lift, o) => { const x = mix(X - W, X + W, u), pleat = Math.exp(-(((u - 0.5) / 0.09) ** 2)) * 0.28; cut.front(s * x, mix(115.4, 128.6, v) + tilt(x) + 0.9 * Math.abs(u - 0.5) ** 3 * 8 * (1 - v), 0.12 + lift + pleat, o); });
-      const flap = (x: number) => 127.0 - 2.3 * (1 - Math.abs(x - X) / W); panel(14, 5, [10, 4], 0.34, wool, (u, v, lift, o) => { const x = mix(X - W - 0.25, X + W + 0.25, u), u2 = Math.min(1, Math.abs(x - X) / W); cut.front(s * x, mix(127.0 - 2.3 * (1 - u2), 130.2, v) + tilt(x), 0.42 + lift, o); });
-      stitch(between(X - W + 0.2, X + W - 0.2, 16).map(x => cut.front(s * x, flap(x) + 0.55 + tilt(x), 0.8))); button(cut.front(s * X, 126.2, 0.8), cut.facing(cut.angle(s * X, 126.2), 126.2), 0.72);
-      dye.shade([[0, 0]], 0, 0); const low = (u: number, v: number, lift: number, o: THREE.Vector3) => cut.coat(s * mix(0.62, 1.22, u), mix(90.6 - Math.sin(u * Math.PI) * 0.9, 95.4, v), 0.2 + lift, o); panel(14, 5, [11, 5], 0.34, wool, low);
+      const X = 9.6, W = 5.1, tilt = (x: number) => (x - X) * 0.03; panel(12, 12, [10, 12], 0.3, wool, (u, v, lift, o) => { const x = mix(X - W, X + W, u), pleat = Math.exp(-(((u - 0.5) / 0.09) ** 2)) * 0.28; cut.front(s * x, mix(113, 126.2, v) + tilt(x) + 0.9 * Math.abs(u - 0.5) ** 3 * 8 * (1 - v), 0.12 + lift + pleat, o); });
+      const flap = (x: number) => 124.6 - 2.3 * (1 - Math.abs(x - X) / W); panel(14, 5, [10, 4], 0.34, wool, (u, v, lift, o) => { const x = mix(X - W - 0.25, X + W + 0.25, u), u2 = Math.min(1, Math.abs(x - X) / W); cut.front(s * x, mix(124.6 - 2.3 * (1 - u2), 127.8, v) + tilt(x), 0.42 + lift, o); });
+      stitch(between(X - W + 0.2, X + W - 0.2, 16).map(x => cut.front(s * x, flap(x) + 0.55 + tilt(x), 0.8))); button(cut.front(s * X, 123.8, 0.8), cut.facing(cut.angle(s * X, 123.8), 123.8), 0.72);
+      const low = (u: number, v: number, lift: number, o: THREE.Vector3) => cut.coat(s * mix(0.62, 1.22, u), mix(90.6 - Math.sin(u * Math.PI) * 0.9, 95.4, v), 0.2 + lift, o); this.skirt.add(live(panel(14, 5, [11, 5], 0.34, wool, low)), () => s);
     }
 
     // White leather: a belt, and a strap that holds nothing up.
     panel(150, 3, [100, 5], 0.42, hide, (u, v, lift, o) => cut.coat((u - 0.5) * TAU, BELT + (v - 0.5) * 4.6, 0.5 + lift, o, true)); for (const y of [-1.8, 1.8]) stitch(between(-Math.PI, Math.PI, 90).map(a => cut.coat(a, BELT + y, 0.98, V(), true)));
     { const g = new THREE.Group(), n = cut.facing(0, BELT); g.position.copy(cut.coat(0, BELT, 1.3, V(), true)); g.quaternion.setFromUnitVectors(V(0, 0, 1), n); this.root.add(g); const f = new THREE.Shape(), H = 2.95, W = 3.4; f.moveTo(-W, -H); f.lineTo(W, -H); f.lineTo(W, H); f.lineTo(-W, H); const hole = new THREE.Path(); hole.moveTo(-W + 0.8, -H + 0.8); hole.lineTo(-W + 0.8, H - 0.8); hole.lineTo(W - 0.8, H - 0.8); hole.lineTo(W - 0.8, -H + 0.8); f.holes.push(hole); add(new THREE.ExtrudeGeometry(f, { depth: 0.25, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.16, bevelSegments: 3 }), br, V(), g); const pin = add(new THREE.CapsuleGeometry(0.24, 5, 6, 12), br, V(0.4, 0, 0.42), g); pin.rotation.z = Math.PI / 2; }
-    // From his left hip over his right shoulder and down the back, so that it reads as well from behind.
-    const mid = (t: number) => { const front = t < 0.5, k = front ? t * 2 : (1 - t) * 2, y = mix(BELT + 1, 151.6, Math.sin(k * 1.57) ** 0.94), a = front ? mix(1.1, -1.2, k ** 1.12) : mix(Math.PI - 1.0, TAU - 1.9, k ** 1.12); return cut.coat(a, y, front ? 0.5 + 0.85 * ss(116, 126, y) * ss(151, 146, y) : 0.5, V(), true).add(V(0, ss(148, 151.6, y) * 0.8, 0)); };
-    const line = new THREE.CatmullRomCurve3(between(0, 1, 60).map(mid)), L = line.getLength(), at = V(), T = V(), N = V(), S = V();
-    const band = (u: number, w: number, lift: number, o: THREE.Vector3) => { line.getPointAt(u, at); line.getTangentAt(u, T); N.set(at.x, 0, at.z + 2.5).normalize(); N.y = 1.6 * ss(142, 152, at.y); N.addScaledVector(T, -N.dot(T)).normalize(); S.crossVectors(T, N).normalize(); return o.copy(at).addScaledVector(S, w).addScaledVector(N, lift); };
-    panel(120, 3, [L, 4], 0.36, hide, (u, v, lift, o) => band(u, (v - 0.5) * 3.8, 0.1 + lift, o)); for (const w of [-1.5, 1.5]) stitch(between(0.005, 0.995, 80).map(u => band(u, w, 0.52, V())));
+    // From the left hip over the right shoulder and down the back, so that it reads as well from behind. It is pulled tight: straight from end to end,
+    // and as far off the jacket as the thickest thing under it. Both ends are wrapped around the belt.
+    const X0 = cut.coat(1.02, BELT, 0, V(), true).x, X1 = this.shoulder.x - 3.5; let Y1 = 140; while (cut.coat(Math.PI / 2, Y1, 0, V(), true).x > X1) Y1 += 0.05;
+    const mid = (t: number) => { const front = t < 0.5, k = 1 - Math.abs(t * 2 - 1), y = mix(BELT - 2.8, Y1, k), a = cut.angle(mix(X0, -X1, k), y); return cut.coat(front ? a : -Math.PI - a, y, 0, V(), true); };
+    const line = new THREE.CatmullRomCurve3(between(0, 1, 120).map(mid)), L = line.getLength(), at = V(), T = V(), N = V(), B = V(), Q = V(); line.arcLengthDivisions = 600;
+    const frame = (u: number) => { line.getPointAt(u, at); line.getTangentAt(u, T); N.copy(cut.facing(cut.around(at), at.y)); N.addScaledVector(T, -N.dot(T)).normalize(); B.crossVectors(T, N).normalize(); };
+    /** How much lies on the smooth jacket at a place: folds, belt, pocket, tie, lapel. */
+    const lies = (p: THREE.Vector3) => {
+      const a = cut.around(p), x = Math.abs(p.x), y = p.y; let h = cut.folds(a, y); if (Math.abs(y - BELT) < 2.7) h = Math.max(h, 0.95); if (Math.cos(a) < 0.1) return h;
+      if (y > OPEN && y < LAPEL + 1.4) { const v = Math.min(1, (y - OPEN) / (LAPEL - OPEN)), x0 = wide(y) - 0.4, x1 = edge(v) + 0.4; if (x > x0 && x < x1) h += 0.74 + 0.8 * (1 - (x - x0) / (x1 - x0)) ** 3; else if (x <= x0) h += 0.75; } if (y > 145 && x < 12.4) h += 1.15; if (Math.abs(x - 9.6) < 5.5 && y > 112.8 && y < 128) h += y > 122 ? 0.85 : 0.72; return h;
+    };
+    const NC = 240, raw = between(0, 1, NC).map(u => { frame(u); let h = 0; for (const w of [-2, -1, 0, 1, 2]) { Q.copy(at).addScaledVector(B, w); const s0 = cut.coat(cut.around(Q), Q.y, 0, V(), true).sub(Q).dot(N); h = Math.max(h, s0 + lies(Q)); } return h; });
+    const near = (n: number, i: number) => Math.min(NC, Math.max(0, i + n)), high = raw.map((_, i) => { let m = 0; for (let k = -7; k <= 7; k++) m = Math.max(m, raw[near(k, i)]!); return m; }), clear = high.map((_, i) => { let s = 0; for (let k = -7; k <= 7; k++) s += high[near(k, i)]!; return s / 15 + 0.08; });
+    const bulk = (u: number) => { const f = u * NC, i = Math.min(NC - 1, Math.floor(f)); return mix(clear[i]!, clear[i + 1]!, f - i); }, band = (u: number, w: number, lift: number, o: THREE.Vector3) => { frame(u); return o.copy(at).addScaledVector(B, w).addScaledVector(N, bulk(u) + lift); };
+    panel(160, 4, [L, 4], 0.36, hide, (u, v, lift, o) => band(u, (v - 0.5) * 3.8, lift < 0 ? -0.35 : lift - 0.1 * (v * 2 - 1) ** 4, o)); for (const w of [-1.5, 1.5]) stitch(between(0.004, 0.996, 110).map(u => band(u, w, 0.38, V())));
+    for (const u of [0.07, 0.93]) { const p = band(u, 0, 0.34, V()); button(p, N.clone(), 0.62); } const spine = between(0.55, 0.95, 200).reduce((b, u) => Math.abs(line.getPointAt(u, Q).x) < Math.abs(line.getPointAt(b, Q).x) ? u : b, 0.7);
     // The number everybody knows him by, on a reflector, because most people see him from behind.
-    { const g = new THREE.Group(), p = band(0.735, 0, 0.62, V()); g.position.copy(p); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(N.clone(), V(), V(0, 1, 0))); this.root.add(g); const d = new Dye(256, 256, LEATHER, [-1, 1], [-1, 1]); d.text('7', [0, -0.06], 170, `#${new THREE.Color(colors.trim).getHexString()}`); const face = add(new THREE.CircleGeometry(3.7, 48), d.onto(this.leather()), V(0, 0, 0.32), g); face.receiveShadow = true; const rim = add(new THREE.TorusGeometry(3.75, 0.34, 10, 56), trim, V(0, 0, 0.12), g); rim.scale.z = 0.9; const plate = add(new THREE.CylinderGeometry(3.7, 3.7, 0.3, 48), hide, V(0, 0, 0.14), g); plate.rotation.x = Math.PI / 2; }
-    // The whistle hangs on the strap by a chain, within reach of nobody's mouth.
-    { const top = band(0.3, 0, 0.7, V()), g = new THREE.Group(); g.position.copy(top); this.root.add(g); add(new THREE.TorusGeometry(0.75, 0.16, 8, 24), steel, V(), g); const end = cut.front(top.x + 0.6, top.y - 6.4, 0.9).sub(top), c = new THREE.CatmullRomCurve3([V(0, -0.6, 0.1), end.clone().multiplyScalar(0.5).add(V(1.1, -0.6, 0.35)), end]); between(0, 1, 13).forEach((t, i) => { const k = add(new THREE.TorusGeometry(0.3, 0.085, 6, 12), steel, c.getPointAt(t), g); k.rotation.set(i % 2 ? 1.4 : 0.2, i % 2 ? 0.5 : -0.3, 0); }); const w = new THREE.Group(); w.position.copy(end).add(V(0, -1.2, 0.35)); w.rotation.z = -0.25; g.add(w); const barrel = add(new THREE.CylinderGeometry(1.15, 1.15, 1.5, 28), steel, V(), w); barrel.rotation.x = Math.PI / 2; add(new THREE.BoxGeometry(1.1, 2.6, 1.2), steel, V(0.62, 1.2, 0), w); add(new THREE.BoxGeometry(0.7, 0.32, 1.22), black, V(0.4, 0.86, 0.02), w); }
+    { const g = new THREE.Group(), p = band(spine, 0, 0.42, V()); g.position.copy(p); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(N.clone(), V(), V(0, 1, 0))); this.root.add(g); const d = new Dye(256, 256, LEATHER, [-1, 1], [-1, 1]); d.text('7', [0, -0.06], 170, `#${new THREE.Color(colors.trim).getHexString()}`); const face = add(new THREE.CircleGeometry(3.7, 48), d.onto(this.leather()), V(0, 0, 0.32), g); face.receiveShadow = true; const rim = add(new THREE.TorusGeometry(3.75, 0.34, 10, 56), trim, V(0, 0, 0.12), g); rim.scale.z = 0.9; const plate = add(new THREE.CylinderGeometry(3.7, 3.7, 0.3, 48), hide, V(0, 0, 0.14), g); plate.rotation.x = Math.PI / 2; }
+    // The whistle hangs around the neck on a cord, over the tie, where it can be found without looking.
+    { const cordage = cloth(0x1b2233, 'twill', 1, 0.8), KNOT = 142, end = cut.front(0, KNOT, 1.35); for (const s of [-1, 1]) add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[8.8, 152.6, 0.2], [7.1, 151.0, 1.0], [4.3, 147.6, 0.95], [1.5, 143.9, 1.2], [0.1, KNOT, 1.3]].map(([x, y, g]) => cut.front(s * x!, y!, g!))), 48, 0.21, 8), cordage);
+      const g = this.bob; g.position.copy(end); this.root.add(g); const lean = -Math.atan2(cut.front(0, 135, 1.5).z - end.z, 7), hang = new THREE.Group(); hang.rotation.x = lean; g.add(hang);
+      add(new THREE.SphereGeometry(0.42, 16, 12), cordage, V(), g).scale.y = 1.3; add(new THREE.CylinderGeometry(0.2, 0.2, 1.7, 10), cordage, V(0, -0.9, 0), hang); const loop = add(new THREE.TorusGeometry(0.42, 0.09, 8, 20), steel, V(0, -2, 0), hang); loop.rotation.y = 0.5;
+      const w = new THREE.Group(); w.position.set(-0.35, -5.1, 0.35); w.rotation.set(0, -0.35, -0.12); hang.add(w); const barrel = add(new THREE.CylinderGeometry(1.2, 1.2, 1.5, 32), steel, V(), w); barrel.rotation.x = Math.PI / 2; for (const z of [-0.75, 0.75]) add(new THREE.TorusGeometry(1.12, 0.1, 8, 32), steel, V(0, 0, z), w); add(new THREE.TorusGeometry(0.62, 0.07, 8, 28), steel, V(0, 0, 0.77), w); add(new THREE.BoxGeometry(1.05, 2.9, 1.25), steel, V(0.66, 1.35, 0), w); add(new THREE.BoxGeometry(0.75, 0.34, 1.27), black, V(0.42, 1.05, 0), w); }
 
-    // Shoulder straps, for keeping the leather from sliding off.
-    for (const s of [-1, 1]) { const g = live(new THREE.Group()); this.root.add(g); this.boards[s > 0 ? 0 : 1] = g; const f = new THREE.Shape(); f.moveTo(6.2, -2.3); f.lineTo(6.2, 2.3); f.lineTo(-4.6, 1.9); f.lineTo(-6, 0); f.lineTo(-4.6, -1.9); for (const [k, m, y] of [[1.09, trim, 0], [1, wool, 0.12]] as const) { const b = add(new THREE.ExtrudeGeometry(f, { depth: 0.2, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 3, curveSegments: 4 }), m, V(0, y, 0), g); b.rotation.x = -Math.PI / 2; b.scale.set(k * s, k, 1); } button(V(-4.4 * s, 0.4, 0), V(0, 1, 0), 0.72, g); }
+    // Shoulder boards, shaped to the shoulder under them, for keeping the leather from sliding off. They turn about their inner end when the arm goes up.
+    for (const s of [-1, 1]) {
+      const g = live(new THREE.Group()), S = this.shoulder, r = 6.3 * cut.limb, x0 = S.x - 7.4, x1 = S.x + 1.6, zc = -3.1, n = 30, strap = s < 0 ? bulk(0.5) + 0.42 : 0; this.root.add(g); this.boards[s > 0 ? 0 : 1] = g;
+      const hs = between(x0, x1, n).map(x => { let h = 0; for (const z of [-1.6, 0, 1.6]) { const q = r * r - (x - S.x) ** 2 - (zc + z - S.z) ** 2; h = Math.max(h, cut.roof(x, zc + z) + strap * ss(3.4, 2, Math.abs(x - X1)), q > 0 ? S.y + Math.sqrt(q) : 0); } return h; }), flat = hs.map((_, i) => { let a = 0, w = 0; for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j > n) continue; a += hs[j]!; w++; } return Math.max(a / w, hs[i]! - 0.45) + 0.05; }), top = (u: number) => { const f = u * n, i = Math.min(n - 1, Math.floor(f)); return mix(flat[i]!, flat[i + 1]!, f - i); };
+      const pivot = V(s * x0, top(0), zc); g.position.copy(pivot); const lay = (grow: number, up: number, m: THREE.Material) => { const b = panel(24, 6, [9, 4], 0.24, m, (u, v, lift, o) => { const t = v * 2 - 1, half = (1.05 + 1.2 * ss(0, 0.16, u) + 0.25 * u) + grow, x = mix(x0 - grow, x1 + grow, u); o.set(s * x, top(Math.min(1, Math.max(0, (x - x0) / (x1 - x0)))) + up + (lift < 0 ? -0.35 : lift) - 0.5 * t * t, zc + t * half); }); b.position.sub(pivot); g.add(b); };
+      lay(0.24, 0, trim); lay(0, 0.2, wool); button(V(s * 1.5, top(1.5 / 9) - pivot.y + 0.42, 0), V(0, 1, 0), 0.62, g);
+    }
 
     // Trousers with a stripe, and shoes that have been polished by order.
     const pants = (s: number) => { const d = new Dye(512, 512, new THREE.Color(colors.coat).multiplyScalar(0.3).getHex(), [0, 1], [0, 1]), u = s > 0 ? 0.75 : 0.25; d.fill([[u - 0.022, 0], [u + 0.022, 0], [u + 0.022, 1], [u - 0.022, 1]], colors.trim); for (const e of [-0.024, 0.024]) d.shade([[u + e, 0], [u + e, 1]], 4, 0.6); d.shade([[0, 0], [0, 1]], 3, 0.3); d.shade([[1 - u, 0], [1 - u, 1]], 60, 0.5); const m = d.onto(cloth(0, 'twill', 1, 0.55), true); m.sheenColor.set(0x4a5a78); m.normalMap!.repeat.set(11, 22); m.side = THREE.DoubleSide; return m; };
-    const k = cut.limb, legCut = { upper: THIGH, lower: SHIN, long: 5.5, crease: 0.55, tile: [1, 1] as [number, number], r: (s: number) => (9.1 - 1.6 * ss(6, 40, s) - 0.5 * ss(40, 60, s) - 0.3 * ss(66, 92, s)) * k }; this.legs = [new Tube(pants(1), legCut), new Tube(pants(-1), legCut)]; for (const t of this.legs) this.root.add(live(t.mesh));
+    const k = cut.limb, legCut = { press: 0.75, upper: THIGH, lower: SHIN, long: 5.5, crease: 0.55, tile: [1, 1] as [number, number], r: (s: number) => (9.1 - 1.5 * ss(18, 5, s) - 1.6 * ss(6, 40, s) - 0.5 * ss(40, 60, s) - 0.3 * ss(66, 92, s)) * k }; this.legs = [new Tube(pants(1), legCut), new Tube(pants(-1), legCut)]; for (const t of this.legs) this.root.add(live(t.mesh));
     for (const s of [-1, 1]) { const g = live(new THREE.Group()); this.root.add(g); this.shoes[s > 0 ? 0 : 1] = g; shoe(g, s, black, add); }
 
     // Sleeves.
@@ -100,12 +126,12 @@ export class Uniform {
     this.stance(0, 0, 0); this.rest(0, 0); this.rest(1, 0); weld(this.root);
   }
   private leather() { const m = cloth(LEATHER, 'felt', 1.5, 0.25); m.roughness = 0.42; m.sheen = 0; m.clearcoat = 0.35; m.clearcoatRoughness = 0.35; return m; }
-  private rest(i: 0 | 1, up: number) { const s = i ? -1 : 1, S = this.shoulder, b = this.boards[i]!; b.position.set(s * (S.x - 5.1 + up * 0.1), S.y + (this.build.woman ? 7.1 : 7.9) + up * 0.55, -3.4); b.rotation.set(0, 0, s * (-0.42 + up * 0.09)); }
+  private rest(i: 0 | 1, up: number) { const s = i ? -1 : 1, b = this.boards[i]!; b.userData.at ??= b.position.clone(); b.position.copy(b.userData.at as THREE.Vector3); b.position.x -= s * up * 0.12; b.position.y += up * 0.12; b.rotation.set(0, 0, s * Math.atan(up / 9)); }
 
   /** Pins what he has won to his chest, in the order it was won. */
   wear(prizes: readonly string[]) {
     if (this.chest) { this.chest.removeFromParent(); this.chest.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); } const g = this.chest = new THREE.Group(); g.name = 'prizes';
-    prizes.forEach((id, n) => { const left = n < 9, k = left ? n : n - 9, row = Math.floor(k / 3), x = (left ? 1 : -1) * (10.4 + (k % 3) * 2.7), y = (left ? 139 : 136.5) - row * 4.5, a = this.cut.angle(x, y), p = pinned(id, n); p.position.copy(this.cut.coat(a, y, y < 132.5 ? 1.4 : 0.8)); p.quaternion.setFromUnitVectors(V(0, 0, 1), this.cut.facing(a, y)); g.add(p); });
+    prizes.forEach((id, n) => { const left = n < 9, k = left ? n : n - 9, row = Math.floor(k / 3), x = (left ? 1 : -1) * (10.9 + (k % 3) * (this.build.woman ? 2.2 : 2.6)), y = (left ? 139.6 : 137.4) - row * 4.3, a = this.cut.angle(x, y), p = pinned(id, n); p.position.copy(this.cut.coat(a, y, 0.9)); p.quaternion.setFromUnitVectors(V(0, 0, 1), this.cut.facing(a, y)); g.add(p); });
     weld(g); this.root.add(g); const on = this.root.children[0]!.layers.mask; g.traverse(o => { o.layers.mask = on; });
   }
 
@@ -117,18 +143,18 @@ export class Uniform {
       const d = ankle.clone().sub(hip), l = Math.min(THIGH + SHIN - 0.3, d.length()); d.normalize(); ankle.copy(hip).addScaledVector(d, l); const x = (THIGH * THIGH - SHIN * SHIN + l * l) / (2 * l), h = Math.sqrt(Math.max(0, THIGH * THIGH - x * x)), pole = V(s * (0.12 + squat * 0.85), 0, 1); pole.addScaledVector(d, -pole.dot(d)).normalize(); const knee = hip.clone().addScaledVector(d, x).addScaledVector(pole, h);
       this.legs[i]!.update(hip, knee, ankle, s); hips.push(hip); knees.push(knee); const g = this.shoes[i]!; g.position.copy(ankle); g.rotation.set(-kick * 0.75, s * (0.16 + squat * 0.5), s * kick * 0.35, 'YXZ');
     });
-    // The jacket gives way to the thighs.
-    const p = this.skirt.geometry.getAttribute('position') as THREE.BufferAttribute, v = V(), q = V(), seg = V(), kicks = left + right + squat > 0, R = (kicks ? 9.6 : 9.2) * this.cut.limb; for (let i = 0; i < p.count; i++) {
-      v.fromArray(this.flat, i * 3); for (const j of [0, 1]) { const A = hips[j]!; seg.copy(knees[j]!).sub(A); const t = THREE.MathUtils.clamp(q.copy(v).sub(A).dot(seg) / seg.lengthSq(), 0, 1); q.copy(A).addScaledVector(seg, t).sub(v).negate(); const l = q.length(), need = R * ss(BELT + 1, 96, v.y); if (l < need && l > 0.01 && (q.z > -3 || !kicks)) v.addScaledVector(q, need / l - 1); } p.setXYZ(i, v.x, v.y, v.z);
-    } p.needsUpdate = true; smooth(this.skirt.geometry, 201); return low;
+    this.skirt.drape(hips.map((hip, i) => ({ hip, knee: knees[i]!, r: 9.1 * this.cut.limb }))); return low;
+  }
+
+  /** What hangs on the cord swings. The pushes are how fast the body moves sideways and up, in centimeters a second. */
+  sway(dt: number, side: number, up: number) {
+    const s = this.swing, h = Math.min(dt, 0.04); s.vz += (-side * 0.5 - s.z * 70 - s.vz * 3.2) * h; s.vx += (-Math.abs(up) * 0.35 - s.x * 70 - s.vx * 3.2) * h; s.x += s.vx * h; s.z += s.vz * h;
+    if (s.x > 0) { s.x = 0; s.vx *= -0.35; } s.x = Math.max(-0.7, s.x); s.z = THREE.MathUtils.clamp(s.z, -0.6, 0.6); this.bob.rotation.set(s.x, 0, s.z);
   }
 
   /** Places a hand; see Arms. */
   arm(...[i, ...rest]: Parameters<Arms['place']>) { this.rest(i, this.arms.place(i, ...rest)); }
 }
-
-/** Normals that do not show where a tube was closed. */
-function smooth(g: THREE.BufferGeometry, w: number) { g.computeVertexNormals(); const n = g.getAttribute('normal') as THREE.BufferAttribute, a = V(), b = V(); for (let p = 0; p < n.count; p += w) { const q = p + w - 1; a.fromBufferAttribute(n, p).add(b.fromBufferAttribute(n, q)).normalize(); n.setXYZ(p, a.x, a.y, a.z); n.setXYZ(q, a.x, a.y, a.z); } n.needsUpdate = true; }
 
 /** Ankle at the origin, eleven centimeters above the ground. */
 function shoe(g: THREE.Group, s: number, m: THREE.Material, add: (g: THREE.BufferGeometry, m: THREE.Material, at?: THREE.Vector3, to?: THREE.Object3D) => THREE.Mesh) {

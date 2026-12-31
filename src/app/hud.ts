@@ -29,7 +29,7 @@ export const percent = (d: number) => String(d > 0 ? Math.max(1, Math.round(d)) 
 export class Hud {
   letters: Record<string, string> = {}; device = 'keys'; padStyle = 'xbox'; motion = false; private raw = ''; private speech = 0; private lane = new Lane(); private gym = false; private chips = [...document.querySelectorAll<HTMLElement>('.chip')];
   say(t: string, secs = 5) { if (t) $('speech').textContent = t; $('speaker').classList.toggle('on', !!t); this.speech = secs; }
-  hint(raw: string) { this.raw = raw; const e = $('hint'); e.hidden = !raw; e.textContent = (this.motion ? MOVES.reduce((t, [a, b]) => t.replace(a, b), raw) : raw).replace(/\{(\w+)\}/g, (_, n: string) => this.key(n)); }
+  hint(raw: string) { this.raw = raw; const e = $('hint'); e.hidden = !raw; e.textContent = (this.motion ? MOVES.reduce((t, [a, b]) => t.replace(a, b), raw) : raw).replace(/\{(\w+)\}/g, (_, n: string) => this.key(n)).replace(/^(.+): \1$/, '$1'); }
   private key(n: string) { const k = this.device === 'pad' && this.padStyle === 'ps' ? 'ps' : this.device; return (k === 'touch' && this.gym && { turnL: 'Left leg', turnR: 'Right leg', swat: 'Squat', smile: 'Smile' }[n]) || (KEYS[k]?.[n] ?? n).replace(/Key([A-Z])/, (c, l: string) => this.letters[c] ?? l); }
   rename(device: string, padStyle = this.padStyle, motion = this.motion) { this.device = device; this.padStyle = padStyle; this.motion = motion; this.hint(this.raw); }
   pop(t: string, bad = false) { const e = document.createElement('div'); e.className = `pop${bad ? ' bad' : ''}`; e.textContent = t; e.style.setProperty('--dx', `${(Math.random() - 0.5) * 90}px`); e.style.top = `${($('pops').childElementCount % 3) * 44}px`; $('pops').append(e); setTimeout(() => e.remove(), 1400); }

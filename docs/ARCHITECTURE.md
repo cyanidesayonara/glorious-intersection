@@ -28,6 +28,8 @@
 
 **The uniform** (`view/uniform.ts`) is cut to measurements (`view/cut.ts`), dyed with seams and shadows (`view/dye.ts`) and hung on the same arms and legs for everybody (`view/limbs.ts`), so whoever wears it moves the same. Prizes are models on ribbon (`view/prizes.ts`), pinned on by `World.wear`. `view/body.ts` is the General's coat with all the medals, and only his statue and his car use it. No red armbands: they belong to a real country.
 
+**What lies on what:** the strap is lifted off the jacket by whatever `lies` under it, so a new layer on the chest has to be added there. `view/skirt.ts` swings the jacket below the belt away from the thighs; anything sewn to that part goes through `Skirt.add`, or it stays behind.
+
 **Women** share the eight scanned faces. `finer` in `view/madam.ts` moves the bones once, when a face is made, and must leave the eyelids where they are. The same file makes the bun; `Head.grow` combs the hair towards it.
 
 **The film** after the form is `data/film.ts` (words and lengths) and `view/film.ts` (where the camera stands). `World.film` holds the current shot; portraits go through the face camera, because it brings its own lamp.

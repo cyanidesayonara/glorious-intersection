@@ -66,6 +66,7 @@ export class Conductor {
   }
   face(out = V()) { return this.head.group.localToWorld(out.set(0, 1.2, 4)); }
 
+  private moved = { x: 0, y: 0 };
   update(dt: number, sticks: readonly { x: number; y: number }[], f: Feelings) {
     this.t += dt; const t = this.t, S = V(), S0 = this.body.shoulder, shake = f.stress * f.stress;
     sticks.forEach((st, i) => {
@@ -76,7 +77,7 @@ export class Conductor {
       const fingers = V(x, y, up ? 0.08 : 0.05).lerp(V(-s * 0.68, 0.66, 0.16), salute), back = V(-y * s * s * 0 + 0, 1, 0).multiplyScalar(Math.abs(x)).add(V(s, 0, 0).multiplyScalar(high * (1 - salute))).add(V(s * 0.9, 0, 0.3).multiplyScalar(up ? 0 : 1)); if (salute > 0) back.lerp(V(s * 0.45, 0.45, 0.72), salute);
       const pole = V(s * 0.25, -0.55, -0.8).lerp(V(s, -0.35, -0.25), salute); this.body.arm(i as 0 | 1, target, pole, fingers, back, up ? 0.03 : 0.42, up ? 0.1 : 0.3, up ? 1 : 0.4);
     });
-    const legs = f.legs ?? STILL, low = this.body.stance(...legs), lean = legs[0] - legs[1]; this.neck.position.y = 156 - low; this.figure.position.x = lean * 3.5; this.figure.rotation.z = -lean * 0.07;
+    const legs = f.legs ?? STILL, low = this.body.stance(...legs), lean = legs[0] - legs[1]; this.neck.position.y = 156 - low; this.figure.position.x = lean * 3.5; this.figure.rotation.z = -lean * 0.07; const moved = this.moved, sum = sticks.reduce((n, q) => n + q.y, 0) * 2; if (dt > 0) { this.body.sway(dt, (lean * 3.5 - moved.x) / dt, (low + sum - moved.y) / dt); moved.x = lean * 3.5; moved.y = low + sum; }
     if (f.swat > 0) { const k = Math.sin((f.swat / 0.34) * Math.PI); this.body.arm(1, V(-8 + k * 22, HEAD_Y - 2, 22 - k * 4), V(-1, -0.4, 0), V(0.4, 0.8, 0.1), V(-0.2, 0.1, 1), 0.05); }
     // Head: never quite still.
     this.jolt.set(Math.sin(t * 0.9) * 0.02 + Math.sin(t * 27) * 0.006 * f.stress, Math.sin(t * 0.63) * 0.03, Math.sin(t * 0.5) * 0.015); if (f.flail > 0) this.jolt.set(Math.sin(t * 22) * 0.2, Math.sin(t * 17) * 0.35, Math.sin(t * 19) * 0.2); // Just before a sneeze the head tips back, and waits.
