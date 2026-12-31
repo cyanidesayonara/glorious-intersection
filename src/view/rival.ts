@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Pose } from '../sim/shift';
 import { HEAD_Y } from './body';
-import { FORE, UPPER } from './limbs';
+import { reach } from './reach';
 import { Uniform } from './uniform';
 import { buildCap } from './cap';
 import { Eye } from './eyes';
@@ -11,7 +11,6 @@ import type { HeadMaps } from './head';
 import { SkinMaterial } from './skin';
 import { coarsen, weld } from './weld';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), REACH = UPPER + FORE - 1;
 const POSE_AIM: Record<Pose, [number, number]> = { down: [0, 0], out: [1, 0], up: [0, 1], salute: [-0.77, 0.64], mid: [0.6, 0.6] };
 
 export class Rival {
@@ -58,18 +57,7 @@ export class Rival {
     want.forEach((p, i) => {
       const [ax, ay] = POSE_AIM[p], tx = i ? ax : -ax, st = this.cur[i]!, k = 1 - Math.exp(-dt * 18);
       st.x += (tx - st.x) * k; st.y += (ay - st.y) * k;
-      const s = i ? -1 : 1, m = Math.min(1, Math.hypot(st.x, st.y)), up = m > 0.3;
-      let x = -st.x, y = st.y; if (!up) { x = s * 0.17; y = -0.985; }
-      const l = Math.hypot(x, y); x /= l; y /= l;
-      const inward = Math.max(0, Math.min(1, -x * s)), high = Math.max(0, Math.min(1, y));
-      const salute = Math.min(1, inward * 1.6) * Math.min(1, high * 1.5);
-      const S0 = this.body.shoulder, sh = V(s * S0.x, S0.y, S0.z);
-      const target = sh.clone().add(V(x * REACH, y * REACH, up ? 5 : 3)).lerp(V(s * (S0.x + 2), HEAD_Y - 3.2, 11), salute);
-      const fingers = V(x, y, up ? 0.08 : 0.05).lerp(V(-s * 0.68, 0.66, 0.16), salute);
-      const back = V(0, 1, 0).multiplyScalar(Math.abs(x)).add(V(s, 0, 0).multiplyScalar(high * (1 - salute))).add(V(s * 0.9, 0, 0.3).multiplyScalar(up ? 0 : 1));
-      if (salute > 0) back.lerp(V(s * 0.45, 0.45, 0.72), salute);
-      const pole = V(s * 0.25, -0.55, -0.8).lerp(V(s, -0.35, -0.25), salute);
-      this.body.arm(i as 0 | 1, target, pole, fingers, back, up ? 0.02 : 0.38, up ? 0.08 : 0.28, up ? 1 : 0.4);
     });
+    for (const i of [0, 1] as const) { const { target, pole, fingers, back, up } = reach(this.cur, i, this.body); this.body.arm(i, target, pole, fingers, back, up ? 0.02 : 0.38, up ? 0.08 : 0.28, up ? 1 : 0.4); }
   }
 }

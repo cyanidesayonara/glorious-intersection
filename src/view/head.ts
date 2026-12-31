@@ -5,7 +5,7 @@ import { buildBobble, buildFlatCap, buildScarf } from './hats';
 import { rng } from './cloth';
 import { Eye } from './eyes';
 import { buildBun, bunAt, mane } from './madam';
-import { FaceData } from './faceData';
+import { throat, FaceData } from './faceData';
 import { picture } from './fetching';
 import { SkinMaterial } from './skin';
 import { Strands, type Strand } from './strands';
@@ -26,7 +26,7 @@ export class Head {
   readonly group = new THREE.Group(); readonly skin: SkinMaterial[]; readonly eyes: [Eye, Eye]; readonly cap: THREE.Group; private hair: Strands[] = []; private bun: THREE.Object3D | null = null; private mane = mane(); private follow: Strands[] = []; private lids: number[][];
   constructor(readonly data: FaceData, maps: HeadMaps, look: HeadLook, cap: CapColors) {
     const h = data.head, add = (part: string, m: THREE.Material) => { const o = new THREE.Mesh(data.part(part), m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.group.add(o); return o; };
-    this.skin = [new SkinMaterial(maps.face), new SkinMaterial(maps.back)]; add('face', this.skin[0]!); add('back', this.skin[1]!);
+    this.skin = [new SkinMaterial(maps.face), new SkinMaterial(maps.back)]; add('face', this.skin[0]!); add('back', this.skin[1]!); if (data.neck) { const n = new THREE.Mesh(throat(data), this.skin[0]); n.receiveShadow = true; this.group.add(n); }
     add('mouth', new THREE.MeshPhysicalMaterial({ color: 0x6d2a26, roughness: 0.35, side: THREE.DoubleSide })); add('teeth', new THREE.MeshPhysicalMaterial({ color: 0xc9b899, roughness: 0.22, clearcoat: 0.6 }));
     const wet = add('fluid', new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, roughness: 0.03, depthWrite: false })); wet.castShadow = false;
     this.eyes = [new Eye(h.eyeL, h.eyeRadius * 0.992, 1), new Eye(h.eyeR, h.eyeRadius * 0.992, -1)]; this.eyes.forEach(e => this.group.add(e.pivot));

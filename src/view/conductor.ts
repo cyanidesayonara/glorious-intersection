@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { HEAD_Y } from './body';
 import type { Build } from './cut';
-import { FORE, UPPER } from './limbs';
+import { reach } from './reach';
 import { Uniform, type UniformColors } from './uniform';
 import type { CapColors } from './cap';
 import { STAND, type Ground } from './beeLegs';
 import type { FaceData } from './faceData';
 import { Head, type HeadLook, type HeadMaps } from './head';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, REACH = UPPER + FORE - 1;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp;
 export interface Feelings { stress: number; fear: number; sweat: number; flail: number; swat: number; look: THREE.Vector3 | null; grudge: number; /** 0 to 1: how wide he smiles, how much it hurts, and how much the nose itches. */ smile?: number; ache?: number; itch?: number; /** Kicks, his own left first, and the squat. */ legs?: readonly [number, number, number] }
 
 /** What everybody is issued: blue, so that cars see it, and white where it moves. */
@@ -68,16 +68,10 @@ export class Conductor {
 
   private moved = { x: 0, y: 0 };
   update(dt: number, sticks: readonly { x: number; y: number }[], f: Feelings) {
-    this.t += dt; const t = this.t, S = V(), S0 = this.body.shoulder, shake = f.stress * f.stress;
-    sticks.forEach((st, i) => {
-      const s = i ? -1 : 1, m = clamp(Math.hypot(st.x, st.y), 0, 1), up = m > 0.3; // the player sees the conductor from behind, so stick right is the subject's -X
-      let x = -st.x, y = st.y; if (!up) { x = s * 0.17; y = -0.985; } const l = Math.hypot(x, y); x /= l; y /= l; const inward = clamp(-x * s, 0, 1), high = clamp(y, 0, 1);
-      const salute = Math.min(1, inward * 1.6) * Math.min(1, high * 1.5), sh = V(s * S0.x, S0.y, S0.z), tr = shake * 0.8 + f.flail; S.set(Math.sin(t * 31 + i) * tr, Math.sin(t * 37 + i * 2) * tr, 0);
-      const target = sh.clone().add(V(x * REACH, y * REACH, up ? 5 : 3)), brow = V(s * (S0.x + 2), HEAD_Y - 3.2, 11); target.lerp(brow, salute).add(S);
-      const fingers = V(x, y, up ? 0.08 : 0.05).lerp(V(-s * 0.68, 0.66, 0.16), salute), back = V(-y * s * s * 0 + 0, 1, 0).multiplyScalar(Math.abs(x)).add(V(s, 0, 0).multiplyScalar(high * (1 - salute))).add(V(s * 0.9, 0, 0.3).multiplyScalar(up ? 0 : 1)); if (salute > 0) back.lerp(V(s * 0.45, 0.45, 0.72), salute);
-      const pole = V(s * 0.25, -0.55, -0.8).lerp(V(s, -0.35, -0.25), salute); this.body.arm(i as 0 | 1, target, pole, fingers, back, up ? 0.03 : 0.42, up ? 0.1 : 0.3, up ? 1 : 0.4);
-    });
-    const legs = f.legs ?? STILL, low = this.body.stance(...legs), lean = legs[0] - legs[1]; this.neck.position.y = 156 - low; this.figure.position.x = lean * 3.5; this.figure.rotation.z = -lean * 0.07; const moved = this.moved, sum = sticks.reduce((n, q) => n + q.y, 0) * 2; if (dt > 0) { this.body.sway(dt, (lean * 3.5 - moved.x) / dt, (low + sum - moved.y) / dt); moved.x = lean * 3.5; moved.y = low + sum; }
+    this.t += dt; const t = this.t, S = V(), shake = f.stress * f.stress;
+    const legs = f.legs ?? STILL, wide = Math.max(legs[2], legs[0] * 0.8, legs[1] * 0.8);
+    for (const i of [0, 1] as const) { const { target, pole, fingers, back, up } = reach(sticks, i, this.body, wide), tr = shake * 0.8 + f.flail; target.add(S.set(Math.sin(t * 31 + i) * tr, Math.sin(t * 37 + i * 2) * tr, 0)); this.body.arm(i, target, pole, fingers, back, up ? 0.03 : 0.42, up ? 0.1 : 0.3, up ? 1 : 0.4); }
+    const low = this.body.stance(...legs), lean = legs[0] - legs[1]; this.neck.position.y = 156 - low; this.figure.position.x = lean * 3.5; this.figure.rotation.z = -lean * 0.07; const moved = this.moved, sum = sticks.reduce((n, q) => n + q.y, 0) * 2; if (dt > 0) { this.body.sway(dt, (lean * 3.5 - moved.x) / dt, (low + sum - moved.y) / dt); moved.x = lean * 3.5; moved.y = low + sum; }
     if (f.swat > 0) { const k = Math.sin((f.swat / 0.34) * Math.PI); this.body.arm(1, V(-8 + k * 22, HEAD_Y - 2, 22 - k * 4), V(-1, -0.4, 0), V(0.4, 0.8, 0.1), V(-0.2, 0.1, 1), 0.05); }
     // Head: never quite still.
     this.jolt.set(Math.sin(t * 0.9) * 0.02 + Math.sin(t * 27) * 0.006 * f.stress, Math.sin(t * 0.63) * 0.03, Math.sin(t * 0.5) * 0.015); if (f.flail > 0) this.jolt.set(Math.sin(t * 22) * 0.2, Math.sin(t * 17) * 0.35, Math.sin(t * 19) * 0.2); // Just before a sneeze the head tips back, and waits.

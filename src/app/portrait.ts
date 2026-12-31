@@ -11,7 +11,7 @@ export class Cast {
   constructor(private base: FaceData, private raw: Int16Array, private n: number, private scale: number) {}
   static async load(url: string, base: FaceData) { const b = await bytes(url), v = new DataView(b); return new Cast(base, new Int16Array(b, 12), v.getUint32(4, true), v.getFloat32(8, true)); }
   /** A face, or half of one and half of another. */
-  make(a: number, b = a, k = 0, woman = false): FaceData { const L = this.n * 3, o = new Float32Array(L), A = a * L, B = b * L; for (let i = 0; i < L; i++) o[i] = (this.raw[A + i]! * (1 - k) + this.raw[B + i]! * k) * this.scale; return this.base.variant(o, woman ? finer : undefined); }
+  make(a: number, b = a, k = 0, woman = false, neck = 0): FaceData { const L = this.n * 3, o = new Float32Array(L), A = a * L, B = b * L; for (let i = 0; i < L; i++) o[i] = (this.raw[A + i]! * (1 - k) + this.raw[B + i]! * k) * this.scale; return this.base.variant(o, woman ? finer : undefined, neck); }
 }
 const OVALS = [[345, 212, 1], [855, 212, 1], [235, 610, 0.95], [600, 610, 0.95], [965, 610, 0.95]] as const, RX = 142, RY = 158;
 

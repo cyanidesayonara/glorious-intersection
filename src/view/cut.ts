@@ -4,11 +4,13 @@ import type * as THREE from 'three';
 import { ss, V } from './limbs';
 
 export interface Build { woman: boolean; /** 0 narrow, 1 regular, 2 wide. */ size: number }
+/** The hole for the neck: half-width, half-depth and where its middle is. Every head is fitted to it, and every collar is cut around it. */
+export const COLLAR = { x: 6.5, z: 6.8, at: -4.9 };
 export const REGULAR: Build = { woman: false, size: 1 };
 /** Half-width, half-depth and forward offset at each height, from the hem of the jacket to the neck. */
 type Row = [y: number, w: number, d: number, z: number];
-const MAN: Row[] = [[76, 18.0, 13.4, -1.6], [84, 17.6, 13.2, -1.8], [93, 16.5, 12.2, -1.4], [103, 15.4, 11.2, -0.8], [112, 16.2, 11.7, -0.7], [122, 17.7, 12.4, -0.7], [132, 18.6, 12.7, -1.0], [140, 18.6, 12.0, -1.7], [145.5, 17.8, 10.4, -2.6], [149.4, 15.6, 8.9, -3.3], [152.4, 11.8, 8.2, -3.7], [155, 7.3, 7.2, -4.0]];
-const WOMAN: Row[] = [[76, 19.0, 13.6, -1.8], [84, 18.6, 13.4, -2.0], [93, 16.4, 11.9, -1.5], [103, 13.4, 9.8, -0.9], [112, 14.4, 10.5, -0.6], [122, 15.9, 11.9, -0.1], [132, 16.7, 12.0, -0.6], [140, 16.7, 10.9, -1.6], [145.5, 15.4, 9.3, -2.6], [149.4, 13.0, 8.2, -3.4], [152.4, 9.8, 7.4, -3.8], [155, 6.5, 6.6, -4.0]];
+const MAN: Row[] = [[76, 18.0, 13.4, -1.6], [84, 17.6, 13.2, -1.8], [93, 16.5, 12.2, -1.4], [103, 15.4, 11.2, -0.8], [112, 16.2, 11.7, -0.7], [122, 17.7, 12.4, -0.7], [132, 18.6, 12.7, -1.0], [140, 18.6, 12.0, -1.7], [145.5, 17.8, 10.4, -2.6], [149.4, 15.6, 8.9, -3.3], [152.4, 11.6, 7.6, -4.3], [155, 6.5, 6.6, -4.9]];
+const WOMAN: Row[] = [[76, 19.0, 13.6, -1.8], [84, 18.6, 13.4, -2.0], [93, 16.4, 11.9, -1.5], [103, 13.4, 9.8, -0.9], [112, 14.4, 10.5, -0.6], [122, 15.9, 11.9, -0.1], [132, 16.7, 12.0, -0.6], [140, 16.7, 10.9, -1.6], [145.5, 15.4, 9.3, -2.6], [149.4, 13.0, 8.2, -3.4], [152.4, 9.6, 6.9, -4.3], [155, 5.8, 5.9, -4.9]];
 const LOW = 76, TOP = 155;
 
 export class Cut {
@@ -38,6 +40,8 @@ export class Cut {
     const more = this.belly * Math.exp(-(((y - 109) / 11) ** 2)) * front ** 1.5 + this.bust * Math.exp(-(((y - 128) / 7.5) ** 2)) * front * (0.75 + 0.25 * Math.cos((Math.abs(a) - 0.5) * 3));
     return out.set(c * k * (w + f), y, z + s * k * (d + f) + more);
   }
+  /** Half the width at the hem, the widest part. */
+  get side() { return this.rows[0]![1]; }
   /** The angle at which a point stands around the jacket. */
   around(p: THREE.Vector3) { const [w, d, z] = this.section(p.y); return Math.atan2(p.x / w, (p.z - z) / d); }
   /** How high the shoulder is there. */

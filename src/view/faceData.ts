@@ -1,6 +1,9 @@
 // Loads a .head file (see tools/assets/build_heads.py) and deforms it on the CPU.
 // Few enough vertices that this is cheap, and it gives exact normals for every expression.
 import * as THREE from 'three';
+import { COLLAR } from './cut';
+import { surface } from './cloth';
+import { ss } from './limbs';
 import { bytes } from './fetching';
 
 interface Header {
@@ -15,6 +18,8 @@ export class FaceData {
   readonly groups = new Map<string, { start: number; count: number }>(); readonly index: Uint32Array; readonly weld: Uint32Array;
   readonly position: Float32Array; readonly normal: Float32Array; readonly grow: Record<'beard' | 'scalp' | 'fuzz', Uint8Array>; private welded: Float32Array; private last = new Map<string, number>();
 
+  /** What the neck of the scan has too much of, and the size of the collar it was fitted to. */
+  private spare: Uint8Array | null = null; neck = 0;
   private marks: number[] = [];
   constructor(private buf: ArrayBuffer, readonly head: Header, private at: number, base?: Float32Array) {
     const f = (o: number, n: number) => new Float32Array(buf, at + o, n), u = (o: number, n: number) => new Uint32Array(buf, at + o, n);
@@ -35,16 +40,17 @@ export class FaceData {
   }
 
   /** The same head with another person's bones. `offsets` moves each scan point, in centimetres. */
-  variant(offsets: Float32Array, shape?: (p: THREE.Vector3) => THREE.Vector3): FaceData {
+  variant(offsets: Float32Array, shape?: (p: THREE.Vector3) => THREE.Vector3, neck = 0): FaceData {
     const base = this.base.slice(), h: Header = structuredClone(this.head); for (let i = 0; i < this.weld.length; i++) for (let k = 0; k < 3; k++) base[i * 3 + k]! += offsets[this.weld[i]! * 3 + k]!;
     if (shape) { const p = new THREE.Vector3(); for (let i = 0; i < base.length; i += 3) shape(p.fromArray(base, i)).toArray(base, i); }
     if (!this.marks.length) this.marks = h.landmarks.map(l => this.nearest(...l)); h.landmarks = this.marks.map(v => [base[v * 3]!, base[v * 3 + 1]!, base[v * 3 + 2]!]);
     for (const [eye, part] of [['eyeL', 'scleraL'], ['eyeR', 'scleraR']] as const) { const r = this.groups.get(part)!, d = [0, 0, 0]; for (let i = r.start; i < r.start + r.count; i++) for (let k = 0; k < 3; k++) d[k]! += offsets[this.weld[this.index[i]!]! * 3 + k]! / r.count; h[eye] = [h[eye][0] + d[0]!, h[eye][1] + d[1]!, h[eye][2] + d[2]!]; }
-    return new FaceData(this.buf, h, this.at, base);
+    const spare = neck ? fit(base, h, neck) : null, made = new FaceData(this.buf, h, this.at, base); if (spare) { made.spare = spare; made.neck = neck; } return made;
   }
 
   /** Leaves out the shoulders of the scan, which the uniform replaces. */
   private trimmed(r: { start: number; count: number }) {
+    const S = this.spare; if (S) { const keep: number[] = []; for (let i = r.start; i < r.start + r.count; i += 3) { const a = this.index[i]!, b = this.index[i + 1]!, c = this.index[i + 2]!; if (!S[a] && !S[b] && !S[c]) keep.push(a, b, c); } return keep; }
     const chin = this.head.landmarks[8]![1], p = this.base, out: number[] = [], bad = (v: number) => p[v * 3 + 1]! < chin - 4.2 && Math.hypot(p[v * 3]!, p[v * 3 + 2]! + 0.5) > 8.4 || p[v * 3 + 1]! < chin + 1 && Math.abs(p[v * 3]!) > 8.6 || p[v * 3 + 1]! < chin - 9;
     // Some scans have their shoulders up. What lies outside a shirt collar goes, wherever that collar ends.
     const L = this.head.landmarks, up = 169.5 - (L[36]![1] + L[45]![1]) / 2, out2 = (v: number) => { const x = p[v * 3]!, y = p[v * 3 + 1]! + up, z = p[v * 3 + 2]! - 2.1; return y < 156.6 - 1.6 * Math.max(0, z / 8.6) && Math.hypot(x / 7.4, z / 8.2) > 1; };
@@ -86,4 +92,24 @@ export class FaceData {
     }
     for (let i = 0; i < weld.length; i++) { const q = weld[i]! * 3, x = w[q]!, y = w[q + 1]!, z = w[q + 2]!, l = 1 / (Math.hypot(x, y, z) || 1); n[i * 3] = x * l; n[i * 3 + 1] = y * l; n[i * 3 + 2] = z * l; }
   }
+}
+
+/** Head to body: how much higher and further forward the head sits. */
+const lift = (h: Header) => 169.5 - (h.landmarks[36]![1] + h.landmarks[45]![1]) / 2, FORTH = 6.3;
+/** Some scans have a neck like a bottle, others like a bull. All of them have to fit the collar. `neck` is its size, 1 for the regular one. Returns what is shoulder and has to go. */
+function fit(p: Float32Array, h: Header, neck: number) {
+  const up = lift(h), ax = COLLAR.x * neck - 0.3, az = COLLAR.z * neck - 0.3, spare = new Uint8Array(p.length / 3);
+  for (let i = 0; i < p.length; i += 3) {
+    const y = p[i + 1]! + up; if (y > 164) continue; const x = p[i]! / ax, z = (p[i + 2]! - FORTH - COLLAR.at) / az, r = Math.hypot(x, z), front = ss(0.3, 0.8, z / r), top = 163.5 - 6.6 * front, w = ss(top, top - 5 + 2.6 * front, y) * ss(0.66, 0.92, r);
+    // What is well inside the collar stays there: some necks sit far back. The plain one below fills the gap. The scan ends just inside the collar, where the edge cannot be seen.
+    if (y < 154.3 - 1.5 * front) spare[i / 3] = 1; if (r < 0.2) continue; const k = 1 + (1 / r - 1) * w; p[i] = x * k * ax; p[i + 2] = z * k * az + FORTH + COLLAR.at;
+  }
+  return spare;
+}
+
+/** A plain neck inside the collar, for where the scan ends too early. Wears the skin from under the chin. */
+export function throat(d: FaceData) {
+  const L = d.head.landmarks, up = lift(d.head), uv = d.geometry.getAttribute('uv'), v = d.nearest(0, L[8]![1] - 2.5, L[8]![2] - 4), x = uv.getX(v), y = uv.getY(v), ax = COLLAR.x * d.neck - 0.5, az = COLLAR.z * d.neck - 0.5;
+  const g = surface(48, 14, (u, t, o) => { const a = u * Math.PI * 2, k = 1 - 0.42 * ss(0.3, 0.95, t); o.set(Math.sin(a) * ax * k, 152 + t * 9 - up, COLLAR.at + FORTH + Math.cos(a) * az * k); }, [1, 1], true), q = g.getAttribute('uv');
+  for (let i = 0; i < q.count; i++) q.setXY(i, x + Math.sin(q.getX(i) * Math.PI * 2) * 0.02, y + (q.getY(i) - 0.5) * 0.02); return g;
 }

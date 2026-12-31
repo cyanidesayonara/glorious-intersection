@@ -55,14 +55,20 @@ export class Tube {
   }
 }
 
+/** Shoulder, elbow and wrist of an arm that reaches for `target`, and how far the shoulder rose. */
+export function joints(S: { x: number; y: number; z: number }, i: 0 | 1, target: THREE.Vector3, pole: THREE.Vector3) {
+  const s = i ? -1 : 1, up = ss(-40, 45, target.y - S.y) * 4.2, sh = V(s * (S.x - up * 0.95), S.y + up * 1.1, S.z), d = target.clone().sub(sh), l = Math.min(UPPER + FORE - 0.4, Math.max(12, d.length())); d.normalize();
+  const x = (UPPER * UPPER - FORE * FORE + l * l) / (2 * l), h = Math.sqrt(Math.max(0, UPPER * UPPER - x * x)), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
+  return { up, shoulder: sh, elbow: sh.clone().addScaledVector(d, x).addScaledVector(p, h), wrist: sh.clone().addScaledVector(d, l) };
+}
+
 /** Two sleeves, two gloves and whatever is worn at the wrist. */
 export class Arms {
   readonly hand: [THREE.Vector3, THREE.Vector3] = [V(), V()]; readonly cuffs = [new THREE.Group(), new THREE.Group()] as const;
   constructor(readonly gloves: [Glove, Glove], private sleeves: [Tube, Tube], readonly shoulder: { x: number; y: number; z: number }) {}
   /** Places a hand. `pole` is where the elbow points, `back` where the back of the hand faces, `fingers` where they point. Returns how far the shoulder rose. */
   place(i: 0 | 1, target: THREE.Vector3, pole: THREE.Vector3, fingers: THREE.Vector3, back: THREE.Vector3, curl: number, thumb?: number, close = 0) {
-    const S = this.shoulder, s = i ? -1 : 1, up = ss(-40, 45, target.y - S.y) * 4.2, sh = V(s * (S.x - up * 0.95), S.y + up * 1.1, S.z), d = target.clone().sub(sh), l = Math.min(UPPER + FORE - 0.4, Math.max(12, d.length())); d.normalize();
-    const x = (UPPER * UPPER - FORE * FORE + l * l) / (2 * l), h = Math.sqrt(Math.max(0, UPPER * UPPER - x * x)), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), e = sh.clone().addScaledVector(d, x).addScaledVector(p, h), w = sh.clone().addScaledVector(d, l);
+    const s = i ? -1 : 1, { up, shoulder: sh, elbow: e, wrist: w } = joints(this.shoulder, i, target, pole);
     this.sleeves[i].update(sh, e, w, s); const f = fingers.clone().normalize(), Y = f.clone().negate(), X = back.clone().addScaledVector(Y, -back.dot(Y)).normalize().multiplyScalar(s), Z = X.clone().cross(Y), g = this.gloves[i], fore = w.clone().sub(e).normalize(); g.mesh.position.copy(w); g.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); g.curl(curl, thumb, close);
     const c = this.cuffs[i]; c.position.copy(w); c.quaternion.setFromUnitVectors(V(0, -1, 0), fore); this.hand[i].copy(w).addScaledVector(f, 9); return up;
   }

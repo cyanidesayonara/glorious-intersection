@@ -3,7 +3,7 @@
 // Centimeters, feet at y = 0, facing +Z like the head model.
 import * as THREE from 'three';
 import { brass, cloth, patent, surface } from './cloth';
-import { Cut, HEM, NECK, REGULAR, type Build } from './cut';
+import { COLLAR, Cut, HEM, NECK, REGULAR, type Build } from './cut';
 import { Dye } from './dye';
 import { Arms, Glove, ss, Tube, V } from './limbs';
 import { pinned } from './prizes';
@@ -15,6 +15,7 @@ const TAU = Math.PI * 2, TILE = 4, BELT = 103, THIGH = 42, SHIN = 41, HIP = 93, 
 type P = readonly [number, number];
 const between = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * (i / n)), mix = THREE.MathUtils.lerp;
 
+const TMP = V();
 export class Uniform {
   readonly root = new THREE.Group(); readonly arms: Arms; readonly shoulder: Cut['shoulder']; private boards: THREE.Group[] = []; private legs: [Tube, Tube]; private shoes: THREE.Group[] = []; private skirt: Skirt; private bob = live(new THREE.Group()); private swing = { x: 0, z: 0, vx: 0, vz: 0 }; private last = ''; private chest: THREE.Group | null = null; private cut: Cut;
   constructor(glove: ArrayBuffer, colors: UniformColors, readonly build: Build = REGULAR) {
@@ -44,24 +45,27 @@ export class Uniform {
     const navy = cloth(new THREE.Color(colors.coat).multiplyScalar(0.3), 'twill', 1, 0.55); navy.sheenColor.set(0x4a5a78);
     add(surface(56, 22, (u, v, o) => { const y = mix(81, BELT, v), q = y < HIP ? Math.sqrt(Math.max(0, 1 - ((HIP - y) / (HIP - 81)) ** 2)) : 1; cut.coat(u * TAU, Math.max(y, HIP), -1.9, o, true); o.x *= q; o.z = -1.6 + (o.z + 1.6) * q; o.y = y; }, [22, 5], true), navy);
 
-    // Shirt, tie, and a jacket folded open over both.
+    // Shirt, tie, and a jacket folded open over both. What lies on the shirt asks it where it is.
+    const shirt = (x: number, y: number, lift: number, o = V()) => cut.front(x, y, 0.12 + 0.22 * ss(147, 150, y) + lift, o), above = (o: THREE.Vector3, lift: number) => { if (o.z > -3 && o.y < 155) o.z = Math.max(o.z, shirt(o.x, o.y, lift, TMP).z); return o; };
     const wide = (y: number) => 0.4 + 5.4 * ss(OPEN - 4, 152, y) + (y > 145 ? (y - 145) * 0.1 : 0), LAPEL = 145.5, edge = (v: number) => wide(mix(OPEN, LAPEL, v)) + 6.1 * v ** 0.72;
-    add(surface(28, 24, (u, v, o) => { const y = mix(OPEN + 1.8, 154.9, v); cut.front((u * 2 - 1) * (wide(y) + 0.9 + Math.max(0, y - 149) * 0.2), y, 0.12 + 0.6 * ss(147, 152, y), o); }, [3, 7]), linen);
+    add(surface(28, 24, (u, v, o) => { const y = mix(OPEN + 1.8, 155.05, v); shirt((u * 2 - 1) * (wide(y) + 0.9), y, 0, o); }, [3, 7]), linen);
     panel(10, 26, [4, 24], 0.42, silk, (u, v, lift, o) => { const y = mix(OPEN + 0.8, 152, v), w = Math.min(wide(y) + 0.5, mix(3.1, 1.7, v)); cut.front((u * 2 - 1) * w, y, 0.16 + lift * (1 - 0.35 * (u * 2 - 1) ** 2) + 0.12 * Math.sin(v * 9), o); });
-    const knot = V(0, 152.6, cut.front(0, 151.6).z + 0.95); { const k = add(surface(28, 10, (u, v, o) => { const a = u * TAU, w = mix(1.25, 2.05, ss(0, 1, v)) * Math.sin(Math.min(1, v * 6 + 0.3) * 1.57) * Math.cos(Math.max(0, v - 0.8) * 3.4); o.set(Math.sin(a) * w, (v - 0.5) * 3.6, Math.cos(a) * w * 0.62 + v * -0.7); }, [2, 1]), silk, knot); k.rotation.x = -0.14; }
+    const knot = V(0, 153, shirt(0, 152.6, 0.7).z); { const k = add(surface(28, 10, (u, v, o) => { const a = u * TAU, w = mix(1.25, 2.05, ss(0, 1, v)) * Math.sin(Math.min(1, v * 6 + 0.3) * 1.57) * Math.cos(Math.max(0, v - 0.75) * 6.28); o.set(Math.sin(a) * w, (v - 0.5) * 4.2, Math.cos(a) * w * 0.62 + v * -0.7); }, [2, 1]), silk, knot); k.rotation.x = -0.14; }
+    const NX = COLLAR.x * cut.neck, NZ = COLLAR.z * cut.neck, crest: [THREE.Vector3[], THREE.Vector3[]] = [[], []];
     for (const s of [-1, 1]) {
       const top = s * over > 0 ? 0.16 : 0;
       panel(12, 26, [6, 19], 0.34, wool, (u, v, lift, o) => { const y = mix(OPEN, LAPEL, v), x0 = wide(y) - 0.25, x = mix(x0, edge(v), u); cut.front(s * x, y + u * v * 1.2, 0.22 + top + lift + 0.8 * (1 - u) ** 3 * Math.sin(Math.min(1, v * 2 + 0.55) * 1.57), o); });
       stitch(between(0.12, 0.98, 14).map(v => cut.front(s * (edge(v) - 0.5), mix(OPEN, LAPEL, v) + v * 1.1, 0.62 + top)));
       // The collar meets the lapel in a notch and goes round behind the neck.
-      const fall = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = ss(1.7, 0.5, a), y = mix(156.4, 148.4, f), r = 8.5 * cut.neck, T = V(Math.sin(a) * r, y + 0.4, -4.0 + Math.cos(a) * (r + 0.4) * 1.02), low = cut.coat(mix(a, cut.angle(9.4, 145.8), f), mix(153.0, 145.8, f), 0.34, V(), true); T.lerp(low, v); T.x += Math.sin(a) * Math.sin(v * Math.PI) * 0.7; T.z += Math.cos(a) * Math.sin(v * Math.PI) * 0.7; T.y += Math.sin(v * Math.PI) * 0.5; o.copy(T).add(V(Math.sin(a) * lift, lift * 0.5, Math.cos(a) * lift)); o.x *= s; };
+      const fall = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = ss(1.7, 0.5, a), y = mix(155.6, 148.2, f), T = V(Math.sin(a) * (NX + 1.35), y + 0.4, COLLAR.at + Math.cos(a) * (NZ + 1.35)), low = cut.coat(mix(a, cut.angle(9.4, 145.8), f), mix(153.0, 145.8, f), 0.34, V(), true); T.lerp(low, v); T.x += Math.sin(a) * Math.sin(v * Math.PI) * 0.7; T.z += Math.cos(a) * Math.sin(v * Math.PI) * 0.7; T.y += Math.sin(v * Math.PI) * 0.5; o.copy(T).add(V(Math.sin(a) * lift, lift * 0.5, Math.cos(a) * lift)); o.x *= s; };
       panel(36, 8, [24, 5], 0.3, wool, (u, v, lift, o) => fall(mix(0.62, Math.PI, u), v, lift, o)); stitch(between(0.02, 1, 24).map(u => { const o = V(); fall(mix(0.62, Math.PI, u), 0.9, 0.36, o); return o; }));
+      crest[s > 0 ? 0 : 1] = between(Math.PI, 0.84, 16).map(a => { const o = V(); fall(a, 0.03, 0.42, o); return o; });
       const patch = V(); panel(8, 4, [4, 3], 0.12, trim, (u, v, lift, o) => fall(mix(0.7, 1.12, u), mix(0.2, 0.86, v), 0.36 + lift, o)); fall(0.91, 0.55, 0.62, patch); { const c = new THREE.Group(); c.position.copy(patch); c.quaternion.setFromUnitVectors(V(0, 0, 1), V(s * 0.45, 0.55, 0.75).normalize()); this.root.add(c); add(new THREE.ConeGeometry(0.5, 1.35, 20), br, V(0, 0.1, 0), c).scale.z = 0.5; add(new THREE.BoxGeometry(1.35, 0.2, 0.4), br, V(0, -0.6, 0), c); }
       // Shirt collar.
-      const pt = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = Math.exp(-(((a - 0.42) / 0.34) ** 2)), y = 157.3 - 1.5 * Math.max(0, Math.cos(a)), r = 7.5 * cut.neck + v * 1.0; o.set(s * Math.sin(a) * (r + lift), y - v * (3.6 + 2.4 * f), -4.05 + Math.cos(a) * (r + 0.55 + lift) + v * f * 0.5); };
+      const pt = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = Math.exp(-(((a - 0.42) / 0.34) ** 2)), y = 157.3 - 2 * ss(-0.4, 1, Math.cos(a)), r = 0.3 + v * 0.8 + lift; o.set(s * Math.sin(a) * (NX + r), y - v * (3.2 + 2.6 * f), COLLAR.at + Math.cos(a) * (NZ + r) + v * f * 0.8); if (v > 0) above(o, 0.12 + 0.3 * v + lift); };
       panel(40, 6, [22, 4], 0.22, linen, (u, v, lift, o) => pt(mix(0.09 + v * 0.13, Math.PI, u), v, lift, o));
     }
-    add(surface(60, 4, (u, v, o) => { const a = u * TAU, r = 7.2 * cut.neck; o.set(Math.sin(a) * r, mix(150, 156.9, v) - 1.4 * v * Math.max(0, Math.cos(a)), -4.05 + Math.cos(a) * (r + 0.5)); }, [22, 4]), linen);
+    add(surface(60, 4, (u, v, o) => { const a = u * TAU; o.set(Math.sin(a) * (COLLAR.x * cut.neck + 0.15), mix(152.6, 157 - 2 * ss(-0.4, 1, Math.cos(a)), v), COLLAR.at + Math.cos(a) * (COLLAR.z * cut.neck + 0.15)); }, [22, 4]), linen);
     for (const y of [117.6, 110.2]) button(cut.front(0, y, 0.35), cut.facing(0, y), 1.02);
 
     // Pockets that nothing may be kept in.
@@ -94,17 +98,21 @@ export class Uniform {
     // The number everybody knows him by, on a reflector, because most people see him from behind.
     { const g = new THREE.Group(), p = band(spine, 0, 0.42, V()); g.position.copy(p); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(N.clone(), V(), V(0, 1, 0))); this.root.add(g); const d = new Dye(256, 256, LEATHER, [-1, 1], [-1, 1]); d.text('7', [0, -0.06], 170, `#${new THREE.Color(colors.trim).getHexString()}`); const face = add(new THREE.CircleGeometry(3.7, 48), d.onto(this.leather()), V(0, 0, 0.32), g); face.receiveShadow = true; const rim = add(new THREE.TorusGeometry(3.75, 0.34, 10, 56), trim, V(0, 0, 0.12), g); rim.scale.z = 0.9; const plate = add(new THREE.CylinderGeometry(3.7, 3.7, 0.3, 48), hide, V(0, 0, 0.14), g); plate.rotation.x = Math.PI / 2; }
     // The whistle hangs around the neck on a cord, over the tie, where it can be found without looking.
-    { const cordage = cloth(0x1b2233, 'twill', 1, 0.8), KNOT = 142, end = cut.front(0, KNOT, 1.35); for (const s of [-1, 1]) add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[8.8, 152.6, 0.2], [7.1, 151.0, 1.0], [4.3, 147.6, 0.95], [1.5, 143.9, 1.2], [0.1, KNOT, 1.3]].map(([x, y, g]) => cut.front(s * x!, y!, g!))), 48, 0.21, 8), cordage);
+    { const cordage = cloth(0x1b2233, 'twill', 1, 0.8), KNOT = 142, end = cut.front(0, KNOT, 1.35), half = (i: 0 | 1) => [...crest[i], ...[[3.1, 146.4, 1.05], [1.4, 143.7, 1.2]].map(([x, y, g]) => cut.front((i ? -1 : 1) * x!, y!, g!)), end.clone()], round = new THREE.CatmullRomCurve3([...half(0).reverse(), ...half(1).slice(1)]);
+      // One loop, all the way round: up one side, behind the neck in the fold of the collar, and down the other.
+      const ease = (P: THREE.Vector3[]) => P.map((p, i) => { if (p.y > 149.5) return p; const o = V(); let n = 0; for (let k = -4; k <= 4; k++) { const q = P[i + k]; if (q && P[i - k]) { o.add(q); n++; } } return n ? o.divideScalar(n) : p; });
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ease(round.getSpacedPoints(110).map(p => above(p, 0.36)))), 220, 0.21, 8), cordage);
       const g = this.bob; g.position.copy(end); this.root.add(g); const lean = -Math.atan2(cut.front(0, 135, 1.5).z - end.z, 7), hang = new THREE.Group(); hang.rotation.x = lean; g.add(hang);
       add(new THREE.SphereGeometry(0.42, 16, 12), cordage, V(), g).scale.y = 1.3; add(new THREE.CylinderGeometry(0.2, 0.2, 1.7, 10), cordage, V(0, -0.9, 0), hang); const loop = add(new THREE.TorusGeometry(0.42, 0.09, 8, 20), steel, V(0, -2, 0), hang); loop.rotation.y = 0.5;
-      const w = new THREE.Group(); w.position.set(-0.35, -5.1, 0.35); w.rotation.set(0, -0.35, -0.12); hang.add(w); const barrel = add(new THREE.CylinderGeometry(1.2, 1.2, 1.5, 32), steel, V(), w); barrel.rotation.x = Math.PI / 2; for (const z of [-0.75, 0.75]) add(new THREE.TorusGeometry(1.12, 0.1, 8, 32), steel, V(0, 0, z), w); add(new THREE.TorusGeometry(0.62, 0.07, 8, 28), steel, V(0, 0, 0.77), w); add(new THREE.BoxGeometry(1.05, 2.9, 1.25), steel, V(0.66, 1.35, 0), w); add(new THREE.BoxGeometry(0.75, 0.34, 1.27), black, V(0.42, 1.05, 0), w); }
+      // It hangs from the round end, so that the end for the mouth is the first thing a hand finds.
+      const w = new THREE.Group(); w.position.set(0, -3.9, 0.35); w.rotation.set(0, -0.35, Math.PI - 0.1); const lug = add(new THREE.TorusGeometry(0.36, 0.12, 8, 20), steel, V(0, -1.42, 0), w); lug.rotation.y = Math.PI / 2; hang.add(w); const barrel = add(new THREE.CylinderGeometry(1.2, 1.2, 1.5, 32), steel, V(), w); barrel.rotation.x = Math.PI / 2; for (const z of [-0.75, 0.75]) add(new THREE.TorusGeometry(1.12, 0.1, 8, 32), steel, V(0, 0, z), w); add(new THREE.TorusGeometry(0.62, 0.07, 8, 28), steel, V(0, 0, 0.77), w); add(new THREE.BoxGeometry(1.05, 2.9, 1.25), steel, V(0.66, 1.35, 0), w); add(new THREE.BoxGeometry(0.75, 0.34, 1.27), black, V(0.42, 1.05, 0), w); }
 
     // Shoulder boards, shaped to the shoulder under them, for keeping the leather from sliding off. They turn about their inner end when the arm goes up.
     for (const s of [-1, 1]) {
-      const g = live(new THREE.Group()), S = this.shoulder, r = 6.3 * cut.limb, x0 = S.x - 7.4, x1 = S.x + 1.6, zc = -3.1, n = 30, strap = s < 0 ? bulk(0.5) + 0.42 : 0; this.root.add(g); this.boards[s > 0 ? 0 : 1] = g;
-      const hs = between(x0, x1, n).map(x => { let h = 0; for (const z of [-1.6, 0, 1.6]) { const q = r * r - (x - S.x) ** 2 - (zc + z - S.z) ** 2; h = Math.max(h, cut.roof(x, zc + z) + strap * ss(3.4, 2, Math.abs(x - X1)), q > 0 ? S.y + Math.sqrt(q) : 0); } return h; }), flat = hs.map((_, i) => { let a = 0, w = 0; for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j > n) continue; a += hs[j]!; w++; } return Math.max(a / w, hs[i]! - 0.45) + 0.05; }), top = (u: number) => { const f = u * n, i = Math.min(n - 1, Math.floor(f)); return mix(flat[i]!, flat[i + 1]!, f - i); };
+      const g = live(new THREE.Group()), S = this.shoulder, r = 6.3 * cut.limb, x0 = Math.max(S.x - 7.4, cut.coat(Math.PI / 2, 153, 0, V(), true).x - 0.7), x1 = S.x + 1.6, zc = -3.1, n = 30, strap = s < 0 ? Math.max(...between(0.46, 0.54, 12).map(bulk)) + 0.6 : 0; this.root.add(g); this.boards[s > 0 ? 0 : 1] = g;
+      const hs = between(x0, x1, n).map(x => { let h = 0; for (const z of [-1.6, 0, 1.6]) { const q = r * r - (x - S.x) ** 2 - (zc + z - S.z) ** 2; h = Math.max(h, cut.roof(x, zc + z) + strap * ss(4.4, 2.3, Math.abs(x - X1)), q > 0 ? S.y + Math.sqrt(q) : 0); } return h; }), flat = hs.map((_, i) => { let a = 0, w = 0; for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j > n) continue; a += hs[j]!; w++; } return Math.max(a / w, hs[i]! - 0.45) + 0.05; }), top = (u: number) => { const f = u * n, i = Math.min(n - 1, Math.floor(f)); return mix(flat[i]!, flat[i + 1]!, f - i); };
       const pivot = V(s * x0, top(0), zc); g.position.copy(pivot); const lay = (grow: number, up: number, m: THREE.Material) => { const b = panel(24, 6, [9, 4], 0.24, m, (u, v, lift, o) => { const t = v * 2 - 1, half = (1.05 + 1.2 * ss(0, 0.16, u) + 0.25 * u) + grow, x = mix(x0 - grow, x1 + grow, u); o.set(s * x, top(Math.min(1, Math.max(0, (x - x0) / (x1 - x0)))) + up + (lift < 0 ? -0.35 : lift) - 0.5 * t * t, zc + t * half); }); b.position.sub(pivot); g.add(b); };
-      lay(0.24, 0, trim); lay(0, 0.2, wool); button(V(s * 1.5, top(1.5 / 9) - pivot.y + 0.42, 0), V(0, 1, 0), 0.62, g);
+      lay(0.24, 0, trim); lay(0, 0.2, wool); button(V(s * 1.5, top(1.5 / (x1 - x0)) - pivot.y + 0.42, 0), V(0, 1, 0), 0.62, g);
     }
 
     // Trousers with a stripe, and shoes that have been polished by order.
@@ -152,6 +160,9 @@ export class Uniform {
     if (s.x > 0) { s.x = 0; s.vx *= -0.35; } s.x = Math.max(-0.7, s.x); s.z = THREE.MathUtils.clamp(s.z, -0.6, 0.6); this.bob.rotation.set(s.x, 0, s.z);
   }
 
+  /** How far the front of the jacket is at a height. */
+  readonly front = (y: number) => this.cut.coat(0, y, 0, V(), true).z;
+  get side() { return this.cut.side; }
   /** Places a hand; see Arms. */
   arm(...[i, ...rest]: Parameters<Arms['place']>) { this.rest(i, this.arms.place(i, ...rest)); }
 }
