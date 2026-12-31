@@ -48,11 +48,11 @@ export class Uniform {
       panel(12, 26, [6, 19], 0.34, wool, (u, v, lift, o) => { const y = mix(OPEN, LAPEL, v), x0 = wide(y) - 0.25, x = mix(x0, edge(v), u); cut.front(s * x, y + u * v * 1.2, 0.22 + top + lift + 0.8 * (1 - u) ** 3 * Math.sin(Math.min(1, v * 2 + 0.55) * 1.57), o); });
       stitch(between(0.12, 0.98, 14).map(v => cut.front(s * (edge(v) - 0.5), mix(OPEN, LAPEL, v) + v * 1.1, 0.62 + top)));
       // The collar meets the lapel in a notch and goes round behind the neck.
-      const fall = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = ss(1.7, 0.5, a), y = mix(156.4, 148.4, f), r = 8.5, T = V(Math.sin(a) * r, y + 0.4, -4.0 + Math.cos(a) * (r + 0.4) * 1.02), low = cut.coat(mix(a, cut.angle(9.4, 145.8), f), mix(153.0, 145.8, f), 0.34, V(), true); T.lerp(low, v); T.x += Math.sin(a) * Math.sin(v * Math.PI) * 0.7; T.z += Math.cos(a) * Math.sin(v * Math.PI) * 0.7; T.y += Math.sin(v * Math.PI) * 0.5; o.copy(T).add(V(Math.sin(a) * lift, lift * 0.5, Math.cos(a) * lift)); o.x *= s; };
+      const fall = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = ss(1.7, 0.5, a), y = mix(156.4, 148.4, f), r = 8.5 * cut.neck, T = V(Math.sin(a) * r, y + 0.4, -4.0 + Math.cos(a) * (r + 0.4) * 1.02), low = cut.coat(mix(a, cut.angle(9.4, 145.8), f), mix(153.0, 145.8, f), 0.34, V(), true); T.lerp(low, v); T.x += Math.sin(a) * Math.sin(v * Math.PI) * 0.7; T.z += Math.cos(a) * Math.sin(v * Math.PI) * 0.7; T.y += Math.sin(v * Math.PI) * 0.5; o.copy(T).add(V(Math.sin(a) * lift, lift * 0.5, Math.cos(a) * lift)); o.x *= s; };
       panel(36, 8, [24, 5], 0.3, wool, (u, v, lift, o) => fall(mix(0.62, Math.PI, u), v, lift, o)); stitch(between(0.02, 1, 24).map(u => { const o = V(); fall(mix(0.62, Math.PI, u), 0.9, 0.36, o); return o; }));
       const patch = V(); panel(8, 4, [4, 3], 0.12, trim, (u, v, lift, o) => fall(mix(0.7, 1.12, u), mix(0.2, 0.86, v), 0.36 + lift, o)); fall(0.91, 0.55, 0.62, patch); { const c = new THREE.Group(); c.position.copy(patch); c.quaternion.setFromUnitVectors(V(0, 0, 1), V(s * 0.45, 0.55, 0.75).normalize()); this.root.add(c); add(new THREE.ConeGeometry(0.5, 1.35, 20), br, V(0, 0.1, 0), c).scale.z = 0.5; add(new THREE.BoxGeometry(1.35, 0.2, 0.4), br, V(0, -0.6, 0), c); }
       // Shirt collar.
-      const pt = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = Math.exp(-(((a - 0.42) / 0.34) ** 2)), y = 157.3 - 1.5 * Math.max(0, Math.cos(a)), r = 7.5 + v * 0.75; o.set(s * Math.sin(a) * (r + lift), y - v * (3.6 + 2.4 * f), -4.05 + Math.cos(a) * (r + 0.55 + lift) + v * f * 0.5); };
+      const pt = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = Math.exp(-(((a - 0.42) / 0.34) ** 2)), y = 157.3 - 1.5 * Math.max(0, Math.cos(a)), r = 7.5 * cut.neck + v * 0.75; o.set(s * Math.sin(a) * (r + lift), y - v * (3.6 + 2.4 * f), -4.05 + Math.cos(a) * (r + 0.55 + lift) + v * f * 0.5); };
       panel(40, 6, [22, 4], 0.22, linen, (u, v, lift, o) => pt(mix(0.09 + v * 0.13, Math.PI, u), v, lift, o));
     }
     for (const y of [124.2, 116.4, 108.6]) button(cut.front(0, y, 0.35), cut.facing(0, y), 1.02);
@@ -100,7 +100,7 @@ export class Uniform {
     this.stance(0, 0, 0); this.rest(0, 0); this.rest(1, 0); weld(this.root);
   }
   private leather() { const m = cloth(LEATHER, 'felt', 1.5, 0.25); m.roughness = 0.42; m.sheen = 0; m.clearcoat = 0.35; m.clearcoatRoughness = 0.35; return m; }
-  private rest(i: 0 | 1, up: number) { const s = i ? -1 : 1, S = this.shoulder, b = this.boards[i]!; b.position.set(s * (S.x - 5.1 + up * 0.1), S.y + 7.9 + up * 0.55, -3.4); b.rotation.set(0, 0, s * (-0.42 + up * 0.09)); }
+  private rest(i: 0 | 1, up: number) { const s = i ? -1 : 1, S = this.shoulder, b = this.boards[i]!; b.position.set(s * (S.x - 5.1 + up * 0.1), S.y + (this.build.woman ? 7.1 : 7.9) + up * 0.55, -3.4); b.rotation.set(0, 0, s * (-0.42 + up * 0.09)); }
 
   /** Pins what he has won to his chest, in the order it was won. */
   wear(prizes: readonly string[]) {

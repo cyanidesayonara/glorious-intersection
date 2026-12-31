@@ -30,7 +30,7 @@ export class Conductor {
   setHead(data: FaceData, maps: HeadMaps, look: HeadLook) { const old = this.head.group; this.neck.remove(old); old.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const q of [m.material].flat()) q.dispose(); } }); this.head = new Head(data, maps, look, this.colors.cap); this.seat(); }
 
   /** Measures and dresses somebody else. */
-  dress(build: Build) { const old = this.body, worn = old.root.children[0]!.layers.mask; if (JSON.stringify(old.build) === JSON.stringify(build)) return; this.figure.remove(old.root); old.root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const q of [m.material].flat()) { (q as THREE.MeshStandardMaterial).map?.dispose(); q.dispose(); } } }); this.body = new Uniform(this.glove, this.colors.body, build); this.body.root.traverse(o => { o.layers.mask = worn; }); this.figure.add(this.body.root); }
+  dress(build: Build) { const old = this.body, worn = old.root.children[0]!.layers.mask; if (JSON.stringify(old.build) === JSON.stringify(build)) return false; this.figure.remove(old.root); old.root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const q of [m.material].flat()) { (q as THREE.MeshStandardMaterial).map?.dispose(); q.dispose(); } } }); this.body = new Uniform(this.glove, this.colors.body, build); this.body.root.traverse(o => { o.layers.mask = worn; }); this.figure.add(this.body.root); return true; }
 
   /** World position of somewhere a bee might like. */
   site(name: 'nose' | 'left' | 'right' | 'hat', out: THREE.Vector3) {

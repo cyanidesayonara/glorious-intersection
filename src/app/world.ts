@@ -1,7 +1,7 @@
 // The city with people in it. Reads the simulation, moves the models, points the cameras, takes the photographs.
 import { STAND } from '../view/beeLegs';
 import * as THREE from 'three';
-import { AGES, EYES, HAIR, SHAVES, TONES, type Person } from '../data/people';
+import { AGES, BUILDS, BUNS, EYES, HAIR, SHAVES, TONES, type Person } from '../data/people';
 import type { Places } from '../sim/bee';
 import type { PhotoKind, Shift } from '../sim/shift';
 import type { Desk } from '../sim/desk';
@@ -24,7 +24,7 @@ import { Rain } from '../view/weather';
 import { Album, Cast } from './portrait';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), TOP = 0.58;
-export const lookOf = (p: Person): HeadLook => ({ tone: TONES[p.tone]!.value, iris: EYES[p.iris]!.value, hair: HAIR[p.hair]!.value, grey: p.age === 2 ? 0.5 : p.age === 1 ? 0.12 : 0, age: AGES[p.age]!.value, stubble: SHAVES[p.shave]!.value });
+export const lookOf = (p: Person): HeadLook => ({ tone: TONES[p.tone]!.value, iris: EYES[p.iris]!.value, hair: HAIR[p.hair]!.value, grey: p.age === 2 ? 0.5 : p.age === 1 ? 0.12 : 0, age: AGES[p.age]!.value, stubble: SHAVES[p.shave]!.value, woman: !!p.madam, bun: BUNS[p.bun]!.value });
 export interface Photo { kind: PhotoKind; sev: number; canvas: HTMLCanvasElement }
 
 const turned = new THREE.Matrix4(), round = (x: number) => -STAND - x * x * 0.7;
@@ -64,7 +64,8 @@ export class World implements Places {
 
   /** Same bones: only repaint. Other bones: a new head. `prizes` are worn on the chest. */
   person(p: Person, prizes: readonly string[] = []) {
-    this.wear(prizes); const l = lookOf(p); if (p.face === this.face) { this.who.head.look(l); return; } let d = this.faces.get(p.face); if (!d) { d = this.cast.make(p.face); this.faces.set(p.face, d); } this.face = p.face;
+    this.wear(prizes); const l = lookOf(p); const build = { woman: !!p.madam, size: BUILDS[p.build]!.value }; if (this.who.dress(build)) { this.worn = ''; this.wear(prizes); if (this.seated) this.sit(true); }
+    const id = p.face + p.madam * 10, key = id + p.madam * p.bun * 100; if (key === this.face) { this.who.head.look(l); return; } let d = this.faces.get(id); if (!d) { d = this.cast.make(p.face, p.face, 0, !!p.madam); this.faces.set(id, d); } this.face = key;
     this.who.setHead(d, this.maps, l); this.who.root.traverse(x => x.layers.enable(PEOPLE)); if (this.seated) this.sit(true);
   }
   private worn = ''; wear(prizes: readonly string[]) { const k = prizes.join(); if (k === this.worn) return; this.worn = k; this.who.body.wear(prizes); }

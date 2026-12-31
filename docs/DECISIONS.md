@@ -11,3 +11,5 @@
 8. **Failing is a cone, not a wall.** A cone costs a relative and the shift does not count, but it can be worked again at once.
 9. **The game ends indoors.** Promotion is the ending, it cannot be failed, and it is quiet on purpose.
 10. **Two views share one picture.** The road and the face are drawn into one high-range target with one glow and film pass. The face view draws only the people layer.
+11. **Everybody moves the same.** Men and women of every build share one set of arms, legs and exercises. Only the measurements, the face and the hair differ.
+12. **You are not a General.** The conductor wears what a traffic officer wears. The medals are all on the statue. What is on your chest you have won, and it is very small.

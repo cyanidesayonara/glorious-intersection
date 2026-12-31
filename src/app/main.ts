@@ -4,7 +4,7 @@ import { Sound } from '../audio/audio.js';
 import { commendations, freshCareer, recordDesk, recordShift } from '../data/career';
 import { DAYS, level } from '../data/days';
 import { NAMES } from '../data/names';
-import { AGES, consequence, dossier, EYES, FACES, family, grade, HAIR, MEDALS, randomName, randomPerson, reactions, SHAVES, TONES, type Option, type Person, type Verdict } from '../data/people';
+import { ADDRESS, AGES, BUILDS, BUNS, consequence, dossier, EYES, FACES, family, grade, HAIR, MEDALS, randomName, randomPerson, reactions, SHAVES, TONES, type Option, type Person, type Verdict } from '../data/people';
 import { PRIZES, thanks } from '../data/prizes';
 import { STORIES } from '../data/stories';
 import { Desk } from '../sim/desk';
@@ -33,10 +33,10 @@ function title() { shift = desk = null; world.sit(false); world.reset(); $('star
 
 // ---------- Form 7-B ----------
 let draft: Person = save.person ?? randomPerson(), pending = 0;
-const ROWS: { key: 'face' | 'tone' | 'age' | 'iris' | 'hair' | 'shave'; label: string; options: readonly Option[]; swatch?: boolean }[] = [{ key: 'face', label: 'Face', options: Array.from({ length: FACES }, (_, i) => ({ label: `No. ${i + 1}`, value: i })) }, { key: 'tone', label: 'Complexion', options: TONES, swatch: true }, { key: 'age', label: 'Condition', options: AGES }, { key: 'iris', label: 'Eyes', options: EYES, swatch: true }, { key: 'hair', label: 'Hair', options: HAIR, swatch: true }, { key: 'shave', label: 'Shaving', options: [...SHAVES, { label: 'Moustache', value: 9 }] }];
+const ROWS: { key: 'face' | 'tone' | 'age' | 'iris' | 'hair' | 'shave' | 'madam' | 'build' | 'bun'; label: string; options: readonly Option[]; swatch?: boolean }[] = [{ key: 'face', label: 'Face', options: Array.from({ length: FACES }, (_, i) => ({ label: `No. ${i + 1}`, value: i })) }, { key: 'madam', label: 'Address', options: ADDRESS }, { key: 'build', label: 'Build', options: BUILDS }, { key: 'tone', label: 'Complexion', options: TONES, swatch: true }, { key: 'age', label: 'Condition', options: AGES }, { key: 'iris', label: 'Eyes', options: EYES, swatch: true }, { key: 'hair', label: 'Hair', options: HAIR, swatch: true }, { key: 'shave', label: 'Shaving', options: [...SHAVES, { label: 'Moustache', value: 9 }] }, { key: 'bun', label: 'Bun', options: [...BUNS, { label: 'Moustache', value: 9 }] }];
 function rows() {
-  $('rows').replaceChildren(...ROWS.map(r => {
-    const d = el('div'), o = el('output'), step = (k: number) => { const n = r.options.length, v = (draft[r.key] + k + n) % n; if (r.key === 'shave' && r.options[v]!.value === 9) { deny(o); return; } draft = { ...draft, [r.key]: v }; paint(); preview(); }, paint = () => { const q = r.options[draft[r.key]]!; o.replaceChildren(); if (r.swatch) { const i = el('i'); i.style.background = `#${q.value.toString(16).padStart(6, '0')}`; o.append(i); } o.append(q.label); };
+  $('rows').replaceChildren(...ROWS.filter(r => r.key !== (draft.madam ? 'shave' : 'bun')).map(r => {
+    const d = el('div'), o = el('output'), step = (k: number) => { const n = r.options.length, v = (draft[r.key] + k + n) % n; if (r.options[v]!.value === 9) { deny(o); return; } draft = { ...draft, [r.key]: v }; paint(); preview(); if (r.key === 'madam' || r.key === 'build') world.cams.whole = 3; if (r.key === 'madam') { rows(); $('rows').children[1]!.querySelectorAll('button')[k > 0 ? 1 : 0]!.focus(); } }, paint = () => { const q = r.options[draft[r.key]]!; o.replaceChildren(); if (r.swatch) { const i = el('i'); i.style.background = `#${q.value.toString(16).padStart(6, '0')}`; o.append(i); } o.append(q.label); };
     const b = (s: string, k: number, name: string) => { const x = el('button', s) as HTMLButtonElement; x.type = 'button'; x.setAttribute('aria-label', `${name} ${r.label.toLowerCase()}`); x.onclick = () => step(k); return x; }; paint(); d.append(el('span', r.label), b('‹', -1, 'Previous'), o, b('›', 1, 'Next')); return d;
   }));
 }

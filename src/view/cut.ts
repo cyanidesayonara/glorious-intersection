@@ -8,15 +8,15 @@ export const REGULAR: Build = { woman: false, size: 1 };
 /** Half-width, half-depth and forward offset at each height, from the hem of the jacket to the neck. */
 type Row = [y: number, w: number, d: number, z: number];
 const MAN: Row[] = [[76, 18.0, 13.4, -1.6], [84, 17.6, 13.2, -1.8], [93, 16.5, 12.2, -1.4], [103, 15.4, 11.2, -0.8], [112, 16.2, 11.7, -0.7], [122, 17.7, 12.4, -0.7], [132, 18.6, 12.7, -1.0], [140, 18.6, 12.0, -1.7], [145.5, 17.8, 10.4, -2.6], [149.4, 15.6, 8.9, -3.3], [152.4, 11.8, 8.2, -3.7], [155, 7.3, 7.2, -4.0]];
-const WOMAN: Row[] = [[76, 19.0, 13.6, -1.8], [84, 18.6, 13.4, -2.0], [93, 16.4, 11.9, -1.5], [103, 13.4, 9.8, -0.9], [112, 14.4, 10.5, -0.6], [122, 15.9, 11.9, -0.1], [132, 16.7, 12.0, -0.6], [140, 16.7, 10.9, -1.6], [145.5, 16.0, 9.5, -2.6], [149.4, 14.1, 8.4, -3.4], [152.4, 10.9, 7.9, -3.8], [155, 7.0, 7.0, -4.0]];
+const WOMAN: Row[] = [[76, 19.0, 13.6, -1.8], [84, 18.6, 13.4, -2.0], [93, 16.4, 11.9, -1.5], [103, 13.4, 9.8, -0.9], [112, 14.4, 10.5, -0.6], [122, 15.9, 11.9, -0.1], [132, 16.7, 12.0, -0.6], [140, 16.7, 10.9, -1.6], [145.5, 15.4, 9.3, -2.6], [149.4, 13.0, 8.2, -3.4], [152.4, 9.8, 7.4, -3.8], [155, 6.5, 6.6, -4.0]];
 const LOW = 76, TOP = 155;
 
 export class Cut {
-  readonly shoulder: { x: number; y: number; z: number }; readonly hip: number; /** Limbs are measured against this. */ readonly limb: number; private rows: Row[]; private belly: number; private bust: number;
+  readonly shoulder: { x: number; y: number; z: number }; readonly hip: number; /** How wide the collar is. */ readonly neck: number; /** Limbs are measured against this. */ readonly limb: number; private rows: Row[]; private belly: number; private bust: number;
   constructor(readonly build: Build) {
-    const { woman, size } = build, k = size - 1, wide = 1 + k * (k > 0 ? 0.1 : 0.07), deep = 1 + k * (k > 0 ? 0.13 : 0.09), t = (y: number) => 1 - ss(143, 152, y);
-    this.rows = (woman ? WOMAN : MAN).map(([y, w, d, z]) => [y, w * (1 + (wide - 1) * (y > 138 ? 0.55 : 1) * t(y)), d * (1 + (deep - 1) * t(y)), z]); this.belly = size > 1 ? 2.6 : size ? 0.5 : 0; this.bust = woman ? 1.5 + k * 0.4 : 0;
-    this.shoulder = { x: (woman ? 15.6 : 17.4) + k * 0.7, y: 144.6, z: -2.4 }; this.hip = (woman ? 8.4 : 8.1) + Math.max(0, k) * 0.7; this.limb = (woman ? 0.9 : 1) * (1 + k * 0.08);
+    const { woman, size } = build, k = size - 1, wide = 1 + k * (k > 0 ? 0.17 : 0.11), deep = 1 + k * (k > 0 ? 0.24 : 0.13), t = (y: number) => 1 - ss(143, 152, y);
+    this.rows = (woman ? WOMAN : MAN).map(([y, w, d, z]) => [y, w * (1 + (wide - 1) * (y > 138 ? 0.55 : 1) * t(y)), d * (1 + (deep - 1) * t(y)), z]); this.belly = size > 1 ? 4.6 : size ? 0.5 : 0; this.bust = woman ? 1.5 + k * 0.4 : 0;
+    this.neck = woman ? 0.9 : 1; this.shoulder = { x: (woman ? 15.2 : 17.2) + k * 1.1, y: woman ? 143.9 : 144.6, z: -2.4 }; this.hip = (woman ? 8.4 : 8.1) + Math.max(0, k) * 1.2; this.limb = (woman ? 0.9 : 1) * (1 + k * (k > 0 ? 0.14 : 0.1));
   }
   private section(y: number) {
     const R = this.rows; let i = 0; while (i < R.length - 2 && R[i + 1]![0] < y) i++; const p = (k: number) => R[Math.min(R.length - 1, Math.max(0, k))]!, a = p(i), b = p(i + 1), t = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0]))), o = p(i - 1), q = p(i + 2);

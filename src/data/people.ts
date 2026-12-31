@@ -1,33 +1,38 @@
 // Who you are, who you love, and what the Ministry has on file about both.
 import { NAMES } from './names';
 
-export interface Person { name: string; face: number; tone: number; age: number; iris: number; hair: number; shave: number; seed: number }
+export interface Person { name: string; face: number; tone: number; age: number; iris: number; hair: number; shave: number; /** 1 for a woman. */ madam: number; build: number; bun: number; seed: number }
 export interface Option { label: string; value: number }
 export const TONES: Option[] = [{ label: 'Flour', value: 0xdcb8a2 }, { label: 'Oat', value: 0xcaa68c }, { label: 'Biscuit', value: 0xb98d6b }, { label: 'Tea', value: 0xa3764f }, { label: 'Toast', value: 0x8a5c3a }, { label: 'Chestnut', value: 0x6b4226 }, { label: 'Cocoa', value: 0x5a3824 }, { label: 'Night', value: 0x4a2e20 }];
 export const AGES: Option[] = [{ label: 'Fresh', value: 0.12 }, { label: 'Worn', value: 0.55 }, { label: 'Vintage', value: 1 }];
 export const EYES: Option[] = [{ label: 'Rain', value: 0x5b7f8a }, { label: 'Tea', value: 0x6b3f18 }, { label: 'Coal', value: 0x2a1608 }, { label: 'Moss', value: 0x5a6b34 }, { label: 'Fog', value: 0x8b9298 }, { label: 'Amber', value: 0x9a6420 }];
 export const HAIR: Option[] = [{ label: 'Ink', value: 0x14100e }, { label: 'Bark', value: 0x3a2416 }, { label: 'Rust', value: 0x7a3216 }, { label: 'Straw', value: 0xa8824a }, { label: 'Ash', value: 0x77726c }];
 export const SHAVES: Option[] = [{ label: 'Shaved', value: 0 }, { label: 'Forgot', value: 0.65 }, { label: 'Gave up', value: 1 }];
+/** Who the letters are addressed to. */
+export const ADDRESS: Option[] = [{ label: 'Sir', value: 0 }, { label: 'Madam', value: 1 }];
+/** The first is what everybody is assumed to be. Values are sizes in view/cut.ts. */
+export const BUILDS: Option[] = [{ label: 'Regulation', value: 1 }, { label: 'Lamppost', value: 0 }, { label: 'Kiosk', value: 2 }];
+export const BUNS: Option[] = [{ label: 'Tight', value: 0 }, { label: 'Severe', value: 1 }, { label: 'Load-bearing', value: 2 }];
 export const FACES = 8;
 const GIVEN = ['Obbo', 'Wend', 'Tilka', 'Morv', 'Pim', 'Yusk', 'Zella', 'Quill', 'Dov', 'Brisca', 'Hent', 'Lumi', 'Garn', 'Osk', 'Fenna', 'Mip'], FAMILY = ['Plonk', 'Grubb', 'Mumble', 'Drabb', 'Klump', 'Bleat', 'Spindle', 'Turnipson', 'Wobbe', 'Snood', 'Fidget', 'Crumb'];
 const BEFORE = ['Lighthouse keeper, inland', 'Second violin in a one-violin orchestra', 'Taster of official soup', 'Understudy for a statue', 'Librarian (the book was withdrawn)', 'Professional queue member', 'Lift operator in a bungalow', 'Weather denier, Ministry of Weather'];
 const DREAM = ['To sit down', 'To see a second kind of vegetable', 'To own a chair with a back', 'To be waved at', 'To find out what is behind the supermarket', 'A holiday, or a photograph of one'];
 const SECRET = ['Once overtook a parade', 'Has an opinion', 'Winked at a portrait', 'Knows the words to a different song', 'Kept the receipt', 'Laughed in 2009. Reason unknown', 'Is slightly taller than declared'];
 const DUTY = ['collects string', 'knits flags for smaller countries', 'is very good at waiting', 'remembers sugar', 'irons newspapers', 'has seen the sea, but does not talk about it', 'plays the spoons, with permission', 'grows a potato'];
-export interface Relative { role: string; name: string; habit: string; hat: 'scarf' | 'flat' | 'bobble' | 'goat'; mix: number; age: number; grey: number; shave: number; hatColor: number }
+export interface Relative { role: string; name: string; habit: string; hat: 'scarf' | 'flat' | 'bobble' | 'goat'; mix: number; age: number; grey: number; shave: number; hatColor: number; woman?: boolean }
 
 export function seeded(seed: number) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const deal = <T>(r: () => number, a: readonly T[]) => { const q = [...a]; return () => q.splice(Math.floor(r() * q.length), 1)[0]!; };
 const pick = <T>(r: () => number, a: readonly T[]) => a[Math.floor(r() * a.length)]!;
 export const randomName = (r: () => number = Math.random) => `${pick(r, GIVEN)} ${pick(r, FAMILY)}`;
-export function randomPerson(r: () => number = Math.random): Person { const n = (a: readonly unknown[]) => Math.floor(r() * a.length); return { name: randomName(r), face: Math.floor(r() * FACES), tone: n(TONES), age: n(AGES), iris: n(EYES), hair: n(HAIR), shave: n(SHAVES), seed: Math.floor(r() * 1e9) }; }
+export function randomPerson(r: () => number = Math.random): Person { const n = (a: readonly unknown[]) => Math.floor(r() * a.length); return { name: randomName(r), face: Math.floor(r() * FACES), tone: n(TONES), age: n(AGES), iris: n(EYES), hair: n(HAIR), shave: n(SHAVES), madam: n(ADDRESS), build: n(BUILDS), bun: n(BUNS), seed: Math.floor(r() * 1e9) }; }
 export function dossier(p: Person) { const r = seeded(p.seed + 5); return [['Previous post', pick(r, BEFORE)], ['Ambition', pick(r, DREAM)], ['Known offence', pick(r, SECRET)]] as const; }
 /** Four relatives and a goat. The faces are half yours. */
 export function family(p: Person): Relative[] {
   const r = seeded(p.seed + 77), given = deal(r, GIVEN.filter(g => !p.name.startsWith(g))), habit = deal(r, DUTY), other = deal(r, Array.from({ length: FACES }, (_, i) => i).filter(i => i !== p.face)), last = p.name.trim().split(/\s+/).slice(1).join(' ') || p.name.trim();
   return [
-    { role: 'Grandmother', name: `${given()} ${last}`, habit: habit(), hat: 'scarf', mix: other(), age: 1, grey: 1, shave: 0, hatColor: 0x9e3450 }, { role: 'Uncle', name: `${given()} ${last}`, habit: habit(), hat: 'flat', mix: other(), age: 1, grey: 0.6, shave: 1, hatColor: 0x5b5148 },
-    { role: 'Sister', name: `${given()} ${last}`, habit: habit(), hat: 'scarf', mix: other(), age: 0.15, grey: 0, shave: 0, hatColor: 0x3f6470 }, { role: 'Cousin', name: `${given()} ${last}`, habit: habit(), hat: 'bobble', mix: other(), age: 0.3, grey: 0, shave: 0.6, hatColor: 0x9e3450 }, { role: 'Goat', name: 'Deputy', habit: 'is the only one with a pension', hat: 'goat', mix: 0, age: 0, grey: 0, shave: 0, hatColor: 0 },
+    { role: 'Grandmother', name: `${given()} ${last}`, habit: habit(), hat: 'scarf', mix: other(), age: 1, grey: 1, shave: 0, hatColor: 0x9e3450, woman: true }, { role: 'Uncle', name: `${given()} ${last}`, habit: habit(), hat: 'flat', mix: other(), age: 1, grey: 0.6, shave: 1, hatColor: 0x5b5148 },
+    { role: 'Sister', name: `${given()} ${last}`, habit: habit(), hat: 'scarf', mix: other(), age: 0.15, grey: 0, shave: 0, hatColor: 0x3f6470, woman: true }, { role: 'Cousin', name: `${given()} ${last}`, habit: habit(), hat: 'bobble', mix: other(), age: 0.3, grey: 0, shave: 0.6, hatColor: 0x9e3450 }, { role: 'Goat', name: 'Deputy', habit: 'is the only one with a pension', hat: 'goat', mix: 0, age: 0, grey: 0, shave: 0, hatColor: 0 },
   ];
 }
 

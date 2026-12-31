@@ -1,0 +1,3 @@
+- The form now asks how to address you. Women may also stand in the road: stern faces, a bun under the cap, and a uniform cut to fit.
+- Three builds: Regulation, Lamppost and Kiosk. The movements are the same for everybody.
+- Your grandmother and your sister no longer look like your uncle in a scarf.

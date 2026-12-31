@@ -35,8 +35,9 @@ export class FaceData {
   }
 
   /** The same head with another person's bones. `offsets` moves each scan point, in centimetres. */
-  variant(offsets: Float32Array): FaceData {
+  variant(offsets: Float32Array, shape?: (p: THREE.Vector3) => THREE.Vector3): FaceData {
     const base = this.base.slice(), h: Header = structuredClone(this.head); for (let i = 0; i < this.weld.length; i++) for (let k = 0; k < 3; k++) base[i * 3 + k]! += offsets[this.weld[i]! * 3 + k]!;
+    if (shape) { const p = new THREE.Vector3(); for (let i = 0; i < base.length; i += 3) shape(p.fromArray(base, i)).toArray(base, i); }
     if (!this.marks.length) this.marks = h.landmarks.map(l => this.nearest(...l)); h.landmarks = this.marks.map(v => [base[v * 3]!, base[v * 3 + 1]!, base[v * 3 + 2]!]);
     for (const [eye, part] of [['eyeL', 'scleraL'], ['eyeR', 'scleraR']] as const) { const r = this.groups.get(part)!, d = [0, 0, 0]; for (let i = r.start; i < r.start + r.count; i++) for (let k = 0; k < 3; k++) d[k]! += offsets[this.weld[this.index[i]!]! * 3 + k]! / r.count; h[eye] = [h[eye][0] + d[0]!, h[eye][1] + d[1]!, h[eye][2] + d[2]!]; }
     return new FaceData(this.buf, h, this.at, base);
