@@ -23,6 +23,8 @@ await hear('holding a pose', `game.shift.turn(2); ${empty}; game.shift.begin(['d
 await hear('a bee in the air', "game.shift.bees[0].arrive()", r => r.tune === 'bee' && r.tones > 30 && r.both > 0.06, 1200);
 await hear('the ship that is not there', `${empty}; game.sound.ship()`, r => !r.tune && r.both > 0.06, 1200);
 await hear('the anthem', `${empty}; game.shift.begin(['out', 'salute']); game.shift.anthem = true`, r => r.tune === 'anthem' && r.tones > 8 && r.both > 0.06);
+await hear('the exercises', `${empty}; game.shift.anthem = false; game.shift.exercise('L R L R L R . . L R L R', 120)`, r => r.tune === 'rest' && r.tones > 8 && r.both > 0.05);
+await hear('a clap for a good streak', `${empty}; game.shift.routine = null; game.sound.clap(8)`, r => !r.tune || r.both > 0.01, 200);
 await hear('the pause screen', "document.getElementById('pauseBtn').click()", r => !r.tune && r.both < 0.03, 2600);
 await hear('orchestra sent home', `document.getElementById('music').click(); document.getElementById('resume').click(); ${empty}; game.shift.begin(['down', 'down']); game.shift.silence = 60`, r => !r.tune && r.tones === 0, 2600);
 await b.close(); console.log(bad ? `${bad} problems` : 'EVERYTHING CAN BE HEARD'); process.exit(bad ? 1 : 0);

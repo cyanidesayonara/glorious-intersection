@@ -46,6 +46,14 @@ export class Sound {
   /** `side` counts clockwise from the front, as the conductor stands. */
   horn(seed = 0, side = 0) { const f = [392, 330, 440, 294][seed % 4], pan = [0, 0.85, 0, -0.85][side], far = side === 2 ? 0.6 : 1; this.tone(f, 0.32, 'square', 0.05 * far, f, 0, pan); this.tone(f * 1.26, 0.32, 'square', 0.045 * far, f * 1.26, 0, pan); }
   whistle() { for (let i = 0; i < 9; i++) this.tone(2350 + (i % 2) * 170, 0.05, 'sine', 0.16, 2300 + (i % 2) * 170, i * 0.045); }
+  /** What is left when there is no breath. */
+  puff() { this.hiss(0.16, 2100, 0.16); this.tone(1500, 0.05, 'sine', 0.03, 900); }
+  achoo() { this.hiss(0.34, 700, 0.1, 'bandpass'); this.tone(300, 0.3, 'triangle', 0.08, 520); this.hiss(0.32, 1700, 0.9, 'bandpass', 0.34); this.tone(460, 0.22, 'sawtooth', 0.2, 120, 0.34); }
+  /** A boot on the beat, and the whole nation clapping, which is a small sound. */
+  step() { this.hiss(0.05, 900, 0.35, 'lowpass'); this.tone(150, 0.06, 'triangle', 0.16, 70); }
+  clap(streak = 0) { this.step(); this.hiss(0.05, 2400, 0.4, 'highpass'); this.tone(784 * 2 ** (Math.min(12, streak % 13) / 12), 0.07, 'triangle', 0.07); }
+  /** Six strings and one bent pin: the prize for a perfect shift. */
+  pin() { this.tone(2100, 0.05, 'triangle', 0.09, 2000); this.tone(2600, 0.09, 'triangle', 0.05, 2500, 0.13); this.tone(2350, 0.05, 'triangle', 0.03, 2300, 0.24); }
   snap() { this.hiss(0.09, 1500, 0.22); this.tone(190, 0.05, 'triangle', 0.14, 90); }
   heel() { this.tone(120, 0.05, 'square', 0.1, 60); this.tone(150, 0.05, 'square', 0.12, 70, 0.1); }
   crash() { this.hiss(0.7, 900, 0.8, 'lowpass'); this.tone(90, 0.4, 'sawtooth', 0.25, 30); for (let i = 0; i < 6; i++) this.tone(700 + Math.random() * 1600, 0.12, 'triangle', 0.07, 400, 0.08 + i * 0.09); }

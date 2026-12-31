@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { brass, cloth, cord, patent, surface } from './cloth';
 import { live, weld } from './weld';
 
-export const SHOULDER = { x: 19.5, y: 146, z: -2 }, UPPER = 30, FORE = 28, HEAD_Y = 169.5;
+export const SHOULDER = { x: 19.5, y: 146, z: -2 }, UPPER = 30, FORE = 28, HEAD_Y = 169.5, HIP = 62;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Half-width, half-depth and forward offset of the coat at each height, from hem to collar. */
@@ -67,7 +67,7 @@ class Sleeve {
 
 export interface UniformColors { coat: number; trim: number }
 export class Body {
-  readonly root = new THREE.Group(); readonly gloves: [Glove, Glove]; private sleeves: [Sleeve, Sleeve]; private cuffs: THREE.Group[] = []; private boards: THREE.Group[] = []; readonly hand: [THREE.Vector3, THREE.Vector3] = [V(0, 0, 0), V(0, 0, 0)];
+  readonly root = new THREE.Group(); readonly gloves: [Glove, Glove]; private sleeves: [Sleeve, Sleeve]; private cuffs: THREE.Group[] = []; private boards: THREE.Group[] = []; private legs: THREE.Group[] = []; readonly hand: [THREE.Vector3, THREE.Vector3] = [V(0, 0, 0), V(0, 0, 0)];
   constructor(glove: ArrayBuffer, colors: UniformColors, moves = true) {
     const wool = cloth(colors.coat, 'twill', 14, 0.8), trim = cloth(colors.trim, 'felt', 2, 0.6), gold = new THREE.MeshStandardMaterial({ color: 0xe0aa3e, metalness: 0.85, roughness: 0.36 }), black = patent(), br = brass(); wool.side = trim.side = THREE.DoubleSide;
     const add = (g: THREE.BufferGeometry, m: THREE.Material, at?: THREE.Vector3, to: THREE.Object3D = this.root) => { const o = new THREE.Mesh(g, m); if (at) o.position.copy(at); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
@@ -99,10 +99,11 @@ export class Body {
       const fr = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 4.2, 4, 8), gold, 54), m4 = new THREE.Matrix4(); for (let i = 0; i < 54; i++) { const a = -1.75 + (i / 53) * 3.5; m4.makeRotationFromEuler(new THREE.Euler(Math.sin(a * 7) * 0.05, 0, s * (0.36 + 0.14 * Math.cos(a)))); m4.setPosition(s * (5.2 + Math.cos(a) * 4.9), -2.3, Math.sin(a) * 5.3); fr.setMatrixAt(i, m4); } fr.castShadow = true; g.add(fr);
     }
     for (const [dy, dz] of [[0, 0], [6, 1.5]]) this.root.add(cord(new THREE.CatmullRomCurve3([V(-15.5, 147, 5), V(-14.5, 137 - dy!, 14 + dz!), V(-9, 129 - dy!, 16.2 + dz!), V(-4.2, 131 - dy! * 0.4, 16.8), V(-3.2, 137, 15.6)]), 0.42, 26, gold, 140));
-    // Trousers and boots.
+    // Trousers and boots, hung from the hip: on Sundays they kick.
     for (const s of [-1, 1]) {
-      add(surface(40, 24, (u, v, o) => { const a = u * Math.PI * 2, y = 6 + v * 60, r = 5.4 + 3 * ss(12, 34, y) - 0.9 * ss(38, 48, y) + 3 * ss(48, 62, y) + 0.12 * Math.sin(y * 2 + Math.sin(a) * 2) * ss(18, 9, y); o.set(s * (9.5 + v * 0.8) + Math.sin(a) * r, y, -1.5 + Math.cos(a) * r * 1.06 + (1 - v) * 0.5 + Math.sin(y * 1.1) * 0.25 * ss(20, 10, y)); }), Object.assign(patent(), { side: THREE.DoubleSide }));
-      const foot = add(surface(40, 16, (u, v, o) => { const a = u * Math.PI * 2, f = Math.max(0, Math.cos(a)), t = Math.sin((v * Math.PI) / 2); o.set(s * 9.8 + Math.sin(a) * 5.3 * Math.cos(t * 1.3) * (1 - 0.12 * f), 0.6 + t * (9 - 4.2 * f), 1 + Math.cos(a) * (f ? 17.5 : 7.4) * Math.cos(t * 1.25)); }), black); foot.scale.set(1, 1, 1);
+      const leg = live(new THREE.Group()), hip = new THREE.Group(); leg.position.set(s * 9.5, HIP, -1.5); hip.position.set(-s * 9.5, -HIP, 1.5); leg.add(hip); this.root.add(leg); this.legs[s > 0 ? 0 : 1] = leg;
+      add(surface(40, 24, (u, v, o) => { const a = u * Math.PI * 2, y = 6 + v * 60, r = 5.4 + 3 * ss(12, 34, y) - 0.9 * ss(38, 48, y) + 3 * ss(48, 62, y) + 0.12 * Math.sin(y * 2 + Math.sin(a) * 2) * ss(18, 9, y); o.set(s * (9.5 + v * 0.8) + Math.sin(a) * r, y, -1.5 + Math.cos(a) * r * 1.06 + (1 - v) * 0.5 + Math.sin(y * 1.1) * 0.25 * ss(20, 10, y)); }), Object.assign(patent(), { side: THREE.DoubleSide }), undefined, hip);
+      const foot = add(surface(40, 16, (u, v, o) => { const a = u * Math.PI * 2, f = Math.max(0, Math.cos(a)), t = Math.sin((v * Math.PI) / 2); o.set(s * 9.8 + Math.sin(a) * 5.3 * Math.cos(t * 1.3) * (1 - 0.12 * f), 0.6 + t * (9 - 4.2 * f), 1 + Math.cos(a) * (f ? 17.5 : 7.4) * Math.cos(t * 1.25)); }), black, undefined, hip); foot.scale.set(1, 1, 1);
     }
     const kid = cloth(0xf1eee6, 'felt', 1, 0.45); kid.sheen = 0.3; kid.roughness = 0.75; this.sleeves = [new Sleeve(wool), new Sleeve(wool)]; this.gloves = [new Glove(glove, true, kid), new Glove(glove, false, kid)];
     for (const i of [0, 1]) {
@@ -111,6 +112,11 @@ export class Body {
       add(surface(48, 8, (u, v, o) => { const a = u * Math.PI * 2, r = 3.1 + 2.0 * v ** 1.4; o.set(Math.sin(a) * r, -1.2 + v * 4.6, Math.cos(a) * r * 1.08); }), Object.assign(cloth(0xf1eee6, 'felt', 1, 0.4), { side: THREE.DoubleSide }), undefined, c);
     }
     if (moves) weld(this.root);
+  }
+
+  /** How far each leg is kicked, his own left first, and how deep he squats. 0 to 1. The feet stay on the ground. */
+  stance(left: number, right: number, squat: number) {
+    const low = squat * 21; this.root.position.y = -low; [left, right].forEach((k, i) => { const g = this.legs[i]!, s = i ? -1 : 1; g.position.y = HIP + low; g.rotation.set(-k * 0.75, 0, s * (k * 0.62 + squat * 0.2)); g.scale.y = 1; }); return low;
   }
 
   /**

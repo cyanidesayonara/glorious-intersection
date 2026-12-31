@@ -3,6 +3,7 @@ import { DAYS, level } from '../src/data/days';
 import type { Places, Vec } from '../src/sim/bee';
 import { readPose, Shift, type Act, type Hands, type PhotoKind, type Pose, type Reporter } from '../src/sim/shift';
 import { Traffic } from '../src/sim/traffic';
+import { dancer } from './dance';
 
 function rng(seed: number) { let a = seed; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; }
 const places: Places = { site: (_, o) => Object.assign(o, { x: 0, y: 2.2, z: -0.2 }), head: o => Object.assign(o, { x: 0, y: 2.2, z: 0 }) as Vec };
@@ -12,15 +13,15 @@ const AIM: Record<Pose, [number, number]> = { out: [1, 0], up: [0, 1], salute: [
 /** Plays a day like a careful person: corrects drift late, faces cars, swats when unseen. */
 function play(day: number, seed: number, skill: 'good' | 'clumsy' | 'idle', listen: (r: Reporter) => Reporter = r => r, meet: (s: Shift) => void = () => {}) {
   const { log, out } = reporter(), s = new Shift(DAYS[day]!.script, places, listen(out), rng(seed), level(day)), slow = skill === 'clumsy', luck = rng(seed + 9), sticks = [{ x: 0, y: 0 }, { x: 0, y: 0 }], speed = [0, 0], acts = new Set<Act>(), dt = 1 / 60; let think = 0, aim = [0, 0];
-  const hands: Hands = { sticks, speed, drift: 1, take: a => acts.delete(a) }; let want: [Pose, Pose] = ['down', 'down']; meet(s);
+  const hands: Hands & { smile: number } = { sticks, speed, drift: 1, take: a => acts.delete(a), smile: 0 }, dance = dancer(acts, () => slow ? (luck() - 0.5) * 0.5 : 0); let want: [Pose, Pose] = ['down', 'down']; meet(s);
   while (!s.over && !s.cone && s.t < 400) {
     if (skill !== 'idle') {
-      if ((think -= dt) <= 0) {
+      hands.smile = s.mood === 'smile' && (s.watch || s.returning) ? 1 : 0; if (s.routine) { const d = dance(s.routine); want = d.want; hands.smile = d.smile; } else if ((think -= dt) <= 0) {
         think = slow ? 0.45 + luck() * 0.9 : 0.25; aim = slow ? [(luck() - 0.5) * 0.95, (luck() - 0.5) * 0.95] : [0, 0]; const slip = slow && luck() < 0.07; const z = s.demand ?? (s.hintZones?.every(p => p) ? s.hintZones as [Pose, Pose] : null);
         if (z) { want = [...z]; if (s.heading && !s.demand) acts.add('turnR'); }
         else { const inside = s.traffic.cars.filter(c => !c.wreck && c.committed && c.d > -14), ax = inside[0] ? inside[0].from % 2 : -1, q = s.traffic.cars.filter(c => !c.committed && !c.wreck && c.d < 60).sort((a, b) => b.wait - a.wait || a.d - b.d).find(c => (ax < 0 || c.from % 2 === ax || slow && luck() < 0.12) && !s.walkers.some(w => !w.fallen && w.side % 2 === c.from % 2 && !(slow && luck() < 0.1))); want = ['down', 'down']; if (q) { const rel = (q.from - s.heading + 4) % 4; if (rel === 3) want[0] = 'out'; else if (rel === 1) want[1] = 'out'; else if (!inside.length) acts.add('turnR'); } }
         if (slip) want.reverse();
-        if (s.bee.state === 'land' && (!s.watch || slow && luck() < 0.06)) acts.add('swat');
+        if ((s.bee.state === 'land' || s.itch.level > 0.15) && (!s.watch || slow && luck() < 0.06)) acts.add('swat');
       }
       want.forEach((p, i) => { const [x0, y0] = AIM[p], ca = Math.cos(aim[i]!), sa = Math.sin(aim[i]!), x = x0 * ca - y0 * sa, y = x0 * sa + y0 * ca, tx = i ? x : -x, st = sticks[i]!, a = s.arms[i]!, m = Math.hypot(a.x, a.y) > 0.4 && p !== 'down', ex = m ? tx - a.x : tx - st.x, ey = m ? y - a.y : y - st.y, k = Math.min(1, dt * (s.gym ? 9 : slow ? 4 : 5)); const nx = st.x + ex * k, ny = st.y + ey * k, l = Math.max(1, Math.hypot(nx, ny)); speed[i]! += (Math.hypot(nx / l - st.x, ny / l - st.y) / dt - speed[i]!) * 0.2; st.x = nx / l; st.y = ny / l; });
     }

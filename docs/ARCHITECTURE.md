@@ -8,6 +8,12 @@
 
 **A shift** (`sim/shift.ts`) runs a generator from `data/days.ts`. A script says things, spawns cars, demands poses and waits. The shift reports what happened through `Reporter`; it never plays a sound itself. `level` (0 to 1 across the sixteen shifts) scales drift, statue timing, patience, penalties and how much a bee tolerates.
 
+**The routine** (`sim/routine.ts`) is the dance on Compulsory Rest. `DRILL` in `data/days.ts` writes it in a small notation, one word a beat, explained above `Routine.plan`. Buttons are judged by their distance to the beat, arms by where they are once it has come, because an arm needs time to travel. The music follows the beat of the sim, never the other way round. `app/lane.ts` draws the cards and `view/troupe.ts` the citizens who copy.
+
+**Urges** (`sim/urges.ts`): the smile tires, the nose itches, the breath runs out. An itch waits just short of a sneeze until there have been 1.6 unseen seconds to scratch it, so it can never cost a mark that nobody could avoid.
+
+**Marks and prizes:** `stats.marks` counts offences that were named on the screen. Horns are not marks. None at all wins the prize of the shift (`data/prizes.ts`), kept in the save as `prizes`.
+
 **World** (`app/world.ts`) reads the shift every frame and moves the models. It answers one question for the sim: where the nose, gloves and hat are, so the bee can land on them.
 
 **His gaze:** `Shift.watch` and `Shift.returning` decide it. The arch sign (`view/gazeSign.ts`), the eyes and beam (`view/statue.ts`) and the label (`app/hud.ts`) only show it, and must always agree.
@@ -15,6 +21,8 @@
 **The coach** (`data/coach.ts`) stands behind the player on the first two shifts. When nothing moves for a few seconds it says what to do, and keeps saying it until that car has gone. `tests/coach.test.ts` plays newcomers who know only what the hints say; any change to First Day must still get them through.
 
 **Sound** has no files: `audio/audio.js` makes noises, `audio/music.js` plays the scores a moment ahead of time and must be updated every frame. Each road has its own engine, placed where the car is, so fog can be worked by ear. `node tools/listen.mjs` measures that everything which should be heard can be; no other test would notice silence.
+
+**Rumble** (`app/rumble.ts`): the sim names what happened (`Bump`), `PATTERNS` says how each feels, and `app/feel.ts` reads what goes on all the time, like a heavy arm or a bee. The two are mixed into four motors: heavy, light, left trigger, right trigger. Triggers without motors are felt in the grips instead. A browser ends an effect when the next one starts, so everything is sent in short slices.
 
 **The rehearsal** (`World.rehearse`) draws everything once behind the loading screen, so that no shader is prepared in the middle of a shift.
 

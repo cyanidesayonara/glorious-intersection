@@ -10,15 +10,20 @@
 - Names: the State of Inertia, its capital Standstill, General Gridlock, The Stationary Times, and Admiral Bubbles. All of them live in `src/data/names.ts`.
 - Listen to the orchestra. It was silent in every version before this one, so nobody has heard it yet. Is it funny, too loud, too much? Would a recorded one be funnier?
 - Cars now have engines, heard from their side. Do they help in No Fog, or only annoy?
-- The whistle is free and calms every driver. Should it cost something, or run out of breath?
+- The smile: 17 seconds of cheeks and 3 of rest. Is it tense or a chore? Is the left trigger the right place for it?
+- Compulsory Rest: can a person learn six limbs in under two minutes? Tempo runs from 92 to 124 beats a minute, a button may be 0.21 seconds off and an arm 0.34 late. Do you watch the cards or the body?
+- The itch and the empty whistle: noticed in time, or only once it is too late?
+- Every event now has its own rumble. Which can you tell apart with your eyes closed? Trigger motors have only met a pretend controller.
+- Lost dignity comes back more slowly and later shifts bring more cars. Bots with ordinary hands end between 56 and 100. Is that hard enough, or too much?
 - Firefox on Linux with a controller: the order of its sticks and triggers is taken from how the system numbers them, and has never met a real one.
 - Battery saving on a real phone: the picture should soften for some seconds, notice that it does not help, and turn sharp again.
 - Phone motion, on a real phone (OnePlus 12, Chrome): never tried on one. Is 40 degrees right sitting and 90 standing? Does a flick always swat, and never by accident? Does working the arms with the thumbs anger the bee? All the numbers are at the top of `src/app/motion.ts`.
 
 ## Next
 
-1. Tune from the first playtest (especially fog, blackout, rain, salute feel, rumble, and phone motion).
-2. Desktop build with working rumble everywhere.
+1. Tune from the first playtest (especially the dance, the smile, fog, blackout, rain, salute feel, rumble, and phone motion).
+2. New tricks when a shift is worked again, a face mask, saluting while directing, and Overtime without end.
+3. Desktop build with working rumble everywhere.
 
 ## Ideas
 

@@ -21,9 +21,9 @@
   <div><h1>Glorious Intersection</h1><p>You are Traffic Conductor No. 7 in the State of Inertia. There are hardly any cars, the statue sees everything, and that is a bee.</p>
   <div class="go"><button class="main" id="start">Apply for the post</button><button id="renew" hidden>Apply as somebody else</button></div></div>
   <div id="how">
-    <span class="pad"><kbd>Left stick</kbd> left arm</span><span class="pad"><kbd>Right stick</kbd> right arm</span><span class="pad"><kbd>LB</kbd><kbd>RB</kbd> turn</span><span class="pad"><kbd>A</kbd> swat</span><span class="pad"><kbd>RT</kbd> whistle</span>
-    <span class="ps"><kbd>Left stick</kbd> left arm</span><span class="ps"><kbd>Right stick</kbd> right arm</span><span class="ps"><kbd>L1</kbd><kbd>R1</kbd> turn</span><span class="ps"><kbd>Cross</kbd> swat</span><span class="ps"><kbd>R2</kbd> whistle</span>
-    <span class="keys"><kbd data-keys="KeyW KeyA KeyS KeyD">WASD</kbd> left arm</span><span class="keys"><kbd>Arrows</kbd> right arm</span><span class="keys"><kbd data-keys="KeyQ">Q</kbd><kbd data-keys="KeyE">E</kbd> turn</span><span class="keys"><kbd>Space</kbd> swat</span><span class="keys"><kbd data-keys="KeyF">F</kbd> whistle</span>
+    <span class="pad"><kbd>Left stick</kbd> left arm</span><span class="pad"><kbd>Right stick</kbd> right arm</span><span class="pad"><kbd>LB</kbd><kbd>RB</kbd> turn</span><span class="pad"><kbd>A</kbd> swat</span><span class="pad"><kbd>RT</kbd> whistle</span><span class="pad"><kbd>LT</kbd> smile</span>
+    <span class="ps"><kbd>Left stick</kbd> left arm</span><span class="ps"><kbd>Right stick</kbd> right arm</span><span class="ps"><kbd>L1</kbd><kbd>R1</kbd> turn</span><span class="ps"><kbd>Cross</kbd> swat</span><span class="ps"><kbd>R2</kbd> whistle</span><span class="ps"><kbd>L2</kbd> smile</span>
+    <span class="keys"><kbd data-keys="KeyW KeyA KeyS KeyD">WASD</kbd> left arm</span><span class="keys"><kbd>Arrows</kbd> right arm</span><span class="keys"><kbd data-keys="KeyQ">Q</kbd><kbd data-keys="KeyE">E</kbd> turn</span><span class="keys"><kbd>Space</kbd> swat</span><span class="keys"><kbd data-keys="KeyF">F</kbd> whistle</span><span class="keys"><kbd data-keys="KeyC">C</kbd> smile</span>
     <span class="touch">Left thumb: left arm</span><span class="touch">Right thumb: right arm</span><span class="motion">Turn yourself: he turns</span><span class="motion">Flick the phone: swat</span><span id="padstate"></span><button id="settings1" class="plain">Settings</button>
   </div>
 </section>
@@ -48,21 +48,22 @@
   <div class="go"><button class="main" id="dosback">Back to your week</button></div>
 </div></section>
 
-<section id="letter" class="screen" hidden><div class="paper"><header><small>Ministry of Family Continuity</small><h2 id="letterhead"></h2></header><canvas id="letterpic" width="1200" height="860" role="img"></canvas><p id="lettertext"></p><p class="sign">Warmly, but not too warmly,<br><b>The Ministry</b></p><div class="go"><button class="main" id="letterok">Thank the Ministry</button></div></div></section>
+<section id="letter" class="screen" hidden><div class="paper"><header><small id="letterfrom">Ministry of Family Continuity</small><h2 id="letterhead"></h2></header><canvas id="letterpic" width="1200" height="860" role="img"></canvas><p id="lettertext"></p><p class="sign">Warmly, but not too warmly,<br><b>The Ministry</b></p><div class="go"><button class="main" id="letterok">Thank the Ministry</button></div></div></section>
 
 <div id="hud">
   <div id="monitor" hidden><span>State camera 7: face</span></div><div class="zone" id="zoneL"></div><div class="zone" id="zoneR"></div>
-  <div id="top"><div id="dig"><div><span>Dignity</span><span id="pct">100</span></div><div class="track"><i id="bar"></i></div></div><div id="gaze"><i></i><span>He is looking at you</span></div></div>
+  <div id="top"><div id="dig"><div><span>Dignity</span><span id="pct">100</span></div><div class="track"><i id="bar"></i></div></div><div id="gaze"><i></i><span>He is looking at you</span></div><div class="urge" id="cheeks" hidden><span></span><i></i></div><div class="urge" id="nose" hidden><span></span><i></i></div><div class="urge" id="lungs" hidden><span></span><i></i></div></div>
+  <div id="lane" hidden><div id="belt"></div><div id="frame"></div><b id="verdict"></b><b id="streak"></b></div>
   <div id="speaker" role="status"><span id="speech"></span></div><div id="clock" hidden><b>0:34</b><span>of silence remaining</span></div><div id="pops"></div>
   <div class="chip" data-rel="3" hidden><span></span></div><div class="chip" data-rel="1" hidden><span></span></div><div id="low"><div class="chip" data-rel="2" hidden><span></span> behind you</div><div id="hint" hidden></div></div>
   <div class="stick l"><svg id="stL" viewBox="0 0 100 100"><circle class="ring" cx="50" cy="50" r="47"/><path/><circle class="rest" cx="50" cy="50" r="15"/><circle class="dot" cx="50" cy="50" r="9"/></svg><span>At rest</span></div>
   <div class="stick r"><svg id="stR" viewBox="0 0 100 100"><circle class="ring" cx="50" cy="50" r="47"/><path/><circle class="rest" cx="50" cy="50" r="15"/><circle class="dot" cx="50" cy="50" r="9"/></svg><span>At rest</span></div>
-  <div id="acts"><button data-act="turnL">Turn ↶</button><button data-act="turnR">Turn ↷</button><button data-act="swat">Swat</button><button data-act="whistle">Whistle</button><button data-act="nothing">Nothing</button></div><button id="pauseBtn">Pause</button>
+  <div id="acts"><button data-act="turnL">Turn ↶</button><button data-act="turnR">Turn ↷</button><button data-act="swat">Swat</button><button data-act="whistle">Whistle</button><button data-act="smile">Smile</button><button data-act="nothing">Nothing</button></div><button id="pauseBtn">Pause</button>
 </div>
 
 <section id="news" class="sheet" hidden><article class="paper"><header><b id="mast"></b><small>The only newspaper. The others agreed.</small></header>
   <div class="cols"><div><div id="photo"></div><h2 id="head"></h2></div><div><p id="sub"></p><dl id="stats"></dl><p id="medal"></p><ul id="notes"></ul><div class="go"><button class="main" id="newsok">Read your post</button><button id="again">Work it again</button></div></div></div></article></section>
 
-<section id="pause" class="sheet" hidden><div class="paper"><h2 id="pausehead">Paused</h2><dl id="rules"><dt>Arm out</dt><dd>that side may go</dd><dt>Arm down</dt><dd>that side waits</dd><dt>Arm up</dt><dd>everybody freezes</dd><dt>Turn</dt><dd>for cars in front or behind</dd><dt>Swat</dt><dd>the bee, unseen</dd><dt>Whistle</dt><dd>waiting drivers forgive you</dd></dl><button class="main" id="resume">Keep standing</button><button id="mute"></button><button id="music"></button><button id="rumble"></button><button id="motion" hidden></button><button id="quality"></button><button id="quit">Leave your post</button></div></section>
+<section id="pause" class="sheet" hidden><div class="paper"><h2 id="pausehead">Paused</h2><dl id="rules"><dt>Arm out</dt><dd>that side may go</dd><dt>Arm down</dt><dd>that side waits</dd><dt>Arm up</dt><dd>everybody freezes</dd><dt>Turn</dt><dd>for cars in front or behind</dd><dt>Swat</dt><dd>the bee, or an itch, unseen</dd><dt>Whistle</dt><dd>drivers forgive you, once a breath</dd><dt>Smile</dt><dd>when told, while he looks</dd></dl><button class="main" id="resume">Keep standing</button><button id="mute"></button><button id="music"></button><button id="rumble"></button><button id="motion" hidden></button><button id="quality"></button><button id="quit">Leave your post</button></div></section>
 </body>
 </html>
