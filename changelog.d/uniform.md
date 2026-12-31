@@ -1,0 +1,7 @@
+- A new uniform, for somebody who directs traffic and not for a General: blue jacket, shirt and tie, white belt and gauntlets, and your number on your back.
+- What you win for a perfect shift is pinned to your chest. There is plenty of room.
+- Trousers have knees in them, so squats look like squats.
+- The jacket hangs from the belt, opens in front and gives way to the legs. The whistle is on a cord around the neck, and swings.
+- Collars fit the necks in them, and caps close over the heads.
+- An arm that points across the body goes in front of it, and no longer through it.
+- The throat has the same skin as the face, in every complexion.

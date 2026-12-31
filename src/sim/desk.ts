@@ -1,8 +1,9 @@
 // The last job in the game. One light, two directions, forms to stamp, and a button that does nothing. It cannot be lost.
+import type { Bump } from './shift';
 import { reading } from './shift';
 import { Traffic } from './traffic';
 
-export interface DeskReport { say(t: string, secs?: number): void; hint(t: string): void; sound(n: string, a?: number): void; bump(s: number, w: number, ms: number): void; crash(x: number, z: number): void; bee(on: boolean): void }
+export interface DeskReport { say(t: string, secs?: number): void; hint(t: string): void; sound(n: string, a?: number): void; bump(kind: Bump): void; crash(x: number, z: number): void; bee(on: boolean): void }
 export interface DeskForm { title: string; stamped: boolean; age: number }
 
 const FORMS = ['PERMIT TO STAND', 'DENIAL OF FOG', 'TURNIP REQUISITION', 'SECOND CHAIR REQUEST', 'BEE TRANSFER ORDER', 'QUIET APPLAUSE'] as const;
@@ -28,21 +29,21 @@ export class Desk {
   private remark(text: string, secs: number) { if (!this.quiet) return false; this.say(text, secs); return true; }
 
   press() {
-    this.presses++; this.out.sound('click'); this.out.bump(0.25, 0.4, 90);
-    if (this.bee === 'on') { this.bee = 'gone'; this.stung = true; this.out.bee(false); this.out.hint(''); this.out.sound('sting'); this.out.bump(1, 1, 700); this.say('The bee has been promoted above you.', 5); this.t = Math.max(this.t, 52); }
+    this.presses++; this.out.sound('click'); this.out.bump('click');
+    if (this.bee === 'on') { this.bee = 'gone'; this.stung = true; this.out.bee(false); this.out.hint(''); this.out.sound('sting'); this.out.bump('sting'); this.say('The bee has been promoted above you.', 5); this.t = Math.max(this.t, 52); }
     if (this.change > 0) return; this.next = this.go === 0 ? 1 : 0; this.go = null; this.change = 1.1;
   }
 
   stamp() {
     this.out.sound('stamp');
     if (this.form && !this.form.stamped) {
-      this.form.stamped = true; this.form.age = 0; this.stamped++; this.out.bump(0.45, 0.25, 110);
+      this.form.stamped = true; this.form.age = 0; this.stamped++; this.out.bump('stamp');
       if (!this.approved) this.approved = this.remark('Approved. Nobody will read it, which is the point.', 4.5);
-    } else this.out.bump(0.18, 0.12, 60);
+    } else this.out.bump('refuse');
   }
 
   nothing() {
-    this.nothings++; this.out.sound('click'); this.out.bump(0.18, 0.28, 70);
+    this.nothings++; this.out.sound('click'); this.out.bump('nothing');
     const line = NOTHING_LINES[this.noted];
     if (line && this.nothings >= line[0] && this.bee !== 'on' && this.remark(line[1], 4.5)) this.noted++;
   }

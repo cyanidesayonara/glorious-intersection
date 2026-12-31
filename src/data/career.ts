@@ -46,7 +46,7 @@ export function recordDesk(c: Career, d: { through: number; stamped: number; not
   c.nothings += d.nothings;
 }
 
-export function commendations(c: Career, best: Record<string, number>, family: readonly Member[]): Commendation[] {
+export function commendations(c: Career, best: Record<string, number>, family: readonly Member[], prizes: readonly string[] = []): Commendation[] {
   const allFirst = DAYS.every(d => (best[d.id] ?? 0) >= 4);
   return [
     { id: 'statue', title: 'Still as a Statue', detail: 'Finish any ceremony shift with 100% dignity.', earned: c.perfectCeremony },
@@ -55,5 +55,6 @@ export function commendations(c: Career, best: Record<string, number>, family: r
     { id: 'stamp', title: 'Bureaucrat of Distinction', detail: 'Approve 3 or more forms at The Desk.', earned: c.stamped >= 3 },
     { id: 'nothing', title: 'Inspector of Nothing', detail: 'Press the Nothing button 6 times in the line of duty.', earned: c.nothings >= 6 },
     { id: 'flawless', title: 'Order of Total Stillness', detail: `Earn First Class on all ${DAYS.length} shifts.`, earned: allFirst },
+    { id: 'drawer', title: 'Owner of a Full Drawer', detail: `Win all ${DAYS.length} prizes, by working every shift without a mark.`, earned: DAYS.every(d => prizes.includes(d.id)) },
   ];
 }

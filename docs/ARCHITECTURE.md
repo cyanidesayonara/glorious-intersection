@@ -8,6 +8,12 @@
 
 **A shift** (`sim/shift.ts`) runs a generator from `data/days.ts`. A script says things, spawns cars, demands poses and waits. The shift reports what happened through `Reporter`; it never plays a sound itself. `level` (0 to 1 across the sixteen shifts) scales drift, statue timing, patience, penalties and how much a bee tolerates.
 
+**The routine** (`sim/routine.ts`) is the dance on Compulsory Rest. `DRILL` in `data/days.ts` writes it in a small notation, one word a beat, explained above `Routine.plan`. Buttons are judged by their distance to the beat, arms by where they are once it has come, because an arm needs time to travel. The music follows the beat of the sim, never the other way round. `app/lane.ts` draws the cards and `view/troupe.ts` the citizens who copy.
+
+**Urges** (`sim/urges.ts`): the smile tires, the nose itches, the breath runs out. An itch waits just short of a sneeze until there have been 1.6 unseen seconds to scratch it, so it can never cost a mark that nobody could avoid.
+
+**Marks and prizes:** `stats.marks` counts offences that were named on the screen. Horns are not marks. None at all wins the prize of the shift (`data/prizes.ts`), kept in the save as `prizes`.
+
 **World** (`app/world.ts`) reads the shift every frame and moves the models. It answers one question for the sim: where the nose, gloves and hat are, so the bee can land on them.
 
 **His gaze:** `Shift.watch` and `Shift.returning` decide it. The arch sign (`view/gazeSign.ts`), the eyes and beam (`view/statue.ts`) and the label (`app/hud.ts`) only show it, and must always agree.
@@ -16,7 +22,19 @@
 
 **Sound** has no files: `audio/audio.js` makes noises, `audio/music.js` plays the scores a moment ahead of time and must be updated every frame. Each road has its own engine, placed where the car is, so fog can be worked by ear. `node tools/listen.mjs` measures that everything which should be heard can be; no other test would notice silence.
 
+**Rumble** (`app/rumble.ts`): the sim names what happened (`Bump`), `PATTERNS` says how each feels, and `app/feel.ts` reads what goes on all the time, like a heavy arm or a bee. The two are mixed into four motors: heavy, light, left trigger, right trigger. Triggers without motors are felt in the grips instead. A browser ends an effect when the next one starts, so everything is sent in short slices.
+
 **The rehearsal** (`World.rehearse`) draws everything once behind the loading screen, so that no shader is prepared in the middle of a shift.
+
+**The uniform** (`view/uniform.ts`) is cut to measurements (`view/cut.ts`), dyed with seams and shadows (`view/dye.ts`) and hung on the same arms and legs for everybody (`view/limbs.ts`), so whoever wears it moves the same. Prizes are models on ribbon (`view/prizes.ts`), pinned on by `World.wear`. `view/body.ts` is the General's coat with all the medals, and only his statue and his car use it. No red armbands: they belong to a real country.
+
+**What lies on what:** the strap is lifted off the jacket by whatever `lies` under it, so a new layer on the chest has to be added there. `view/skirt.ts` swings the jacket below the belt away from the thighs; anything sewn to that part goes through `Skirt.add`, or it stays behind.
+
+**Necks and arms:** every collar is cut around `COLLAR` (`view/cut.ts`), and `fit` in `view/faceData.ts` draws the neck of each scan into it, with a plain `throat` where the scan ends too early. `view/reach.ts` decides where an arm goes for any position of the sticks; an arm that points across goes in front of the body. `tests/reach.test.ts` tries all of them on every build, so change it there and nowhere else.
+
+**Women** share the eight scanned faces. `finer` in `view/madam.ts` moves the bones once, when a face is made, and must leave the eyelids where they are. The same file makes the bun; `Head.grow` combs the hair towards it.
+
+**The film** after the form is `data/film.ts` (words and lengths) and `view/film.ts` (where the camera stands). `World.film` holds the current shot; portraits go through the face camera, because it brings its own lamp.
 
 **Far and near:** the road camera sees the conductor from behind, eight metres away, so `Head.distance` keeps eyes, lashes, beard and teeth on the `PEOPLE` layer and swaps the cap for a coarse copy. Shadows and the mirror follow the camera's layers, so they save the same. Photographs and menus ask for `near`. The statue and the visitor are always far: `coarsen` (`view/weld.ts`) merges points that would share a pixel. A new camera that comes close has to say so.
 

@@ -5,6 +5,7 @@ import type { Setpiece } from '../sim/shift';
 import { HALF } from './city';
 import { board } from './materials';
 import { cone } from './props';
+import { Troupe } from './troupe';
 import { live, weld } from './weld';
 
 /** World position of the crane hook where the Marshal's detached bronze head hangs on Maintenance Day. */
@@ -21,6 +22,7 @@ export class Setpieces {
   private par = new THREE.Group();
   private round = new THREE.Group();
   private dry = new THREE.Group();
+  readonly troupe = new Troupe();
   private cable: THREE.Mesh;
   private flames: THREE.Mesh[] = [];
   private mode: Setpiece = 'none';
@@ -245,7 +247,7 @@ export class Setpieces {
       // Fastened to the road side of the lamp post (17.5 out, see city.ts). Behind it, the post hides the words.
       ns.position.set(sx * (HALF + 1.6), 3.1, sz * 17.2); if (sz > 0) ns.rotation.y = Math.PI; D.add(ns);
     }
-    weld(D); D.visible = false; this.root.add(D);
+    weld(D); D.visible = false; this.root.add(D, this.troupe.root);
   }
 
   set(mode: Setpiece) {
@@ -255,7 +257,7 @@ export class Setpieces {
     this.exch.visible = mode === 'exchange';
     this.par.visible = mode === 'parade';
     this.round.visible = mode === 'roundabout';
-    this.dry.visible = mode === 'drought';
+    this.dry.visible = mode === 'drought'; this.troupe.root.visible = mode === 'rest'; if (mode === 'rest') this.troupe.reset();
   }
 
   update(t: number) {

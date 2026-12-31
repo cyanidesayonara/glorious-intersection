@@ -1,0 +1,7 @@
+- Some days the General wants a smile. Hold it while he looks, rest your cheeks while he does not, and never smile at a funeral.
+- Your nose itches in the fog, the dark and the drought. Scratch it while he looks away, or it becomes a sneeze.
+- The whistle has one breath in it, and needs longer to fill as the weeks go on.
+- Compulsory Rest is now a dance by order: cards arrive on the beat for arms, legs, squats, smiles and the whistle, and some were ordered by nobody. Seventeen cardboard citizens copy you.
+- Later shifts bring more cars, and lost dignity comes back more slowly.
+- A shift without a single mark wins a prize, in proportion to the budget. Please be grateful.
+- Controllers: the smile is on the left trigger, and everything that happens now feels different, down to a horn on its own side and motors in the triggers where there are any.

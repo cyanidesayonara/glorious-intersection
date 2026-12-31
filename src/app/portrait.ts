@@ -4,13 +4,14 @@ import { HAIR, TONES, EYES, type Member, type Person, type Relative } from '../d
 import type { FaceData } from '../view/faceData';
 import { Head, type HeadMaps } from '../view/head';
 import { bytes } from '../view/fetching';
+import { finer } from '../view/madam';
 import { PEOPLE, type Stage } from '../view/stage';
 
 export class Cast {
   constructor(private base: FaceData, private raw: Int16Array, private n: number, private scale: number) {}
   static async load(url: string, base: FaceData) { const b = await bytes(url), v = new DataView(b); return new Cast(base, new Int16Array(b, 12), v.getUint32(4, true), v.getFloat32(8, true)); }
   /** A face, or half of one and half of another. */
-  make(a: number, b = a, k = 0): FaceData { const L = this.n * 3, o = new Float32Array(L), A = a * L, B = b * L; for (let i = 0; i < L; i++) o[i] = (this.raw[A + i]! * (1 - k) + this.raw[B + i]! * k) * this.scale; return this.base.variant(o); }
+  make(a: number, b = a, k = 0, woman = false, neck = 0): FaceData { const L = this.n * 3, o = new Float32Array(L), A = a * L, B = b * L; for (let i = 0; i < L; i++) o[i] = (this.raw[A + i]! * (1 - k) + this.raw[B + i]! * k) * this.scale; return this.base.variant(o, woman ? finer : undefined, neck); }
 }
 const OVALS = [[345, 212, 1], [855, 212, 1], [235, 610, 0.95], [600, 610, 0.95], [965, 610, 0.95]] as const, RX = 142, RY = 158;
 
@@ -23,7 +24,7 @@ export class Album {
     for (const [i, r] of rel.entries()) { progress(i); await new Promise(f => setTimeout(f, 20)); this.prints.push(r.hat === 'goat' ? goat() : this.sit(p, r)); }
   }
   private sit(p: Person, r: Relative) {
-    const data = this.cast.make(p.face, r.mix, 0.55), head = new Head(data, this.maps, { tone: TONES[p.tone]!.value, iris: EYES[(p.iris + (r.role === 'Uncle' ? 1 : 0)) % EYES.length]!.value, hair: HAIR[p.hair]!.value, grey: r.grey, age: r.age, stubble: r.shave, hat: r.hat as 'scarf' | 'flat' | 'bobble', hatColor: r.hatColor }, { crown: 0, band: 0 });
+    const data = this.cast.make(p.face, r.mix, 0.55, r.woman), head = new Head(data, this.maps, { tone: TONES[p.tone]!.value, iris: EYES[(p.iris + (r.role === 'Uncle' ? 1 : 0)) % EYES.length]!.value, hair: HAIR[p.hair]!.value, grey: r.grey, age: r.age, stubble: r.shave, woman: r.woman, hat: r.hat as 'scarf' | 'flat' | 'bobble', hatColor: r.hatColor }, { crown: 0, band: 0 });
     const g = new THREE.Group(); g.add(head.group); g.scale.setScalar(0.01); g.rotation.y = Math.PI; g.position.set(0, 60, 0); const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, 1.5), new THREE.MeshStandardMaterial({ color: r.role === 'Cousin' ? 0x4b5a4a : r.role === 'Uncle' ? 0x3d3a38 : 0x6d4a52, roughness: 0.95 })); coat.scale.set(21, 15, 13); coat.position.set(0, data.head.landmarks[8]![1] - 20.5, -1); head.group.add(coat); g.traverse(o => { o.layers.enable(PEOPLE); if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true; });
     const mood: Record<string, Record<string, number>> = { Grandmother: { mouthPress: 0.7, browDown: 0.5, eyeSquint: 0.6 }, Uncle: { mouthFrown: 0.8, browInnerUp_L: 0.9, browInnerUp_R: 0.4, mouthLeft: 0.4 }, Sister: { mouthSmile: 0.35, eyeWide: 0.2 }, Cousin: { eyeWide: 0.9, browOuterUp: 0.8, mouthPucker: 0.3 } }; head.pose(mood[r.role] ?? {}); head.gaze(0, 0);
     for (const o of this.hide) o.visible = false; this.stage.scene.add(g); g.updateMatrixWorld(true); const cam = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 0.05, 40), at = new THREE.Vector3(0, 60, 0), H = innerHeight, side = Math.min(innerWidth, H); cam.aspect = 1; cam.position.set(0.1, 60.01, -1.02); cam.lookAt(0, 59.995, 0); cam.updateProjectionMatrix(); const rect = { x: 0, y: 0, w: side, h: side }; this.stage.render({ cam, rect }, { cam, rect, at, yaw: 0 }, 'press');

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Input } from '../src/app/input.js';
+import { NOTHING } from '../src/app/rumble';
 
 type Key = { code: string; key?: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; target?: { tagName: string } };
 const LINUX = 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Firefox/140.0';
@@ -40,4 +41,15 @@ describe('how sudden a movement is', () => {
   // What a bee makes of a key press, as in src/sim/bee.ts, on slow and fast screens.
   const upset = (fps: number) => { const i = setup(); let anger = 0; fire('keydown', { code: 'KeyA', key: 'a' }); for (let k = 0; k < fps; k++) { i.update(1 / fps); anger += Math.min(6, Math.max(0, i.speed[0]! - 1.5)) / fps; } return anger; };
   it('does not depend on how fast the pictures come', () => { const usual = upset(60); for (const fps of [20, 30, 144, 240]) expect(Math.abs(upset(fps) / usual - 1), `${fps} a second`).toBeLessThan(0.08); });
+});
+describe('a smile', () => {
+  const button = (value: number) => Array.from({ length: 17 }, (_, k) => ({ pressed: k === 6 && value > 0.5, value: k === 6 ? value : 0 }));
+  it('is as wide as the trigger is deep, and all there on a key', () => { const i = setup(); pads = [pad([0, 0, 0, 0], { buttons: button(0.6) })]; run(i, 1); expect(i.smile).toBeCloseTo(0.6); expect(i.device).toBe('pad'); pads = []; run(i, 1); expect(i.smile).toBe(0); fire('keydown', { code: 'KeyC', key: 'c' }); run(i, 1); expect(i.smile).toBe(1); });
+  it('is not worn by a Linux trigger that nobody touches', () => { const i = setup(LINUX), raw = { mapping: '', id: 'x360' }; for (const rest of [0, -1]) { pads = [pad([0, 0, rest, 0, 0, rest, 0, 0], raw)]; run(i, 2); expect(i.smile).toBe(0); } pads = [pad([0, 0, 0.8, 0, 0, -1, 0, 0], raw)]; run(i, 1); expect(i.smile).toBeCloseTo(0.8); });
+});
+describe('rumble', () => {
+  const calls: [string, Record<string, number>][] = [], motor = (effects: string[]) => ({ effects, playEffect: (k: string, o: Record<string, number>) => { calls.push([k, o]); return Promise.resolve(); }, reset: () => Promise.resolve() });
+  const buzz = (effects: string[]) => { calls.length = 0; const i = setup(); vi.stubGlobal('performance', { now: () => 5000 }); pads = [pad([0, 0, 0, 0], { vibrationActuator: motor(effects), buttons: Array.from({ length: 17 }, (_, k) => ({ pressed: k === 7, value: k === 7 ? 1 : 0 })) })]; run(i, 2); i.bump('whistle'); i.rumble(NOTHING); vi.unstubAllGlobals(); return calls[0]!; };
+  it('uses the triggers where there are motors in them', () => { const [k, o] = buzz(['dual-rumble', 'trigger-rumble']); expect(k).toBe('trigger-rumble'); expect(o.rightTrigger).toBeCloseTo(0.9); });
+  it('puts it in the grips where there are none', () => { const [k, o] = buzz(['dual-rumble']); expect(k).toBe('dual-rumble'); expect(o.weakMagnitude).toBeGreaterThan(0.4); expect(o.rightTrigger).toBeUndefined(); });
 });

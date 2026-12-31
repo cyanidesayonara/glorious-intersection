@@ -16,10 +16,10 @@ describe('career dossier and commendations', () => {
     expect(c.bestStill).toBe(19);
 
     const best = Object.fromEntries(DAYS.map(d => [d.id, 4]));
-    const earned = commendations(c, best, home);
+    const earned = commendations(c, best, home, DAYS.map(d => d.id));
     expect(earned.every(m => m.earned)).toBe(true);
     const fewer = home.map((m, i) => i ? m : { status: 'away' as const, where: '' });
-    expect(commendations(c, best, fewer).every(m => m.earned)).toBe(true);
+    expect(commendations(c, best, fewer, DAYS.map(d => d.id)).every(m => m.earned)).toBe(true);
     const late = freshCareer(); recordDesk(late, { through: 0, stamped: 0, nothings: 0 }, fewer);
     expect(commendations(late, {}, fewer).find(m => m.id === 'family')!.earned).toBe(false);
   });
