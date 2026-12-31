@@ -1,0 +1,1 @@
+- After you sign the form there is a film about you. It lasts half a minute, can be skipped, and leads straight into your first shift. It can be seen again from your file.

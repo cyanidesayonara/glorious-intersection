@@ -30,6 +30,8 @@
 
 **Women** share the eight scanned faces. `finer` in `view/madam.ts` moves the bones once, when a face is made, and must leave the eyelids where they are. The same file makes the bun; `Head.grow` combs the hair towards it.
 
+**The film** after the form is `data/film.ts` (words and lengths) and `view/film.ts` (where the camera stands). `World.film` holds the current shot; portraits go through the face camera, because it brings its own lamp.
+
 **Far and near:** the road camera sees the conductor from behind, eight metres away, so `Head.distance` keeps eyes, lashes, beard and teeth on the `PEOPLE` layer and swaps the cap for a coarse copy. Shadows and the mirror follow the camera's layers, so they save the same. Photographs and menus ask for `near`. The statue and the visitor are always far: `coarsen` (`view/weld.ts`) merges points that would share a pixel. A new camera that comes close has to say so.
 
 **Phone motion** (`app/motion.ts`): turning about the vertical becomes `turnL` and `turnR`, a flick becomes `swat`, and shaking is added to the stick speed the bee judges, so the sim knows nothing of phones. It pauses during ceremonies, when the script decides which way he faces, and while the phone's own vibration runs. The buttons only go once the phone has shown that it has sensors. Sensors need https.
