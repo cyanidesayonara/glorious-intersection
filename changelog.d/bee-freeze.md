@@ -1,0 +1,4 @@
+- The picture no longer freezes when the bee arrives. The press used to photograph every wrong pose sixty times a second.
+- A slow computer is recognized behind the loading screen and gets less to draw from the start, and adapting to it no longer stops the game.
+- Seen from across the road, the bee is now three dots. Nobody has noticed.
+- The first sneeze, crash or cone no longer causes a hitch.

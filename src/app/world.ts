@@ -20,7 +20,7 @@ import { candle, cone, fishBowl } from '../view/props';
 import { Rival } from '../view/rival';
 import { RIVAL_POS, Setpieces } from '../view/setpieces';
 import { bytes } from '../view/fetching';
-import { PEOPLE, Stage } from '../view/stage';
+import { PEOPLE, PRINT, Stage } from '../view/stage';
 import { Statue } from '../view/statue';
 import { TrafficView } from '../view/trafficView';
 import { Rain } from '../view/weather';
@@ -30,9 +30,18 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x: numbe
 export const lookOf = (p: Person): HeadLook => ({ tone: TONES[p.tone]!.value, iris: EYES[p.iris]!.value, hair: HAIR[p.hair]!.value, grey: p.age === 2 ? 0.5 : p.age === 1 ? 0.12 : 0, age: AGES[p.age]!.value, stubble: SHAVES[p.shave]!.value, woman: !!p.madam, bun: BUNS[p.bun]!.value });
 export interface Photo { kind: PhotoKind; sev: number; canvas: HTMLCanvasElement }
 
+/** Warm ink and visible dots, on what the graphics card remembers. Its first row is the lowest one. */
+function newsprint(raw: Uint8Array) {
+  const c = document.createElement('canvas'), { w, h } = PRINT; c.width = w; c.height = h; const g = c.getContext('2d')!, d = g.createImageData(w, h), INK = [43, 42, 45], PAPER = [239, 233, 218];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const from = ((h - 1 - y) * w + x) * 4, to = (y * w + x) * 4, col = (x + (y % 10 >= 5 ? 3 : 0)) % 5, dot = col < 2 && y % 5 < 2 ? 0.16 : 0;
+    for (let k = 0; k < 3; k++) { const v = (255 - ((255 - raw[from + k]!) * (255 - INK[k]!)) / 255) * PAPER[k]! / 255; d.data[to + k] = v * (1 - dot) + (v * INK[k]! / 255) * dot; } d.data[to + 3] = 255;
+  } g.putImageData(d, 0, 0); return c;
+}
+
 const turned = new THREE.Matrix4(), round = (x: number) => -STAND - x * x * 0.7;
 export class World implements Places {
-  readonly cams = new Cameras(); readonly traffic: TrafficView; readonly setpieces = new Setpieces(); readonly weather = new Rain(); album!: Album; t = 0; sweat = 0; heat = 0; photo: Photo | null = null; private req: { kind: PhotoKind; sev: number; t: number; at?: [number, number] } | null = null;
+  readonly cams = new Cameras(); readonly traffic: TrafficView; readonly setpieces = new Setpieces(); readonly weather = new Rain(); album!: Album; t = 0; sweat = 0; heat = 0; private taken: { kind: PhotoKind; sev: number } | null = null; private req: { kind: PhotoKind; sev: number; t: number; at?: [number, number] } | null = null;
   private yaw = 0; private fish = fishBowl(); private candles = [candle(), candle()]; private cone = cone(); private feel = 0; private fog = 0; private night = 0; private rain = 0; private face = -1; private faces = new Map<number, FaceData>(); seated = false; private watching = 0; private smile = 0; private missed = 0; private exercise = 0;
   private constructor(readonly stage: Stage, readonly city: City, readonly statue: Statue, readonly who: Conductor, readonly rival: Rival, readonly bees: Bee[], readonly office: Office, private cast: Cast, private maps: HeadMaps) {
     const s = stage.scene; s.add(city.root, this.setpieces.root, this.weather.mesh, who.root, rival.root, office.root, office.light, this.cone, this.fish, ...this.candles, ...bees.map(b => b.root)); statue.place(s); this.traffic = new TrafficView(s, { face: cast.make(0), maps }); for (const p of [this.fish, ...this.candles]) p.scale.setScalar(0.01); this.cone.scale.setScalar(0.014); this.cone.position.y = TOP; who.root.position.y = TOP; rival.root.position.copy(RIVAL_POS); for (const b of bees) { b.root.scale.setScalar(0.0185); b.root.visible = false; }
@@ -54,11 +63,17 @@ export class World implements Places {
     // What holds a lamp stays as it is: the number of lamps is part of every shader.
     const was: [THREE.Object3D, boolean, boolean][] = [], lamp = (o: THREE.Object3D) => { let l = false; o.traverse(x => { l ||= !!(x as THREE.Light).isLight; }); return l; }; this.update(0, shot, null, null, true);
     // The Desk opens its face camera only for the bee, so it is opened here by hand.
-    if (shot === 'office') this.cams.faceRect = { x: 0, y: 0, w: innerWidth / 16, h: innerHeight / 16 };
+    if (shot === 'office') this.cams.faceRect = { x: 0, y: 0, w: innerWidth, h: innerHeight };
     const never = shot === 'office' ? [...this.setpieces.root.children, this.rival.root, this.weather.mesh] : [];
     this.stage.scene.traverse(o => was.push([o, o.visible, o.frustumCulled])); for (const [o, seen] of was) { o.frustumCulled = false; if (!seen && !lamp(o) && !never.includes(o)) o.visible = true; }
-    // Shadows are drawn with the number of lamps from the picture before, and the face camera sees only one. So: once with it, twice without.
-    this.stage.resize(innerWidth / 16, innerHeight / 16); this.draw(); this.cams.faceRect = null; this.draw(); this.draw(); this.stage.resize(); for (const [o, seen, culled] of was) { o.visible = seen; o.frustumCulled = culled; } this.reset();
+    // Shadows are drawn with the number of lamps from the picture before, and the face camera sees only one. So: once with it, twice without. And all of it from near and from far.
+    const face = this.cams.faceRect, behind = this.behind; this.stage.use(1 / 16); for (this.behind of [false, true]) { this.cams.faceRect = face; this.draw(); this.cams.faceRect = null; this.draw(); this.draw(); } this.behind = behind; this.stage.expose(this.cams.main); this.stage.use(); this.stage.hold(); for (const [o, seen, culled] of was) { o.visible = seen; o.frustumCulled = culled; } this.reset();
+  }
+
+  /** Measures the worst moment of the game, a salute with a bee on the nose, and settles for what can be drawn in time. `free`: the player has not chosen a quality. */
+  fit(free: boolean) {
+    this.update(0, 'form', null, null, true); const W = innerWidth, H = innerHeight, bee = this.bees[0]!.root; bee.visible = true; bee.position.copy(this.who.site('nose', this.tmp)); this.cams.mainRect = { x: 0, y: 0, w: W, h: H }; this.cams.faceRect = { x: W * 0.6, y: 0, w: W * 0.4, h: H }; this.behind = true;
+    const ms = this.stage.fit(() => this.draw(), free ? () => { const f = this.cams.faceRect; this.rehearse(); this.cams.faceRect = f; this.behind = true; bee.visible = true; } : null); bee.visible = this.behind = false; this.reset(); return ms;
   }
 
   // Places a bee can go. Metres.
@@ -67,24 +82,24 @@ export class World implements Places {
 
   /** Same bones: only repaint. Other bones: a new head. `prizes` are worn on the chest. */
   person(p: Person, prizes: readonly string[] = []) {
-    this.wear(prizes); const l = lookOf(p); const build = { woman: !!p.madam, size: BUILDS[p.build]!.value }; if (this.who.dress(build)) { this.worn = ''; this.wear(prizes); if (this.seated) this.sit(true); }
+    this.stage.hold(); this.wear(prizes); const l = lookOf(p); const build = { woman: !!p.madam, size: BUILDS[p.build]!.value }; if (this.who.dress(build)) { this.worn = ''; this.wear(prizes); if (this.seated) this.sit(true); }
     const id = p.face + p.madam * 10, key = id + p.madam * p.bun * 100; if (key === this.face) { this.who.head.look(l); return; } let d = this.faces.get(id); if (!d) { d = this.cast.make(p.face, p.face, 0, !!p.madam, p.madam ? 0.9 : 1); this.faces.set(id, d); } this.face = key;
     this.who.setHead(d, this.maps, l); this.who.root.traverse(x => x.layers.enable(PEOPLE)); if (this.seated) this.sit(true);
   }
   private worn = ''; wear(prizes: readonly string[]) { const k = prizes.join(); if (k === this.worn) return; this.worn = k; this.who.body.wear(prizes); }
-  reset() { this.photo = this.req = null; this.sweat = this.heat = this.feel = this.rain = this.smile = this.missed = 0; this.city.reset(); this.setpieces.set('none'); this.weather.update(0, 0); this.rival.root.visible = false; this.cone.visible = false; this.who.root.visible = true; this.cams.snap(); this.cams.split = this.cams.pip = 0; }
+  reset() { this.taken = this.req = null; this.sweat = this.heat = this.feel = this.rain = this.smile = this.missed = 0; this.city.reset(); this.setpieces.set('none'); this.weather.update(0, 0); this.rival.root.visible = false; this.cone.visible = false; this.who.root.visible = true; this.cams.snap(); this.cams.split = this.cams.pip = 0; }
   /** Up at the desk the conductor is only visible to the face camera: the main camera is their eyes. */
   sit(on: boolean) { this.seated = on; this.office.show(on); const r = this.who.root; r.position.set(0, TOP, 0); r.rotation.y = 0; if (on) { r.position.copy(DESK).add(V(0, -1.62, 0)).add(V(Math.sin(0.74), 0, Math.cos(0.74)).multiplyScalar(0.55)); r.rotation.y = 0.74; } r.traverse(x => { if (on) x.layers.set(PEOPLE); else { x.layers.enable(0); x.layers.enable(PEOPLE); } }); }
-  becomeCone() { this.who.root.visible = false; this.cone.visible = true; this.traffic.puff(0, 1.6, 0, 14, 0.9); this.photo = this.photo ?? null; }
-  snapshot(kind: PhotoKind, sev: number, delay: number, at?: [number, number]) { if (sev >= Math.max(this.photo?.sev ?? -1, this.req?.sev ?? -1)) this.req = { kind, sev, t: delay, ...(at ? { at } : {}) }; }
-  flush() { if (!this.photo && !this.req) this.req = { kind: 'none', sev: 0, t: 0 }; if (this.req) this.press(); return this.photo!; }
+  becomeCone() { this.who.root.visible = false; this.cone.visible = true; this.traffic.puff(0, 1.6, 0, 14, 0.9); }
+  /** One photograph is enough. It is only taken again for something worse: whoever stands wrong does so for many frames, and is not photographed in every one. */
+  snapshot(kind: PhotoKind, sev: number, delay: number, at?: [number, number]) { if (sev > Math.max(this.taken?.sev ?? -1, this.req?.sev ?? -1)) this.req = { kind, sev, t: delay, ...(at ? { at } : {}) }; }
+  /** The shift is over, so there is time to print what was taken. */
+  flush(): Photo { if (!this.taken && !this.req) this.req = { kind: 'none', sev: 0, t: 0 }; if (this.req) this.press(); return { ...this.taken!, canvas: newsprint(this.stage.negative()) }; }
 
   private press() {
-    const q = this.req!, c = document.createElement('canvas'); this.req = null; c.width = 1000; c.height = 640; const W = innerWidth, H = innerHeight, asp = 1000 / 640, rw = Math.min(W, H * asp), rh = rw / asp, cam = new THREE.PerspectiveCamera(q.at ? 40 : 30, asp, 0.1, 1500), up = V(0, 1, 0), turn = (v: THREE.Vector3) => v.applyAxisAngle(up, this.yaw), head = this.who.root.position.clone().add(V(0, 1.5, 0));
+    const q = this.req!, asp = PRINT.w / PRINT.h; this.req = null; const cam = new THREE.PerspectiveCamera(q.at ? 40 : 30, asp, 0.1, 1500), up = V(0, 1, 0), turn = (v: THREE.Vector3) => v.applyAxisAngle(up, this.yaw), head = this.who.root.position.clone().add(V(0, 1.5, 0));
     if (q.at) { const at = V(q.at[0], 0.9, q.at[1]); cam.position.copy(turn(V(-2.4, 2.4, 5.2))); cam.position.lerp(at.clone().setY(2.4), -0.15); cam.lookAt(at.lerp(head, 0.25)); } else { cam.position.copy(head).add(turn(V(0.75, -0.15, -2.55))); cam.lookAt(head.clone().add(V(0, -0.04, 0))); }
-    this.who.head.distance('near'); const beam = this.statue.beam.visible; this.statue.beam.visible = false; this.stage.render({ cam, rect: { x: 0, y: 0, w: rw, h: rh } }, null, 'press'); this.statue.beam.visible = beam; const s = this.stage.renderer.domElement, k = s.width / W, g = c.getContext('2d')!; g.drawImage(s, 0, 0, rw * k, rh * k, 0, 0, 1000, 640);
-    // Newsprint: warm ink, visible dots.
-    g.globalCompositeOperation = 'screen'; g.fillStyle = '#2b2a2d'; g.fillRect(0, 0, 1000, 640); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#efe9da'; g.fillRect(0, 0, 1000, 640); g.globalAlpha = 0.16; g.fillStyle = '#2b2a2d'; for (let y = 0; y < 640; y += 5) for (let x = (y / 5) % 2 ? 2.5 : 0; x < 1000; x += 5) g.fillRect(x, y, 2, 2); this.photo = { kind: q.kind, sev: q.sev, canvas: c };
+    this.who.head.distance('near'); for (const b of this.bees) b.distance(false); const beam = this.statue.beam.visible; this.statue.beam.visible = false; this.stage.expose(cam); this.statue.beam.visible = beam; this.taken = { kind: q.kind, sev: q.sev };
   }
 
   /** The film about the conductor: what is being shown, and how far into it we are. */
@@ -117,7 +132,7 @@ export class World implements Places {
     if (shown) { const c = this.cams.face, W = innerWidth, H = innerHeight; this.cams.faceRect = PORTRAITS.includes(take!) ? { x: 0, y: 0, w: W, h: H } : null; c.position.copy(shown.eye); c.fov = shown.fov; c.aspect = W / H; c.lookAt(shown.look); c.updateProjectionMatrix(); }
     if (deskBee) { const w = Math.min(330, innerWidth * 0.34); this.cams.faceRect = { x: innerWidth - w - 14, y: 80, w, h: w * 0.9 }; const c = this.cams.face, h = this.who.face(); c.position.copy(h).add(V(-Math.sin(0.6), -0.03, -Math.cos(0.6)).multiplyScalar(1.05)); c.fov = 25; c.aspect = 1 / 0.9; c.lookAt(h); c.updateProjectionMatrix(); } else if (shot === 'office') this.cams.faceRect = null;
   }
-  draw() { const c = this.cams, f = c.faceRect; this.who.head.distance(this.seated ? 'none' : this.behind ? 'far' : 'near'); this.stage.render({ cam: c.main, rect: c.mainRect }, f ? { cam: c.face, rect: f, at: this.who.face(), yaw: this.seated ? 0.74 : this.yaw } : null); }
+  draw() { const c = this.cams, f = c.faceRect; this.who.head.distance(this.seated ? 'none' : this.behind ? 'far' : 'near'); for (const b of this.bees) b.distance(this.behind); this.stage.render({ cam: c.main, rect: c.mainRect }, f ? { cam: c.face, rect: f, at: this.who.face(), yaw: this.seated ? 0.74 : this.yaw } : null); }
 }
 const mirrored = (a: { x: number; y: number }) => ({ x: -a.x, y: a.y });
 const IDLE = [{ x: 0, y: 0 }, { x: 0, y: 0 }];

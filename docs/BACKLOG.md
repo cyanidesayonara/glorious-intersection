@@ -18,6 +18,7 @@
 - Every event now has its own rumble. Which can you tell apart with your eyes closed? Trigger motors have only met a pretend controller.
 - Lost dignity comes back more slowly and later shifts bring more cars. Bots with ordinary hands end between 56 and 100. Is that hard enough, or too much?
 - Firefox on Linux with a controller: the order of its sticks and triggers is taken from how the system numbers them, and has never met a real one.
+- The bee used to freeze the picture on a real computer. Is it smooth now, and is the picture still sharp enough? A slow computer now starts softer, and a very large screen is always drawn a little softer.
 - Battery saving on a real phone: the picture should soften for some seconds, notice that it does not help, and turn sharp again.
 - Phone motion, on a real phone (OnePlus 12, Chrome): never tried on one. Is 40 degrees right sitting and 90 standing? Does a flick always swat, and never by accident? Does working the arms with the thumbs anger the bee? All the numbers are at the top of `src/app/motion.ts`.
 

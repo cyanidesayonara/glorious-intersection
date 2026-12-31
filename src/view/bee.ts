@@ -1,5 +1,6 @@
 // The bee. Units are centimetres, facing -Z like the conductor. It is the only creature in the country with nothing to hide.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { normalTile, rng } from './cloth';
 import { patch } from './skin';
 import { BeeLegs, STAND, type Ground } from './beeLegs';
@@ -73,7 +74,14 @@ export class Bee {
       this.root.add(p); this.wings.push({ pivot: p, side: s, fore, blur });
     }
     for (const o of [this.head, this.abdomen, ...this.antennae]) live(o); const wings = this.wings.map(w => w.pivot); wings.forEach(w => w.removeFromParent()); weld(this.root); this.root.add(...wings, this.legs.root);
+    // Across the road it is a few dots wide. Three blobs do, in place of seventy parts and all that fur, each drawn again in the wet road and in the shadow.
+    const blob = (rad: THREE.Vector3, at: THREE.Vector3, band: (z: number) => THREE.Color) => { const g = new THREE.SphereGeometry(1, 10, 12); g.rotateX(Math.PI / 2); const p = g.getAttribute('position'), c: number[] = []; for (let i = 0; i < p.count; i++) c.push(...band(p.getZ(i)).toArray()); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.scale(...rad.clone().multiplyScalar(1.12).toArray()); g.translate(...at.toArray()); return g; };
+    this.speck = new THREE.Mesh(mergeGeometries([blob(th, new THREE.Vector3(), z => z < -0.28 || z > 0.62 ? YELLOW : BLACK), blob(ab, ac.clone().add(this.abdomen.position), z => z < -0.42 ? BLACK : z < 0.02 ? YELLOW : z < 0.55 ? BLACK : WHITE), blob(hs, this.head.position, () => BLACK)]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })); this.speck.castShadow = true;
+    this.root.traverse(o => { if (o instanceof THREE.Mesh) this.fine.push(o); }); this.root.add(this.speck);
   }
+  private speck: THREE.Mesh; private fine: THREE.Object3D[] = [];
+  /** What the road camera, its mirror and its shadows get to see. The face camera always sees everything. */
+  distance(far: boolean) { for (const o of this.fine) if (far) o.layers.disable(0); else o.layers.enable(0); if (far) this.speck.layers.set(0); else this.speck.layers.disableAll(); }
   /** flying: 0 folded to 1 full beat. anger: 0 to 1, shows as shivering. */
   update(t: number, flying: number, anger: number, ground: Ground = () => -STAND, up = false) {
     this.wings.forEach(w => {
