@@ -1,6 +1,6 @@
 // The Marshal, eleven times life size, in bronze the budget could not cover. Its head turns.
 import * as THREE from 'three';
-import { Body, HEAD_Y } from './body';
+import { Grand, HEAD_Y } from './body';
 import { buildCap } from './cap';
 import type { FaceData } from './faceData';
 import { concrete, type Tiles } from './materials';
@@ -17,7 +17,7 @@ export class Statue {
   readonly root = new THREE.Group(); readonly head = new THREE.Group(); readonly eyes: THREE.MeshBasicMaterial; readonly beam: THREE.Mesh; private glow = new THREE.SpriteMaterial({ map: halo(), color: 0xff2a50, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }); private light: THREE.SpotLight; readonly eyeY: number; private eyePos = new THREE.Vector3();
   constructor(face: FaceData, glove: ArrayBuffer, tiles: Tiles, at: THREE.Vector3, readonly scale = 0.125) {
     const bronze = concrete(tiles, 0x6b4a2c, 0.35, { metalness: 0.85, roughness: 0.42, patina: true, env: 1.35 }); bronze.side = THREE.DoubleSide;
-    const body = new Body(glove, { coat: 0x777777, trim: 0x777777 }, false), v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const body = new Grand(glove, { coat: 0x777777, trim: 0x777777 }), v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
     // One arm shows the way. The other keeps hold of the coat, as if somebody might want it.
     body.arm(0, v(17, 104, 17), v(1, -0.2, -0.6), v(-0.7, -0.55, 0.4), v(0.2, 0.3, 1), 0.85); body.arm(1, v(-52, 172, 40), v(-0.4, -1, -0.3), v(-0.62, 0.36, 0.62), v(0, 1, -0.2), 0.05, 0.1, 1); this.root.add(body.root);
     const g = new THREE.Group(), lm = face.head.landmarks, eyes = (lm[36]![1] + lm[45]![1]) / 2; face.pose({ browDown: 1, noseSneer: 0.3, mouthFrown: 0.9, eyeSquint: 0.3, mouthPress: 0.5 }); g.position.set(0, HEAD_Y - 156 - eyes, -4.3);

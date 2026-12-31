@@ -1,0 +1,3 @@
+- A new uniform, for somebody who directs traffic and not for a General: blue jacket, shirt and tie, white belt and gauntlets, and your number on your back.
+- What you win for a perfect shift is pinned to your chest. There is plenty of room.
+- Trousers have knees in them, so squats look like squats.

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { brass, cloth, cord, patent, surface } from './cloth';
 import type { FaceData } from './faceData';
 
-export interface CapColors { crown: number; band: number }
+export interface CapColors { crown: number; band: number; /** For people who only direct traffic: smaller, with a strap where a General has gold. */ plain?: boolean }
 
 /** Half-widths of the skull at the height where the cap sits. */
 function fit(face: FaceData, y0: number) {
@@ -25,7 +25,7 @@ export function badge() {
 }
 
 export function buildCap(face: FaceData, colors: CapColors): THREE.Group {
-  const g = new THREE.Group(), brow = face.head.landmarks[19]![1], y0 = brow + 3.3, f = fit(face, y0 + 0.6), BAND = 4.3;
+  const g = new THREE.Group(), brow = face.head.landmarks[19]![1], y0 = brow + 3.3, f = fit(face, y0 + 0.6), plain = !!colors.plain, BAND = plain ? 3.7 : 4.3;
   const ring = (a: number, grow: number, y: number, out: THREE.Vector3) => { const c = Math.sin(a), s = Math.cos(a), e = 2.25, k = (Math.abs(c) ** e + Math.abs(s) ** e) ** (-1 / e); return out.set(c * k * (f.w + grow), y, f.z + s * k * (f.d + grow)); };
   const low = (a: number) => y0 - 1.5 * (1 - Math.cos(a)) * 0.55; // sits lower at the back
   const mesh = (geo: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -33,7 +33,7 @@ export function buildCap(face: FaceData, colors: CapColors): THREE.Group {
   mesh(surface(160, 12, (u, v, o) => { const a = u * Math.PI * 2, b = Math.sin(v * Math.PI) * 0.14; ring(a, b, low(a) + v * BAND, o); }, [26, 2]), bandM);
   mesh(surface(120, 4, (u, v, o) => { const a = u * Math.PI * 2; ring(a, -0.12 - v * 0.3, low(a) + 0.02 + v * 1.4, o); }, [10, 1]), new THREE.MeshStandardMaterial({ color: 0x2a1c14, roughness: 0.6, side: THREE.DoubleSide }));
   // Crown: flares from the band to a wide rim that rears up at the front, then dips in the middle.
-  const lift = (a: number) => 3.6 + 3.1 * Math.cos(a) + 0.5 * Math.cos(2 * a), wide = (a: number) => 5.1 + 0.7 * Math.sin(a) ** 2 - 0.9 * Math.max(0, Math.cos(a)), soft = (a: number, t: number) => (Math.sin(a * 5 + 1.3) * 0.13 + Math.sin(a * 9 + 4) * 0.08 + Math.sin(a * 17) * 0.03) * t;
+  const big = plain ? 0.66 : 1, lift = (a: number) => (3.6 + 3.1 * Math.cos(a) + 0.5 * Math.cos(2 * a)) * (plain ? 0.8 : 1), wide = (a: number) => (5.1 + 0.7 * Math.sin(a) ** 2 - 0.9 * Math.max(0, Math.cos(a))) * big, soft = (a: number, t: number) => (Math.sin(a * 5 + 1.3) * 0.13 + Math.sin(a * 9 + 4) * 0.08 + Math.sin(a * 17) * 0.03) * t;
   mesh(surface(220, 36, (u, v, o) => { const a = u * Math.PI * 2, y = low(a) + BAND, t = v; ring(a, 0.16 + wide(a) * (t ** 1.35) + 0.5 * Math.sin(t * Math.PI) + soft(a, Math.sin(t * 3.1)), y - 0.1 + lift(a) * (1 - (1 - t) ** 1.25) + 0.05, o); }, [30, 8]), crownM);
   mesh(surface(220, 40, (u, v, o) => { const a = u * Math.PI * 2, t = 1 - v; ring(a, 0, 0, o); const e = (0.16 + wide(a)); const cx = o.x, cz = o.z - f.z, l = Math.hypot(cx, cz); const R = (l + e) * t; o.set((cx / l) * R, low(a) * t + (y0 - 0.8) * v + BAND + lift(a) * t + 3.45 * v - 0.9 * Math.sin(v * Math.PI) * 0.8 + 0.28 * Math.sin(Math.min(1, v * 7) * Math.PI) + 0.06 * Math.sin(cx * R * 0.05 + 2), f.z + (cz / l) * R); }, [30, 12]), crownM);
   const loop = (grow: number, y: (a: number) => number, n = 96) => new THREE.CatmullRomCurve3(Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, v = new THREE.Vector3(); return ring(a, typeof grow === 'number' ? grow : 0, y(a), v); }), true);
@@ -47,8 +47,8 @@ export function buildCap(face: FaceData, colors: CapColors): THREE.Group {
   mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge), 160, 0.13, 10), patent());
   // Gold cord across the front with a button at each end.
   const gold = new THREE.MeshStandardMaterial({ color: 0xe0aa3e, metalness: 0.85, roughness: 0.38 }), cordPts = Array.from({ length: 40 }, (_, i) => { const a = ((i / 39) * 2 - 1) * (HALF + 0.06), o = new THREE.Vector3(); return ring(a, 0.42 + 0.1 * Math.cos(a), low(a) + 1.0 - 0.25 * Math.cos(a * 1.3), o); });
-  for (const dy of [0, 0.46]) g.add(cord(new THREE.CatmullRomCurve3(cordPts.map(p => p.clone().setY(p.y + dy))), 0.27, 34, gold));
-  for (const e of [cordPts[0]!, cordPts[39]!]) { const b = mesh(new THREE.SphereGeometry(0.62, 32, 16), brass()); b.position.copy(e).setY(e.y + 0.2); b.scale.setScalar(1); }
-  const bd = badge(), at = ring(0, 1.35, y0 + BAND + 2.5, new THREE.Vector3()); bd.position.copy(at); bd.position.z += 0.55; bd.rotation.x = 0.26; bd.scale.setScalar(1.3); g.add(bd);
+  if (plain) mesh(surface(39, 4, (u, v, o) => { const q = cordPts[Math.min(39, Math.round(u * 39))]!; o.copy(q); o.x *= 1 + Math.sin(v * Math.PI) * 0.012; o.y += v * 0.95 - 0.1; o.z += Math.sin(v * Math.PI) * 0.12; }), pv); else for (const dy of [0, 0.46]) g.add(cord(new THREE.CatmullRomCurve3(cordPts.map(p => p.clone().setY(p.y + dy))), 0.27, 34, gold));
+  for (const e of [cordPts[0]!, cordPts[39]!]) { const b = mesh(new THREE.SphereGeometry(0.62, 32, 16), brass()); b.position.copy(e).setY(e.y + (plain ? 0.35 : 0.2)); b.scale.setScalar(plain ? 0.85 : 1); }
+  const bd = badge(), at = ring(0, 1.35, y0 + BAND + 2.5, new THREE.Vector3()); bd.position.copy(at); bd.position.z += 0.55; bd.rotation.x = 0.26; bd.scale.setScalar(plain ? 0.95 : 1.3); if (plain) bd.position.y -= 0.7; g.add(bd);
   g.position.set(0, 0, 0); g.rotation.x = -0.02; return g;
 }

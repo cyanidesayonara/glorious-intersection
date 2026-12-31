@@ -47,9 +47,12 @@ export function cord(curve: THREE.Curve<THREE.Vector3>, radius: number, turns: n
 }
 
 /** Builds a surface from a function of two parameters. */
-export function surface(nu: number, nv: number, f: (u: number, v: number, out: THREE.Vector3) => void, uvScale: [number, number] = [1, 1]) {
+export function surface(nu: number, nv: number, f: (u: number, v: number, out: THREE.Vector3) => void, uvScale: [number, number] = [1, 1], outward = false) {
   const p: number[] = [], uv: number[] = [], ix: number[] = [], v3 = new THREE.Vector3();
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { f(i / nu, j / nv, v3); p.push(v3.x, v3.y, v3.z); uv.push((i / nu) * uvScale[0], (j / nv) * uvScale[1]); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1; ix.push(a, b, c, b, c + 1, c); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+  // A mirrored piece of clothing is inside out, and would then shade itself.
+  if (outward) { const n = g.getAttribute('normal'); let k = 0; for (let i = 0; i < n.count; i++) k += n.getX(i) * p[i * 3]! + n.getZ(i) * (p[i * 3 + 2]! + 2); if (k < 0) { for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1]!, ix[i]!]; g.setIndex(ix); g.computeVertexNormals(); } }
+  return g;
 }

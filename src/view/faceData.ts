@@ -45,7 +45,9 @@ export class FaceData {
   /** Leaves out the shoulders of the scan, which the uniform replaces. */
   private trimmed(r: { start: number; count: number }) {
     const chin = this.head.landmarks[8]![1], p = this.base, out: number[] = [], bad = (v: number) => p[v * 3 + 1]! < chin - 4.2 && Math.hypot(p[v * 3]!, p[v * 3 + 2]! + 0.5) > 8.4 || p[v * 3 + 1]! < chin + 1 && Math.abs(p[v * 3]!) > 8.6 || p[v * 3 + 1]! < chin - 9;
-    for (let i = r.start; i < r.start + r.count; i += 3) if (![0, 1, 2].some(k => bad(this.index[i + k]!))) out.push(this.index[i]!, this.index[i + 1]!, this.index[i + 2]!); return out;
+    // Some scans have their shoulders up. What lies outside a shirt collar goes, wherever that collar ends.
+    const L = this.head.landmarks, up = 169.5 - (L[36]![1] + L[45]![1]) / 2, out2 = (v: number) => { const x = p[v * 3]!, y = p[v * 3 + 1]! + up, z = p[v * 3 + 2]! - 2.1; return y < 156.6 - 1.6 * Math.max(0, z / 8.6) && Math.hypot(x / 7.4, z / 8.2) > 1; };
+    for (let i = r.start; i < r.start + r.count; i += 3) if (![0, 1, 2].some(k => out2(this.index[i + k]!) || bad(this.index[i + k]!))) out.push(this.index[i]!, this.index[i + 1]!, this.index[i + 2]!); return out;
   }
 
   /** One material group as its own geometry, sharing every buffer. */
