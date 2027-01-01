@@ -1,0 +1,4 @@
+- The conductor now carries a striped baton. It is for pointing, and for hitting bees that are sitting on your own nose.
+- With a bee on the nose the conductor goes cross-eyed instead of looking at nothing.
+- Both thumbs are on the correct side of both hands. We regret the earlier arrangement.
+- The statue holds up one hand, like somebody who wants the sun to stop.

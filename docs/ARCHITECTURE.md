@@ -63,3 +63,5 @@
 **The shoulder boards** (`view/board.ts`) are draped over the sleeve from the collar out, a small step at a time. A stiff board stood off the shoulder in some pose or other.
 
 **Page 9** (`data/review.ts`, shown by `app/review.ts`) is written from `Shift.stats.faults`, which counts every named offense by the words that pop up on the screen. Each name needs a sentence in `OFFENSES`; `tests/review.test.ts` finds the ones without.
+
+**The baton** (`view/baton.ts`) hangs on the left glove, because the right hand salutes. Whatever else the left hand is given (`Shift.prop`) takes its place. Gloves have the back of the hand along +X on the left and -X on the right, and the thumb along +Z on both; `hand.bin` is the other way round and is turned when it is loaded.

@@ -95,7 +95,8 @@ export class Head {
   }
 
   /** Radians away from looking straight ahead; +x is the subject's left. */
-  gaze(x: number, y: number) { const h = this.data.head; this.eyes[0].look(h.aimL[0] + x, h.aimL[1] + y); this.eyes[1].look(h.aimR[0] + x, h.aimR[1] + y); }
+  /** `cross` turns both eyes inward, for what is too close to look at properly. */
+  gaze(x: number, y: number, cross = 0) { const h = this.data.head, c = Math.sign(h.eyeL[0]) * cross; this.eyes[0].look(h.aimL[0] + x - c, h.aimL[1] + y); this.eyes[1].look(h.aimR[0] + x + c, h.aimR[1] + y); }
 
   pose(w: Record<string, number>) {
     if (this.data.pose(w)) for (const s of this.follow) s.update();

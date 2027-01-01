@@ -1,7 +1,7 @@
 """Cuts one gloved hand out of the MakeHuman base mesh (CC0) with a light finger rig. Writes public/assets/hand.bin.
 
 Set MAKEHUMAN to a clone of https://github.com/makehumancommunity/makehuman (the inner makehuman/data folder is used).
-Output frame: centimetres, wrist at the origin, fingers along -Y, back of the hand towards +X, thumb towards -Z. Left hand.
+Output frame: centimetres, wrist at the origin, fingers along -Y, palm towards +X, thumb towards -Z. Left hand.
 """
 import json, os, struct
 import bpy, numpy as np

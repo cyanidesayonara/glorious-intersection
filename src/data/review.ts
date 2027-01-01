@@ -10,7 +10,7 @@ export const OFFENSES: Record<string, (n: number) => string> = {
   Collision: n => n === 1 ? 'Two cars arrived as one.' : `Cars met without permission ${times(n)}.`,
   'It was a minute of silence': () => 'There was a whistle in the minute of silence. It was the loudest part.',
   Stung: n => `The conductor was stung ${times(n)}. The bee had not filled in a form.`,
-  'He saw that': n => `The conductor slapped a face ${times(n)} while the statue was looking. We take the side of the face.`,
+  'He saw that': n => `The conductor hit a nose ${times(n)} while the statue was looking. We take the side of the nose.`,
   'Sneezed at the statue': n => `The conductor sneezed at the statue ${times(n)}. The statue would like a handkerchief, size 400.`,
   'The motorcade has stopped': () => 'The motorcade had to stop. This gave the General time to look around, which we try to avoid.',
   'Do not turn your back': () => 'The conductor turned around in the middle of a ceremony. There is nothing behind you. We have checked.',

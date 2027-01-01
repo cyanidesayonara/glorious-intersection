@@ -18,8 +18,8 @@ export class Statue {
   constructor(face: FaceData, glove: ArrayBuffer, tiles: Tiles, at: THREE.Vector3, readonly scale = 0.125) {
     const bronze = concrete(tiles, 0x6b4a2c, 0.35, { metalness: 0.85, roughness: 0.42, patina: true, env: 1.35 }); bronze.side = THREE.DoubleSide;
     const body = new Grand(glove, { coat: 0x777777, trim: 0x777777 }), v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-    // One arm shows the way. The other keeps hold of the coat, as if somebody might want it.
-    body.arm(0, v(17, 104, 17), v(1, -0.2, -0.6), v(-0.7, -0.55, 0.4), v(0.2, 0.3, 1), 0.85); body.arm(1, v(-52, 172, 40), v(-0.4, -1, -0.3), v(-0.62, 0.36, 0.62), v(0, 1, -0.2), 0.05, 0.1, 1); this.root.add(body.root);
+    // One hand tells everybody to stop, with a bent arm and the palm forward: stretched out, it would be the salute of a real country. The other keeps hold of the coat, as if somebody might want it.
+    body.arm(0, v(17, 104, 17), v(1, -0.2, -0.6), v(-0.7, -0.55, 0.4), v(0.2, 0.3, 1), 0.85); body.arm(1, v(-46, 168, 17), v(-0.75, -1, 0), v(-0.08, 1, 0.06), v(0, 0.06, -1), 0.03, 0.1, 0.8); this.root.add(body.root);
     const g = new THREE.Group(), lm = face.head.landmarks, eyes = (lm[36]![1] + lm[45]![1]) / 2; face.pose({ browDown: 1, noseSneer: 0.3, mouthFrown: 0.9, eyeSquint: 0.3, mouthPress: 0.5 }); g.position.set(0, HEAD_Y - 156 - eyes, -4.3);
     const add = (geo: THREE.BufferGeometry, m: THREE.Material = bronze, to: THREE.Object3D = g) => { const o = new THREE.Mesh(geo, m); to.add(o); return o; };
     add(face.part('face')); add(face.part('back')); this.eyes = new THREE.MeshBasicMaterial({ color: 0xff3a66 }); this.eyes.toneMapped = false;
