@@ -10,7 +10,7 @@ import type { FaceData } from './faceData';
 import { Head, type HeadLook, type HeadMaps } from './head';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp;
-export interface Feelings { stress: number; fear: number; sweat: number; flail: number; swat: number; look: THREE.Vector3 | null; grudge: number; /** 0 to 1: how wide he smiles, how much it hurts, and how much the nose itches. */ smile?: number; ache?: number; itch?: number; /** Kicks, his own left first, and the squat. */ legs?: readonly [number, number, number] }
+export interface Feelings { stress: number; fear: number; sweat: number; flail: number; swat: number; /** Seconds left of blowing the whistle. */ blown?: number; /** 0 to 1, after a sting. */ swollen?: number; look: THREE.Vector3 | null; grudge: number; /** 0 to 1: how wide he smiles, how much it hurts, and how much the nose itches. */ smile?: number; ache?: number; itch?: number; /** Kicks, his own left first, and the squat. */ legs?: readonly [number, number, number] }
 
 /** What everybody is issued: blue, so that cars see it, and white where it moves. */
 export const ISSUED: { cap: CapColors; body: UniformColors } = { cap: { crown: 0xe6e2d8, band: 0xb93350, plain: true }, body: { coat: 0x33568a, trim: 0xb93350 } };
@@ -18,7 +18,7 @@ export const ISSUED: { cap: CapColors; body: UniformColors } = { cap: { crown: 0
 /** Centimetres to one bee unit: the bee is about four centimetres long, for reasons of state. */
 export const BEE = 1.85;
 /** The neck of the scan sits further back than that of the uniform. */
-const FORWARD = 2.5, REAR = 0.5, STILL = [0, 0, 0] as const;
+const FORWARD = 2.5, REAR = 0.5, STILL = [0, 0, 0] as const, OPEN = [0.05, 0.05, 0], HOLDING = [0.62, 0.5, 1];
 
 export class Conductor {
   readonly root = new THREE.Group(); private figure = new THREE.Group(); private neck = new THREE.Group(); head: Head; body: Uniform; private t = 0; private blink = 2; private gaze = V(); private jolt = V(); private last: Record<string, number> = {};
@@ -66,16 +66,28 @@ export class Conductor {
   }
   face(out = V()) { return this.head.group.localToWorld(out.set(0, 1.2, 4)); }
 
-  private moved = { x: 0, y: 0 };
+  /** Where the whistle goes, in the space of the uniform. */
+  private lips(low: number) { const l = this.head.data.head.landmarks, a = l[62]!, b = l[66]!; return V((a[0]! + b[0]!) / 2, (a[1]! + b[1]!) / 2, (a[2]! + b[2]!) / 2 + 0.5).add(this.head.group.position).applyEuler(this.neck.rotation).add(this.neck.position).add(V(0, low, 0)); }
+  private moved = { x: 0, y: 0 }; private swing = 0; private sweep = 0; private blow = 0; private helper = -1; private lift = [0, 0];
   update(dt: number, sticks: readonly { x: number; y: number }[], f: Feelings) {
     this.t += dt; const t = this.t, S = V(), shake = f.stress * f.stress;
     const legs = f.legs ?? STILL, wide = Math.max(legs[2], legs[0] * 0.8, legs[1] * 0.8);
-    for (const i of [0, 1] as const) { const { target, pole, fingers, back, up } = reach(sticks, i, this.body, wide), tr = shake * 0.8 + f.flail; target.add(S.set(Math.sin(t * 31 + i) * tr, Math.sin(t * 37 + i * 2) * tr, 0)); this.body.arm(i, target, pole, fingers, back, up ? 0.03 : 0.42, up ? 0.1 : 0.3, up ? 1 : 0.4); }
     const low = this.body.stance(...legs), lean = legs[0] - legs[1]; this.neck.position.y = 156 - low; this.figure.position.x = lean * 3.5; this.figure.rotation.z = -lean * 0.07; const moved = this.moved, sum = sticks.reduce((n, q) => n + q.y, 0) * 2; if (dt > 0) { this.body.sway(dt, (lean * 3.5 - moved.x) / dt, (low + sum - moved.y) / dt); moved.x = lean * 3.5; moved.y = low + sum; }
-    if (f.swat > 0) { const k = Math.sin((f.swat / 0.34) * Math.PI); this.body.arm(1, V(-8 + k * 22, HEAD_Y - 2, 22 - k * 4), V(-1, -0.4, 0), V(0.4, 0.8, 0.1), V(-0.2, 0.1, 1), 0.05); }
     // Head: never quite still.
     this.jolt.set(Math.sin(t * 0.9) * 0.02 + Math.sin(t * 27) * 0.006 * f.stress, Math.sin(t * 0.63) * 0.03, Math.sin(t * 0.5) * 0.015); if (f.flail > 0) this.jolt.set(Math.sin(t * 22) * 0.2, Math.sin(t * 17) * 0.35, Math.sin(t * 19) * 0.2); // Just before a sneeze the head tips back, and waits.
     const ah = Math.max(0, (f.itch ?? 0) - 0.72) / 0.28; this.neck.rotation.set(this.jolt.x - 0.03 - ah * 0.22, this.jolt.y, this.jolt.z);
+    // Hands. What they do on top of their orders begins and ends on the way, never in a jump.
+    const toward = (k: number, on: boolean, quick: number, slow: number) => { const n = k + ((on ? 1 : 0) - k) * (1 - Math.exp(-dt * (on ? quick : slow))); return n < 0.002 ? 0 : n; }, free = (i: number) => Math.hypot(sticks[i]!.x, sticks[i]!.y) <= 0.3, blowing = (f.blown ?? 0) > 0 && f.flail <= 0;
+    if (f.swat > 0) this.sweep = Math.sin((f.swat / 0.34) * Math.PI); this.swing = toward(this.swing, f.swat > 0, 42, 15);
+    // The whistle is brought up by a hand with nothing to do. If both are busy, it is caught between the teeth.
+    if (blowing && !this.blow) this.helper = free(1) && !this.swing ? 1 : free(0) ? 0 : -1; this.blow = toward(this.blow, blowing, 34, 13); const lips = this.lips(low);
+    for (const i of [0, 1] as const) {
+      const { target, pole, fingers, back, up } = reach(sticks, i, this.body, wide), tr = shake * 0.8 + f.flail; target.add(S.set(Math.sin(t * 31 + i) * tr, Math.sin(t * 37 + i * 2) * tr, 0)); const grip = [up ? 0.03 : 0.42, up ? 0.1 : 0.3, up ? 1 : 0.4] as [number, number, number];
+      const instead = (k: number, a: THREE.Vector3, p: THREE.Vector3, d: THREE.Vector3, b: THREE.Vector3, g: readonly number[]) => { if (!k) return; target.lerp(a, k); target.z += Math.sin(k * Math.PI) * 5; pole.lerp(p, k); fingers.lerp(d, k); back.lerp(b, k); g.forEach((x, n) => { grip[n] = THREE.MathUtils.lerp(grip[n]!, x, k); }); }, s = i ? -1 : 1;
+      this.lift[i] = toward(this.lift[i]!, blowing && this.helper === i && free(i), 34, 13); instead(this.lift[i]!, lips.clone().add(V(s * 6.5, -8, 7)), V(s, -0.75, -0.1), V(-s * 0.62, 0.78, -0.12), V(s * 0.5, 0.35, 0.8), HOLDING);
+      if (i) instead(this.swing, V(-17 + this.sweep * 19, HEAD_Y - 11, 21 - this.sweep * 3), V(-1, -0.5, 0), V(0.15 + this.sweep * 0.45, 0.85, -0.12), V(-0.2, 0.1, 1), OPEN); this.body.arm(i, target, pole, fingers, back, ...grip);
+    }
+    this.body.hold(this.blow, lips);
     // Eyes: follow the bee, or flick about while pretending not to.
     const g = this.gaze, want = V(); if (f.look) { const p = this.head.group.worldToLocal(f.look.clone()), e = this.head.data.head.landmarks, d = p.sub(V(0, (e[27]![1]) - 0.4, e[27]![2] - 2)); want.set(clamp(Math.atan2(d.x, Math.max(1, d.z)), -0.5, 0.5), clamp(Math.atan2(d.y, Math.hypot(d.x, Math.max(1, d.z))), -0.5, 0.27), 0); } else { const k = Math.floor(t * 0.7 + Math.sin(t * 0.3)); want.set(Math.sin(k * 12.9) * 0.16 * (0.4 + f.stress), Math.sin(k * 7.7) * 0.06, 0); }
     g.lerp(want, 1 - Math.exp(-dt * 22)); this.head.gaze(g.x, g.y);
@@ -88,6 +100,9 @@ export class Conductor {
     const sm = f.smile ?? 0, ache = f.ache ?? 0, tr = sm * ache * ache * Math.sin(t * 33) * 0.16; w.mouthSmile = sm * (0.95 - ache * 0.25) + tr; w.mouthDimple = sm * 0.45; w.cheekSquint! += sm * 0.45; w.mouthFrown! *= 1 - sm; w.mouthPress! *= 1 - sm; w.mouthUpperUp! += sm * 0.35; w.mouthLowerDown! += sm * 0.18; w.jawOpen! += sm * 0.05; w.browInnerUp_L! += sm * ache * 0.5; w.browInnerUp_R! += sm * ache * 0.5;
     // An itch pulls the nose about, first now and then, and then all the time.
     const it = f.itch ?? 0, tick = it * Math.max(0, Math.sin(t * (5 + it * 9))) * (Math.sin(t * 1.7) > 0.5 - it * 1.4 ? 1 : 0); w.noseSneer! += tick * 0.9 + ah * 0.6; w.mouthUpperUp! += tick * 0.35; if (tick) w.mouthLeft = tick * 0.5; w.eyeSquint! += it * 0.35; w.eyeBlink = Math.max(w.eyeBlink!, ah * 0.8); w.jawOpen! += ah * 0.35;
+    // Blowing a whistle is done with the cheeks, and takes the face by surprise.
+    const bl = this.blow; if (bl) { w.cheekPuff = Math.max(w.cheekPuff!, bl * 0.95); w.mouthPucker = bl * 0.55; w.mouthSmile *= 1 - bl; w.mouthStretch! *= 1 - bl; w.mouthFrown! *= 1 - bl; w.jawOpen! *= 1 - bl * 0.7; w.browInnerUp_L! += bl * 0.5; w.browInnerUp_R! += bl * 0.5; w.eyeWide! += bl * 0.35; } else w.mouthPucker = 0;
+    w.noseSwell = f.swollen ?? 0; this.head.skin[0]!.u.uSting.value = f.swollen ?? 0;
     for (const k in w) if (k !== 'eyeBlink') w[k] = (this.last[k] ??= w[k]!) + (w[k]! - this.last[k]!) * e; this.last = w; this.head.pose(w);
     const breathe = Math.sin(t * (1.6 + st * 2)) * (0.004 + st * 0.005); this.body.root.scale.set(1 + breathe * 0.5, 1, 1 + breathe);
     for (const s of this.head.skin) { s.u.uSweat.value = f.sweat; s.u.uFlush.value = clamp(st * 0.9 + fl, 0, 1); s.u.uTime.value = t; }

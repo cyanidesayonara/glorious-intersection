@@ -11,7 +11,7 @@ interface Header {
   groups: [string, number, number][]; morphs: { name: string; count: number; scale: number; index: number; delta: number }[];
   eyeL: [number, number, number]; eyeR: [number, number, number]; eyeRadius: number; aimL: [number, number]; aimR: [number, number]; grow: Record<'beard' | 'scalp' | 'fuzz', number>; landmarks: [number, number, number][];
 }
-interface Morph { index: Uint16Array; delta: Int16Array; scale: number }
+interface Morph { index: Uint16Array; delta: Int16Array | Float32Array; scale: number }
 
 export class FaceData {
   readonly base: Float32Array; readonly geometry = new THREE.BufferGeometry(); readonly morphs = new Map<string, Morph>();
@@ -70,9 +70,17 @@ export class FaceData {
     return at;
   }
 
+  /** Where a bee stings, and how the skin around it rises. The underside of the nose stays where it is, or the nostrils would close. */
+  get sting() { const a = this.head.landmarks[30]!; return [a[0]!, a[1]! + 0.15, a[2]! - 0.5] as const; }
+  private swelling(): Morph {
+    const [x, y, z] = this.sting, p = this.base, index: number[] = [], delta: number[] = [];
+    for (let i = 0; i < p.length; i += 3) { const d = [p[i]! - x, (p[i + 1]! - y) * 0.9, p[i + 2]! - z], r = Math.hypot(...d); if (r > 2.6 || p[i + 2]! < z - 1.6) continue; const k = (1 - (r / 2.6) ** 2) ** 2 * 0.62, n = Math.max(0.6, r); index.push(i / 3); delta.push(d[0]! / n * k * 1.15, d[1]! / n * k * (d[1]! < 0 ? 0.5 : 0.9) + k * 0.12, Math.max(-0.1, d[2]! / n) * k * 0.9 + k * 0.25); }
+    return { index: Uint16Array.from(index), delta: Float32Array.from(delta), scale: 1 };
+  }
+
   /** Names without _L/_R apply to both sides. Returns false when nothing changed. */
   pose(weights: Record<string, number>): boolean {
-    const want = new Map<string, number>();
+    const want = new Map<string, number>(); if (weights.noseSwell && !this.morphs.has('noseSwell')) this.morphs.set('noseSwell', this.swelling());
     for (const [k, w] of Object.entries(weights)) for (const n of this.morphs.has(k) ? [k] : [`${k}_L`, `${k}_R`]) if (this.morphs.has(n)) want.set(n, (want.get(n) ?? 0) + w);
     let same = true; for (const n of new Set([...want.keys(), ...this.last.keys()])) if (Math.abs((want.get(n) ?? 0) - (this.last.get(n) ?? 0)) > 0.002) { same = false; break; }
     if (same) return false; this.last = want; const p = this.position; p.set(this.base);

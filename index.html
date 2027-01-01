@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>Glorious Intersection</title>
 <meta name="claude:search" content="A 3D comedy game about a traffic conductor in a made-up dictatorship. The player fills in a form to create a conductor with a face, a name and a family, then works sixteen shifts: two sticks move two arms to direct an almost empty intersection, hold a salute while a giant bronze statue watches, and deal with a very detailed bee. Realistic close-up faces, wet concrete city, crimson banners, classical music that speeds up under pressure. Works with gamepad, keyboard or touch.">
-<meta name="description" content="Direct the traffic of an empty capital with two sticks, and hold still while a bee sits on your nose. Attendance is voluntary and has been taken.">
+<meta name="description" content="Direct the traffic of an empty capital with two sticks. Stand up straight and do not scratch your nose. Attendance is voluntary and has been taken.">
 <meta property="og:title" content="Glorious Intersection">
-<meta property="og:description" content="Direct the traffic of an empty capital with two sticks, and hold still while a bee sits on your nose. Attendance is voluntary and has been taken.">
+<meta property="og:description" content="Direct the traffic of an empty capital with two sticks. Stand up straight and do not scratch your nose. Attendance is voluntary and has been taken.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#2b2a2d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e8622c' d='M13 3h6l7 23H6z'/%3E%3Cpath fill='%23f1eee6' d='M11.2 9h9.6l1.5 5H9.7zM8.200 19h15.600l1.500 4H7z'/%3E%3Cpath fill='%23b22a44' d='M3 26h26v4H3z'/%3E%3C/svg%3E">
@@ -15,21 +15,23 @@
 </head>
 <body data-mode="load" data-device="keys">
 <canvas id="view"></canvas>
-<div id="load"><div><b>Constructing the capital</b><div class="track"><i id="loadbar"></i></div><span id="loadtext">Pouring concrete</span></div></div>
+<div id="load"><div><b>Constructing the capital</b>
+  <div id="sentry" aria-hidden="true"><svg viewBox="0 0 160 200"><path fill="#33568a" d="M28 200v-60q0-20 24-22h56q24 2 24 22v60z"/><path fill="#f1eee6" d="M62 112h36l6 12-24 40-24-40z"/><path fill="#b93350" d="M75 120h10l5 36-10 12-10-12z"/><path fill="#f1eee6" d="M46 120l14-3 62 83h-20z"/><path fill="#d9a67e" d="M68 100h24v16q-12 9-24 0z"/><circle cx="53" cy="88" r="7" fill="#d9a67e"/><circle cx="107" cy="88" r="7" fill="#d9a67e"/><path fill="#e6b78f" d="M54 58h52v32q-2 26-26 26T54 90z"/><ellipse cx="68" cy="82" rx="8.5" ry="7" fill="#fff"/><ellipse cx="92" cy="82" rx="8.5" ry="7" fill="#fff"/><ellipse cx="80" cy="93" rx="5.5" ry="6.5" fill="#d9a67e"/><path stroke="#7d4632" stroke-width="2.5" stroke-linecap="round" d="M71 106h18"/><path fill="#4a2e20" d="M53 66q-3-24 27-25 30 1 27 25-8-14-27-14T53 66z"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#33568a" stroke-width="19" d="M37 136L11 122l22-34"/><path stroke="#f1eee6" stroke-width="21" stroke-linecap="butt" d="M28 96l7-11"/><path stroke="#b93350" stroke-width="21" stroke-linecap="butt" d="M30.500 92l2-3"/><path stroke="#f1eee6" stroke-width="11" d="M37 80l11-15"/></g></svg><i class="brow l"></i><i class="brow r"></i><i class="pupil l"></i><i class="pupil r"></i><i class="sweat"></i><div class="bx"><div class="by"><svg viewBox="0 0 160 200"><path stroke="#2b2a2d" stroke-width="2" fill="none" d="M80 24V-900M80 24q-9 0-9-6M80 8l-22 20M80 8l22 20"/><path fill="#f1eee6" d="M34 40Q80 6 126 40l-12 16H46z"/><path fill="#b93350" d="M47 51h66v11H47z"/><circle cx="80" cy="42" r="7" fill="#b93350"/><path fill="#ffd23d" d="M80 37l4 9h-8z"/><path fill="#2b2a2d" d="M44 62q36-9 72 0-36 15-72 0z"/></svg></div></div></div>
+  <div class="track"><i id="loadbar"><svg viewBox="0 0 64 30"><path fill="#f1eee6" d="M3 22V14q0-3 4-3h6l7-8q1-1 3-1h16q2 0 3 1l7 8h9q4 0 4 4v7z"/><path fill="#2b2a2d" d="M17 11l5-6h7v6zM32 5h7l6 6H32z"/><circle cx="16" cy="23" r="6" fill="#2b2a2d"/><circle cx="48" cy="23" r="6" fill="#2b2a2d"/><circle cx="16" cy="23" r="2.3" fill="#f1eee6"/><circle cx="48" cy="23" r="2.3" fill="#f1eee6"/><path fill="#ffd23d" d="M60 13h3v4h-3z"/></svg></i></div><span id="loadtext" role="status">Pouring concrete</span></div></div>
 
 <section id="title" class="screen" hidden>
-  <div><h1>Glorious Intersection</h1><p>You are Traffic Conductor No. 7 in the State of Inertia. There are hardly any cars, the statue sees everything, and that is a bee.</p>
-  <div class="go"><button class="main" id="start">Apply for the post</button><button id="renew" hidden>Apply as somebody else</button></div></div>
+  <div><h1>Glorious Intersection</h1><p id="intro"></p>
+  <div class="go"><button class="main" id="start">Report for duty</button><button id="renew" hidden>Be somebody else</button></div></div>
   <div id="how">
-    <span class="pad"><kbd>Left stick</kbd> left arm</span><span class="pad"><kbd>Right stick</kbd> right arm</span><span class="pad"><kbd>LB</kbd><kbd>RB</kbd> turn</span><span class="pad"><kbd>A</kbd> swat</span><span class="pad"><kbd>RT</kbd> whistle</span><span class="pad"><kbd>LT</kbd> smile</span>
-    <span class="ps"><kbd>Left stick</kbd> left arm</span><span class="ps"><kbd>Right stick</kbd> right arm</span><span class="ps"><kbd>L1</kbd><kbd>R1</kbd> turn</span><span class="ps"><kbd>Cross</kbd> swat</span><span class="ps"><kbd>R2</kbd> whistle</span><span class="ps"><kbd>L2</kbd> smile</span>
-    <span class="keys"><kbd data-keys="KeyW KeyA KeyS KeyD">WASD</kbd> left arm</span><span class="keys"><kbd>Arrows</kbd> right arm</span><span class="keys"><kbd data-keys="KeyQ">Q</kbd><kbd data-keys="KeyE">E</kbd> turn</span><span class="keys"><kbd>Space</kbd> swat</span><span class="keys"><kbd data-keys="KeyF">F</kbd> whistle</span><span class="keys"><kbd data-keys="KeyC">C</kbd> smile</span>
-    <span class="touch">Left thumb: left arm</span><span class="touch">Right thumb: right arm</span><span class="motion">Turn yourself to turn</span><span class="motion">Flick the phone: swat</span><span id="padstate"></span><button id="settings1" class="plain">Settings</button>
+    <span class="pad"><kbd>Left stick</kbd> left arm</span><span class="pad"><kbd>Right stick</kbd> right arm</span><span class="pad"><kbd>LB</kbd><kbd>RB</kbd> turn</span>
+    <span class="ps"><kbd>Left stick</kbd> left arm</span><span class="ps"><kbd>Right stick</kbd> right arm</span><span class="ps"><kbd>L1</kbd><kbd>R1</kbd> turn</span>
+    <span class="keys"><kbd data-keys="KeyW KeyA KeyS KeyD">WASD</kbd> left arm</span><span class="keys"><kbd>Arrows</kbd> right arm</span><span class="keys"><kbd data-keys="KeyQ">Q</kbd><kbd data-keys="KeyE">E</kbd> turn</span>
+    <span class="touch">Left thumb: left arm</span><span class="touch">Right thumb: right arm</span><span class="motion">Turn yourself to turn</span><span id="padstate"></span><button id="settings1" class="plain">Settings</button>
   </div>
 </section>
 
 <section id="form" class="screen" hidden><form id="apply" class="paper" autocomplete="off">
-  <header><small>State of Inertia, Ministry of Roads, form 7-B. A body at rest shall remain at rest.</small><h2>Application to stand in a road</h2></header>
+  <header><small id="formnote"></small><h2>Who are you?</h2></header>
   <label id="namerow"><span>Name</span><input id="name" maxlength="22" spellcheck="false"><button type="button" id="dice">Assign one</button></label>
   <div id="rows"></div>
   <dl id="file"></dl>
@@ -63,9 +65,13 @@
   <div id="acts"><button data-act="turnL">Turn ↶</button><button data-act="turnR">Turn ↷</button><button data-act="swat">Swat</button><button data-act="whistle">Whistle</button><button data-act="smile">Smile</button><button data-act="nothing">Nothing</button></div><button id="pauseBtn">Pause</button>
 </div>
 
-<section id="news" class="sheet" hidden><article class="paper"><header><b id="mast"></b><small>The only newspaper. The others agreed.</small></header>
-  <div class="cols"><div><div id="photo"></div><h2 id="head"></h2></div><div><p id="sub"></p><dl id="stats"></dl><p id="medal"></p><ul id="notes"></ul><div class="go"><button class="main" id="newsok">Read your post</button><button id="again">Work it again</button></div></div></div></article></section>
+<section id="news" class="sheet" hidden><div id="pages">
+  <article class="paper" id="front"><header><b id="mast"></b><small>Nothing to report since 1961</small><small id="ears"></small></header>
+    <div class="cols"><div><h2 id="lead"></h2><div id="picture"></div><p id="leadtext"></p></div><div><div id="briefs"></div><div class="go"><button class="main" id="turnpage">Turn to page 9</button></div></div></div></article>
+  <article class="paper" id="review" hidden><header class="folio"><small id="folio"></small><small>Page 9</small></header>
+    <div class="cols"><div><div id="photo"></div><h2 id="head"></h2><p id="sub"></p><ul id="notes"></ul></div><div><dl id="stats"></dl><p id="medal"></p><div class="go"><button class="main" id="newsok">Open your mail</button><button id="again">Work this shift again</button><button id="pageone">Back to page 1</button></div></div></div></article>
+</div></section>
 
-<section id="pause" class="sheet" hidden><div class="paper"><h2 id="pausehead">Paused</h2><dl id="rules"><dt>Arm out</dt><dd>that side may go</dd><dt>Arm down</dt><dd>that side waits</dd><dt>Arm up</dt><dd>everybody freezes</dd><dt>Turn</dt><dd>for cars in front or behind</dd><dt>Swat</dt><dd>the bee, or an itch, unseen</dd><dt>Whistle</dt><dd>drivers forgive you, once a breath</dd><dt>Smile</dt><dd>when told, while he looks</dd></dl><button class="main" id="resume">Keep standing</button><button id="mute"></button><button id="music"></button><button id="rumble"></button><button id="motion" hidden></button><button id="quality"></button><button id="quit">Leave your post</button></div></section>
+<section id="pause" class="sheet" hidden><div class="paper"><h2 id="pausehead">Paused</h2><dl id="rules"><dt>Arm out</dt><dd>that side may go</dd><dt>Arm down</dt><dd>that side waits</dd><dt>Arm up</dt><dd>everybody freezes</dd><dt data-act="turn">Turn</dt><dd>for cars in front or behind</dd><dt data-act="swat">Swat</dt><dd>a bee or an itch, when he is not looking</dd><dt data-act="whistle">Whistle</dt><dd>drivers calm down. Then catch your breath</dd><dt data-act="smile">Smile</dt><dd>when told to, while he is looking</dd></dl><button class="main" id="resume">Keep standing</button><button id="mute"></button><button id="music"></button><button id="rumble"></button><button id="motion" hidden></button><button id="quality"></button><button id="quit">Leave your post</button></div></section>
 </body>
 </html>

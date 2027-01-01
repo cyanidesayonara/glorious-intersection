@@ -10,9 +10,9 @@ const FORMS = ['PERMIT TO STAND', 'DENIAL OF FOG', 'TURNIP REQUISITION', 'SECOND
 /** Said once the button has been pressed so many times. */
 const NOTHING_LINES: readonly [number, string][] = [
   [1, 'That button does nothing. Thank you for checking.'],
-  [3, 'Still nothing. You are very thorough.'],
-  [6, 'The Ministry of Nothing has noted your enthusiasm.'],
-  [10, 'It has been connected to nothing since 1974. Please carry on.'],
+  [3, 'Still nothing. You are being very thorough.'],
+  [6, 'You seem to like that button.'],
+  [10, 'It has not been connected since 1974. Please carry on.'],
 ];
 
 export class Desk {
@@ -38,7 +38,7 @@ export class Desk {
     this.out.sound('stamp');
     if (this.form && !this.form.stamped) {
       this.form.stamped = true; this.form.age = 0; this.stamped++; this.out.bump('stamp');
-      if (!this.approved) this.approved = this.remark('Approved. Nobody will read it, which is the point.', 4.5);
+      if (!this.approved) this.approved = this.remark('Approved. Nobody will ever read it. Well done.', 4.5);
     } else this.out.bump('refuse');
   }
 
@@ -59,16 +59,16 @@ export class Desk {
     }
     // Those marked wait until the last line has been read.
     const cues: [number, () => void, boolean?][] = [
-      [0.4, () => this.say('Congratulations. You are the operator of the nation’s traffic light. It has two opinions.', 7), true],
+      [0.4, () => this.say('Congratulations. This is the nation’s traffic light. It has two colors, and you are in charge of both.', 7), true],
       [5, () => this.out.hint('Press {light} for the light, {stamp} to stamp forms, {nothing} for nothing')],
-      [15, () => { this.out.hint(''); this.say('You may sit. Sitting is a privilege. Please do it quietly.', 5); }, true],
-      [26, () => this.say('Your old post has been filled by a cone. The cone sends its regards.', 5), true],
+      [15, () => { this.out.hint(''); this.say('You may sit. Try not to look too happy about it.', 5); }, true],
+      [26, () => this.say('A cone has your old job now. It is doing very well.', 5), true],
       [34, () => { this.bee = 'on'; this.beeAt = 0; this.out.bee(true); this.out.hint('There is a bee on the button. You know what to do'); }],
       [55, () => { this.watched = true; this.out.hint(''); this.out.sound('gong'); this.say('He would like to know how you are settling in.', 6); }, true],
       [66, () => { this.over = true; }, true],
     ];
     while (this.cue < cues.length && this.t >= cues[this.cue]![0] && (this.quiet || !cues[this.cue]![2])) cues[this.cue++]![1]();
-    if (this.bee === 'on' && (this.beeAt += dt) > 13 && this.quiet) { this.bee = 'gone'; this.out.bee(false); this.out.hint(''); this.say('The bee has left of its own accord. It was the best meeting you have ever had.', 6); }
+    if (this.bee === 'on' && (this.beeAt += dt) > 13 && this.quiet) { this.bee = 'gone'; this.out.bee(false); this.out.hint(''); this.say('The bee has left. That was a good meeting.', 6); }
     if ((this.spawn -= dt) <= 0 && this.traffic.cars.length < 7) { this.spawn = 2.4 + this.random() * 2.4; this.traffic.spawn(Math.floor(this.random() * 4), 'car', 80); }
     const open = [0, 1, 2, 3].map(i => i % 2 === this.go);
     this.traffic.update(dt, open, false, false, { through: () => { this.through++; }, honk: c => this.out.sound('horn', c.id), crash: (x, z) => { this.out.sound('crash'); this.out.crash(x, z); this.remark('The light was right. The cars were early.', 4); } });

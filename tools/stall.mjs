@@ -1,5 +1,5 @@
 // Finds what would stop the picture in the middle of a shift: shaders and pictures that are only made once play has begun, and fetching a picture back.
-// node tools/stall.mjs <first shift> <last shift>. Shift 0 also applies for the post first, as a woman, and skips the film. Needs the dev server. Software drawing hides how long these things take, so they are counted and not timed.
+// node tools/stall.mjs <first shift> <last shift>. Shift 0 also fills in the form first, as a woman, and skips the film. Needs the dev server. Software drawing hides how long these things take, so they are counted and not timed.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/')('playwright'), [first = 0, last = first] = process.argv.slice(2).map(Number);
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 256, height: 144 } }); let bad = 0; const say = m => { bad++; console.log(m); };

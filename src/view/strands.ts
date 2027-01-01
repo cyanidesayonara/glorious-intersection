@@ -10,7 +10,7 @@ export interface Strand { vert: number; offset: THREE.Vector3; dir: THREE.Vector
 export class Strands {
   readonly mesh: THREE.Mesh; readonly uniforms = { uColor: { value: new THREE.Color(0x14100e) }, uGrey: { value: 0.25 } };
   private root: THREE.InstancedBufferAttribute; private twist: THREE.InstancedBufferAttribute; private n0: Float32Array; private verts: Uint32Array; private offs: Float32Array;
-  constructor(private face: Surface, strands: Strand[], segments = 5, opts: { opacity?: number; follow?: number; grey?: number; keep?: number; shade?: number; spec?: number; wrap?: number } = {}) {
+  constructor(private face: Surface, strands: Strand[], segments = 5, opts: { opacity?: number; follow?: number; grey?: number; keep?: number; shade?: number; spec?: number; wrap?: number; /** How much of the sky's light reaches it. Without any, fair hair goes black in the shade. */ fill?: number } = {}) {
     // In random order, so that drawing only the first part of the list thins it evenly.
     const list = [...strands], dice = rng(5); for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(dice() * (i + 1)); [list[i], list[j]] = [list[j]!, list[i]!]; }
     this.greyScale = opts.grey ?? 1;
@@ -26,7 +26,7 @@ export class Strands {
     this.n0 = Float32Array.from(list.flatMap(s => [0, 1, 2].map(k => face.normal[s.vert * 3 + k]!)));
     g.setAttribute('iNorm', new THREE.InstancedBufferAttribute(this.n0, 3));
     const m = new THREE.ShaderMaterial({
-      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uOpacity: { value: opts.opacity ?? 1 }, uKeep: { value: opts.keep ?? 1 }, uShade: { value: opts.shade ?? 1 }, uSpec: { value: opts.spec ?? 1 }, uWrap: { value: opts.wrap ?? 0.45 } }, lights: true, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: (opts.opacity ?? 1) > 0.5,
+      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uOpacity: { value: opts.opacity ?? 1 }, uKeep: { value: opts.keep ?? 1 }, uShade: { value: opts.shade ?? 1 }, uSpec: { value: opts.spec ?? 1 }, uWrap: { value: opts.wrap ?? 0.45 }, uFill: { value: 0 } }, lights: true, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: (opts.opacity ?? 1) > 0.5,
       vertexShader: `#include <common>
 #include <fog_pars_vertex>
 #include <shadowmap_pars_vertex>
@@ -44,10 +44,10 @@ void main(){ float t=position.y; vec3 p=iRoot+rot(iTwist, iDir.xyz*iDir.w*t + iB
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 #include <fog_pars_fragment>
-varying vec3 vT, vV, vN, vCol; varying float vA, vTint, vCover; uniform vec3 uColor; uniform float uGrey, uOpacity, uKeep, uShade, uSpec, uWrap;
+varying vec3 vT, vV, vN, vCol; varying float vA, vTint, vCover; uniform vec3 uColor; uniform float uGrey, uOpacity, uKeep, uShade, uSpec, uWrap, uFill;
 // A strand is thinner than a pixel, so with antialiasing its values are often read a little outside it. Cover then drops
 // below zero and directions grow longer than one: pull both back, or pow() has no answer and some cards burn the face white.
-void main(){ vec3 along=normalize(vT), view=normalize(vV); float cover=clamp(vCover,0.,1.); vec3 base=mix(uColor*vCol*(.7+.6*fract(vTint*7.)), vec3(.22,.21,.20), step(1.-uGrey,vTint)); vec3 c=base*(ambientLightColor*.35);
+void main(){ vec3 along=normalize(vT), view=normalize(vV); float cover=clamp(vCover,0.,1.); vec3 base=mix(uColor*vCol*(.7+.6*fract(vTint*7.)), vec3(.22,.21,.20), step(1.-uGrey,vTint)); vec3 c=base*(ambientLightColor*.35 + uFill*(.72+.28*normalize(vN).y));
  #if NUM_HEMI_LIGHTS > 0
  c+=base*mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,.6)*.32;
  #endif
@@ -64,7 +64,7 @@ void main(){ vec3 along=normalize(vT), view=normalize(vV); float cover=clamp(vCo
     });
     m.uniforms.uColor = this.uniforms.uColor; m.uniforms.uGrey = this.uniforms.uGrey; const pixel = { value: new THREE.Vector2() }; m.uniforms.uPixel = pixel; const thick = { value: 1 }; m.uniforms.uThick = thick; const wide = list.reduce((a, q) => a + q.width, 0) / Math.max(1, N), at = new THREE.Vector3(), eye = new THREE.Vector3();
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; const size = new THREE.Vector2();
-    this.mesh.onBeforeRender = (r, _s, cam) => { r.getCurrentViewport(tmp4); size.set(tmp4.z, tmp4.w); const c = cam as THREE.PerspectiveCamera; pixel.value.x = 2 * Math.tan(c.fov * Math.PI / 360) / c.zoom / size.y;
+    const fill = opts.fill ?? 0; this.mesh.onBeforeRender = (r, sc0, cam) => { m.uniforms.uFill!.value = fill * (sc0 as THREE.Scene).environmentIntensity; r.getCurrentViewport(tmp4); size.set(tmp4.z, tmp4.w); const c = cam as THREE.PerspectiveCamera; pixel.value.x = 2 * Math.tan(c.fov * Math.PI / 360) / c.zoom / size.y;
       // Seen from across the road, draw fewer and thicker strands. Same cover, a fifth of the work.
       const e = this.mesh.matrixWorld.elements, sc = Math.hypot(e[0]!, e[1]!, e[2]!), d = at.setFromMatrixPosition(this.mesh.matrixWorld).distanceTo(eye.setFromMatrixPosition(c.matrixWorld)), k = Math.min(1, Math.max(0.2, ((wide * sc) / (d * pixel.value.x * 0.02)) ** 2)); g.instanceCount = Math.ceil(N * k); thick.value = 1 / k; m.uniformsNeedUpdate = true; };
     this.update();

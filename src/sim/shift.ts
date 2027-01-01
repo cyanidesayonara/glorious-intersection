@@ -33,12 +33,12 @@ export class Shift {
   demand: [Pose, Pose] | null = null; hintZones: [Pose | null, Pose | null] | null = null;
   silence: number | null = null; motorcade = false; anthem = false; busy: number | null = null; quota: number | null = null; setpiece: Setpiece = 'none'; prop: 'fish' | 'cake' | null = null; /** How dark it is, how thick the fog, and how heavy the official drought. 0 to 1. */ night = 0; fog = 0; rain = 0; walkers: Walker[] = []; private grace = 0;
   watch = true; yaw = 0; turning = false; private yawTo = 0; private watchT = 5; private fake = false;
-  arms = [{ x: 0, y: 0, pose: 'down' as Pose }, { x: 0, y: 0, pose: 'down' as Pose }]; tired = [0, 0]; flail = 0; swat = 0; hurry = 0; ok = true; still = 0; bestStill = 0; quiet = 0; emptyT = 0;
+  arms = [{ x: 0, y: 0, pose: 'down' as Pose }, { x: 0, y: 0, pose: 'down' as Pose }]; tired = [0, 0]; flail = 0; swat = 0; /** Seconds the whistle stays between his lips. */ blown = 0; /** How swollen the nose is, 0 to 1. It goes down slowly. */ swollen = 0; hurry = 0; ok = true; still = 0; bestStill = 0; quiet = 0; emptyT = 0;
   readonly stats = { through: 0, crashes: 0, stings: 0, honks: 0, swats: 0, landed: false, hadCeremony: false, sneezes: 0, /** Offences with a name. Horns have none. A shift without any earns the pin. */ marks: 0 }; readonly traffic: Traffic; readonly bees: Bee[]; beeTold = false; private itchTold = false; open = [false, false, false, false];
   /** What his face should show while he is looked at. */ mood: 'smile' | 'grave' | null = null; readonly smile = new Smile(); readonly itch: Itch; readonly breath: Breath; /** The exercise routine, on Sundays. */ routine: Routine | null = null; private feint = false; private sour = 0;
   private script: Script | null; private wait: Wait | null = null; private dropT = 0; private vipStop = 0; private scold = 0; private crispT = 0; private lastDown = [0, 0]; private was: Pose[] = ['down', 'down'];
   constructor(script: (s: Shift) => Script, places: Places, readonly out: Reporter, readonly random: () => number = Math.random, /** 0 on the first day, 1 on the last. */ readonly level = 0.5) {
-    this.traffic = new Traffic(random); this.traffic.patience = 8 - 3.5 * level; const bee = () => new Bee(places, random, { land: s => this.landed(s), sting: () => this.stung() }); this.bees = [bee(), bee()]; this.itch = new Itch(random, () => this.sneezed()); this.breath = new Breath(level); this.script = script(this);
+    this.traffic = new Traffic(random); this.traffic.patience = 8 - 3.5 * level; const bee = () => new Bee(places, random, { land: s => this.landed(s), sting: s => this.stung(s) }); this.bees = [bee(), bee()]; this.itch = new Itch(random, () => this.sneezed()); this.breath = new Breath(level); this.script = script(this);
   }
   get bee() { return this.bees.find(b => b.state === 'land') ?? this.bees.find(b => b.near) ?? this.bees[0]!; }
   get beeNear() { return this.bees.some(b => b.near); }
@@ -82,7 +82,7 @@ export class Shift {
   private landed(_: Spot) { this.stats.landed = true; this.out.bump('land'); if (!this.beeTold) { const tip = this.ceremony ? 'Bee! Move slowly. Press {swat}, but only while the statue looks away' : 'Bee! Sudden moves make it sting. Press {swat} while the statue looks away'; this.beeTold = true; this.tip(tip); } }
   /** A warning that a script may not wipe away before it has been read. */
   private tip(text: string) { this.beeTip = reading(text) + 1; this.out.hint(text); }
-  private stung() { this.stats.stings++; this.flail = 1.35; this.quiet = 1.5; this.score(-10, 'Stung'); this.out.sound('sting'); this.out.bump('sting'); this.still = 0; this.out.photo('sting', 8, 0.33); }
+  private stung(at: Spot) { this.stats.stings++; if (at === 'nose') this.swollen = 1; this.flail = 1.35; this.quiet = 1.5; this.score(-10, 'Stung'); this.out.sound('sting'); this.out.bump('sting'); this.still = 0; this.out.photo('sting', 8, 0.33); }
   private sneezed() { this.stats.sneezes++; this.flail = 0.75; this.still = 0; this.out.sound('achoo'); this.out.bump('sneeze'); this.out.photo('sneeze', 5, 0.12); this.bees.forEach(b => b.swat(8)); if (this.watch) this.score(-7, 'Sneezed at the statue'); else this.out.pop('Achoo. Nobody saw'); }
   private readonly events = {
     // During a ceremony nobody may be sent, so nobody can be blamed for the noise.
@@ -115,7 +115,7 @@ export class Shift {
     this.t += dt; const alive = !this.cone && !this.over;
     if (this.script && alive && (!this.wait || this.wait(dt))) { const n = this.script.next(); if (n.done) { this.script = null; this.wait = null; this.over = true; } else this.wait = n.value; }
     if (this.beeTip > 0 && (this.beeTip -= dt) <= 0) this.out.hint('');
-    this.flail = Math.max(0, this.flail - dt); this.swat = Math.max(0, this.swat - dt); this.quiet -= dt; this.lookAround(dt); this.smile.update(dt, alive ? hands.smile ?? 0 : 0); this.breath.update(dt); if (alive) this.itch.update(dt, !this.watch && this.flail <= 0); if (alive && !this.itchTold && this.itch.level > 0.1 && this.beeTip <= 0) { this.itchTold = true; this.tip('Your nose itches. Scratch it with {swat} while he looks away, or it will become a sneeze'); } const landed = this.bee.state === 'land';
+    this.flail = Math.max(0, this.flail - dt); this.swat = Math.max(0, this.swat - dt); this.blown = Math.max(0, this.blown - dt); this.swollen = Math.max(0, this.swollen - dt / 45); this.quiet -= dt; this.lookAround(dt); this.smile.update(dt, alive ? hands.smile ?? 0 : 0); this.breath.update(dt); if (alive) this.itch.update(dt, !this.watch && this.flail <= 0); if (alive && !this.itchTold && this.itch.level > 0.1 && this.beeTip <= 0) { this.itchTold = true; this.tip('Your nose itches. Scratch it with {swat} while he looks away, or it will become a sneeze'); } const landed = this.bee.state === 'land';
     this.arms.forEach((st, i) => {
       const r = hands.sticks[i]!, up = Math.hypot(r.x, r.y) > 0.4; let x = r.x, y = r.y; this.tired[i] = clamp(this.tired[i]! + dt * (up ? (this.ceremony ? 1 / 11 : 1 / 45) : -1 / 1.8), 0, 1);
       // Tiredness makes the arm drift; correcting it is the player's job.
@@ -134,7 +134,7 @@ export class Shift {
     if (this.dignity <= 0) { this.cone = true; this.end(); this.silence = null; this.busy = null; this.anthem = this.motorcade = false; this.prop = this.mood = this.routine = null; this.itch.stop(); this.script = null; this.out.hint(''); this.out.photo('drop', 1, 0); }
   }
   private drill(dt: number, hands: Hands) {
-    const r = this.routine!, hit = new Set<Step>(); for (const [act, step] of [['turnL', 'legL'], ['turnR', 'legR'], ['swat', 'squat'], ['whistle', 'whistle']] as const) if (hands.take(act)) { hit.add(step); if (step === 'whistle') { this.out.sound('whistle'); this.out.bump('whistle'); } }
+    const r = this.routine!, hit = new Set<Step>(); for (const [act, step] of [['turnL', 'legL'], ['turnR', 'legR'], ['swat', 'squat'], ['whistle', 'whistle']] as const) if (hands.take(act)) { hit.add(step); if (step === 'whistle') { this.blown = 0.5; this.out.sound('whistle'); this.out.bump('whistle'); } }
     r.update(dt, { arms: this.arms, smile: this.smile.width, pressed: s => hit.has(s) }); this.hintZones = r.zones;
   }
   /** The face counts too, but only while he looks, and not in the first moment. */
@@ -145,7 +145,7 @@ export class Shift {
   private acts(hands: Hands, landed: boolean) {
     for (const [act, k] of [['turnL', -1], ['turnR', 1]] as const) if (hands.take(act)) { if (this.ceremony) { if (this.watch) { this.score(-2, 'Do not turn your back'); this.out.sound('tut'); } } else { this.turn(k); this.out.sound('heel'); this.out.bump('turn'); if (landed) this.bee.anger += 0.5; } }
     if (hands.take('swat')) { this.stats.swats++; this.swat = 0.34; this.still = 0; this.out.sound('slap'); const itched = this.itch.scratch(); this.out.bump(itched ? 'scratch' : 'slap'); const hit = this.bees.map(b => b.swat(this.ceremony ? 5 + this.random() * 3 : 9)).some(Boolean); if (this.watch) { this.score(-8, 'He saw that'); this.out.sound('tut'); this.out.bump('scold'); this.out.photo('caught', 5, 0.08); } else if (hit || itched) this.out.pop(itched ? 'Scratched, unseen' : 'Unseen'); }
-    if (hands.take('whistle')) { if (!this.breath.blow()) { this.out.sound('puff'); this.out.bump('puff'); return; } this.out.sound('whistle'); this.out.bump('whistle'); if (this.silence !== null) { this.score(-12, 'It was a minute of silence'); this.out.photo('whistle', 7, 0.1); } else { this.hurry = 2; for (const c of this.traffic.cars) c.wait = 0; } }
+    if (hands.take('whistle')) { if (!this.breath.blow()) { this.out.sound('puff'); this.out.bump('puff'); return; } this.blown = 0.5; this.out.sound('whistle'); this.out.bump('whistle'); if (this.silence !== null) { this.score(-12, 'It was a minute of silence'); this.out.photo('whistle', 7, 0.1); } else { this.hurry = 2; for (const c of this.traffic.cars) c.wait = 0; } }
   }
   private ceremonyRules(dt: number, want: [Pose, Pose]) {
     if (this.grace > 0) { this.grace -= dt; this.dropT = 0; this.ok = true; return; }

@@ -26,7 +26,7 @@ export class Head {
   readonly group = new THREE.Group(); readonly skin: SkinMaterial[]; readonly eyes: [Eye, Eye]; readonly cap: THREE.Group; private hair: Strands[] = []; private bun: THREE.Object3D | null = null; private mane = mane(); private follow: Strands[] = []; private lids: number[][];
   constructor(readonly data: FaceData, maps: HeadMaps, look: HeadLook, cap: CapColors) {
     const h = data.head, add = (part: string, m: THREE.Material) => { const o = new THREE.Mesh(data.part(part), m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.group.add(o); return o; };
-    this.skin = [new SkinMaterial(maps.face), new SkinMaterial(maps.back)]; this.skin[1]!.u.uThin.value = 0.15; /* The ears are painted a little beside the ears. */ add('face', this.skin[0]!); add('back', this.skin[1]!); if (data.neck) { const n = new THREE.Mesh(throat(data), this.skin[0]); n.receiveShadow = true; this.group.add(n); }
+    this.skin = [new SkinMaterial(maps.face), new SkinMaterial(maps.back)]; this.skin[1]!.u.uThin.value = 0.15; for (const s of this.skin) s.u.uNose.value.set(...data.sting); /* The ears are painted a little beside the ears. */ add('face', this.skin[0]!); add('back', this.skin[1]!); if (data.neck) { const n = new THREE.Mesh(throat(data), this.skin[0]); n.receiveShadow = true; this.group.add(n); }
     add('mouth', new THREE.MeshPhysicalMaterial({ color: 0x6d2a26, roughness: 0.35, side: THREE.DoubleSide })); add('teeth', new THREE.MeshPhysicalMaterial({ color: 0xc9b899, roughness: 0.22, clearcoat: 0.6 }));
     const wet = add('fluid', new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, roughness: 0.03, depthWrite: false })); wet.castShadow = false;
     this.eyes = [new Eye(h.eyeL, h.eyeRadius * 0.992, 1), new Eye(h.eyeR, h.eyeRadius * 0.992, -1)]; this.eyes.forEach(e => this.group.add(e.pivot));
@@ -36,7 +36,7 @@ export class Head {
   }
 
   look(l: HeadLook) {
-    const tone = new THREE.Color(l.tone), hair = new THREE.Color(l.hair); this.skin.forEach((s, i) => s.look({ tone, age: l.woman ? l.age * 0.65 : l.age, stubble: l.woman ? i : l.stubble })); this.mane.color.copy(hair).lerp(new THREE.Color(0x9a9690), l.grey * 0.75);
+    const tone = new THREE.Color(l.tone), hair = new THREE.Color(l.hair); this.skin.forEach((s, i) => s.look({ tone, age: l.woman ? l.age * 0.65 : l.age, stubble: l.woman ? i : l.stubble, hair })); this.mane.color.copy(hair).multiplyScalar(1.5).lerp(new THREE.Color(0.22, 0.21, 0.2), l.grey * 0.7); this.mane.specularColor.copy(hair).multiplyScalar(3.5).addScalar(0.12); this.mane.sheenColor.copy(hair);
     for (const e of this.eyes) e.u.uIris.value.set(l.iris); for (const s of this.hair) { s.uniforms.uColor.value.copy(hair); s.uniforms.uGrey.value = l.grey * s.greyScale; } this.hair[2]!.mesh.visible = !l.woman && l.stubble > 0.3;
     // Down takes after the skin it grows on, or dark faces glitter.
     const f = this.follow[3]!.uniforms; f.uColor.value.copy(tone).lerp(new THREE.Color(0xd8b896), 0.25 * Math.min(1, tone.r * 1.6)); f.uGrey.value = 0;
@@ -77,7 +77,7 @@ export class Head {
     // Hers is combed straight back to the bun, and stays there.
     const knot = woman && hat === 'cap' ? bunAt(d) : null, combed = (p: THREE.Vector3, n: THREE.Vector3, v: number, w: number) => p.y > L[19]![1] + 3.6 || p.y < 3.6 && p.z > -2.4 || r() > w * 3 || p.distanceTo(knot!) < 1.6 ? null : on(p.clone().addScaledVector(n, 0.04 + 0.12 * r()), v, flat(n, knot!.clone().sub(p).add(jitter(0.5))).addScaledVector(n, 0.05), n.clone().multiplyScalar(-0.18), Math.min(p.distanceTo(knot!) * 0.8, 1.5 + 1.3 * r()), 0.016);
     const scalp = [...scatter('back', 'scalp', knot ? 95 : 62, knot ? combed : lock), ...scatter('face', 'scalp', knot ? 95 : 62, knot ? combed : lock)];
-    this.hair = [new Strands(d, brows, 6, { keep: 0.6 }), new Strands(d, lashes, 6, { follow: 1.5, grey: 0, keep: 0.8 }), new Strands(d, beard, 2, { grey: 0.35, spec: 0.12, wrap: 0.02 }), new Strands(d, scalp, 4, { keep: 0.4 })];
+    this.hair = [new Strands(d, brows, 6, { keep: 0.6, fill: 0.5 }), new Strands(d, lashes, 6, { follow: 1.5, grey: 0, keep: 0.8 }), new Strands(d, beard, 2, { fill: 0.5, grey: 0.35, spec: 0.12, wrap: 0.02 }), new Strands(d, scalp, 4, { keep: 0.4, fill: 0.5 })];
     const f = new Strands(d, fuzz, 2, { opacity: 0.24, spec: 0.08, wrap: 0.02 }); this.fuzz = f.mesh; this.follow = [this.hair[0]!, this.hair[1]!, this.hair[2]!, f];
     for (const s of [...this.hair, f]) this.group.add(s.mesh);
   }

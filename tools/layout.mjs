@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire('/')('playwright'), url = process.env.URL_ ?? 'http://localhost:5199/', kinds = process.argv[2] ? [process.argv[2]] : ['keys', 'touch'];
 const SIZES = { touch: [[915, 412], [740, 360], [412, 915], [360, 640], [1180, 820]], keys: [[1920, 1080], [1280, 720], [1024, 768], [800, 600], [600, 900]] };
 const SAY = 'Under the Cultural Exchange Treaty, we welcome Conductor No. 1 of Sciatica. Do not look at his posture.', BEE = 'Bee! Move slowly. Press {swat}, but only while the statue looks away', TURN = 'You can only point to the sides. Turn with {turnL} or {turnR} until the car is beside you, then point at it';
-const scene = (day, hint, more) => `{ game.play(${day}); const s = game.shift; s.script = (function* () { yield () => false; })(); s.wait = null; ${more}; s.say('${SAY}', 99); s.hint('${hint}'); for (let i = 0; i < 60; i++) game.tick(0.04); } 0`, cars = "for (const k of [1, 2, 3]) s.spawn(k, 'car', 30)";
+const scene = (day, hint, more) => `{ game.save.unlocked = 16; game.play(${day}); const s = game.shift; s.script = (function* () { yield () => false; })(); s.wait = null; ${more}; s.say('${SAY}', 99); s.hint('${hint}'); for (let i = 0; i < 60; i++) game.tick(0.04); } 0`, cars = "for (const k of [1, 2, 3]) s.spawn(k, 'car', 30)";
 const SCENES = { traffic: scene(1, TURN, cars), press: scene(3, BEE, `${cars}; s.busy = 50; s.bees[0].state = 'orbit'; s.bees[0].timer = 99`), ceremony: scene(2, BEE, "s.begin(['out', 'salute']); s.silence = 50") };
 // In a ceremony the face fills its half on purpose, with controls and the clock on top of it.
 const MEANT = /\+face$/, SMALL = 900;

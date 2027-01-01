@@ -1,0 +1,6 @@
+- A new title screen: the conductor faces you, salutes while the statue looks and stops when it does not.
+- The loading screen has something to watch while you wait: a crane, a cap and a car that arrives when the capital does.
+- The title screen only shows the buttons you need on your first day. The others are introduced when something makes you need them, and nothing you read before then gives it away.
+- The pause screen shows which key does what.
+- Nearly every line in the game has been written again, in plainer and funnier English.
+- The Stationary Times has a front page, with the news that matters. What you did is on page 9, and there is more than one story for each disaster.

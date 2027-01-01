@@ -29,12 +29,13 @@ export function mane() {
   return new THREE.MeshPhysicalMaterial({ color: 0x14100e, roughness: 0.52, normalMap: streaks.clone(), normalScale: new THREE.Vector2(0.8, 0.8), sheen: 0.4, sheenRoughness: 0.4, sheenColor: new THREE.Color(0x443322), side: THREE.DoubleSide });
 }
 /** The middle of the bun, low on the back of the head. */
-export function bunAt(f: FaceData) { const p = f.base, g = f.groups.get('back')!; let back = 99; for (let i = g.start; i < g.start + g.count; i++) { const v = f.index[i]! * 3; if (Math.abs(p[v]!) < 2 && Math.abs(p[v + 1]! - 1.5) < 1.5) back = Math.min(back, p[v + 2]!); } return V(0, 0.6, back - 0.9); }
+export function bunAt(f: FaceData) { const p = f.base, g = f.groups.get('back')!; let back = 99; for (let i = g.start; i < g.start + g.count; i++) { const v = f.index[i]! * 3; if (Math.abs(p[v]!) < 2 && Math.abs(p[v + 1]! - 1.5) < 1.5) back = Math.min(back, p[v + 2]!); } return V(0, 0.6, back - 0.35); }
 /** A rope of hair wound round itself twice and pinned. `size` 0 to 2. */
 export function buildBun(f: FaceData, size: number, m: THREE.Material) {
   const g = new THREE.Group(), R = 2.7 + size * 0.75, at = bunAt(f); g.position.copy(at); m = m; const add = (geo: THREE.BufferGeometry, q: THREE.Material) => { const o = new THREE.Mesh(geo, q); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   const rope = (r: number, z: number, thick: number, turn: number) => add(surface(96, 20, (u, v, o) => { const a = u * Math.PI * 2 + turn, b = v * Math.PI * 2, q = thick * (1 + 0.1 * Math.sin(b * 3 + a * 5)); o.set(Math.cos(a) * (r + Math.cos(b) * q), Math.sin(a) * (r + Math.cos(b) * q) * 0.94, -z - Math.sin(b) * q * 0.9); }, [3, 1.4]), m);
   rope(R * 0.62, 0.25, R * 0.42, 0); rope(R * 0.3, R * 0.34, R * 0.34, 1.7); const core = add(new THREE.SphereGeometry(R * 0.5, 24, 16), m); core.position.z = -R * 0.32; core.scale.z = 0.7;
-  const steel = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 1, roughness: 0.3 }); for (const [a, l] of [[0.5, 1], [2.4, 1], [4.1, -1]] as const) { const pin = add(new THREE.CapsuleGeometry(0.06, R * 0.9, 4, 8), steel); pin.position.set(Math.cos(a) * R * 0.6, Math.sin(a) * R * 0.55, -R * 0.62); pin.rotation.set(0.5 * l, 0.3, a + 0.9); }
+  const steel = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 1, roughness: 0.3 }); // Of a hairpin only the bend shows; the rest is holding everything together.
+  for (const a of [0.5, 2.4, 4.1]) { const pin = add(new THREE.TorusGeometry(0.3, 0.055, 8, 20, Math.PI), steel); pin.position.set(Math.cos(a) * R * 0.66, Math.sin(a) * R * 0.62, -0.2 - R * 0.37); pin.rotation.set(-Math.PI / 2, 0, 0); pin.rotateY(a + 0.5); }
   g.rotation.x = -0.22; return g;
 }
