@@ -40,7 +40,7 @@
 
 <section id="week" class="screen" hidden><div class="paper">
   <header><small id="weekwho"></small><h2>Your week</h2></header>
-  <div class="cols"><ol id="days"></ol><figure><canvas id="wall" width="1200" height="860" role="img"></canvas><figcaption id="wallcap"></figcaption></figure></div>
+  <div class="cols"><ol id="days"></ol><figure><canvas id="wall" width="1200" height="860" role="img"></canvas><figcaption id="wallcap"></figcaption><p id="notes"></p></figure></div>
   <div class="go"><button id="weekback">Title</button><button id="openfile">Your file</button><button id="settings2">Settings</button></div>
 </div></section>
 
@@ -68,8 +68,10 @@
 <section id="news" class="sheet" hidden><div id="pages">
   <article class="paper" id="front"><header><b id="mast"></b><small>Nothing to report since 1961</small><small id="ears"></small></header>
     <div class="cols"><div><h2 id="lead"></h2><div id="picture"></div><p id="leadtext"></p></div><div><div id="briefs"></div><div class="go"><button class="main" id="turnpage">Turn to page 9</button></div></div></div></article>
-  <article class="paper" id="review" hidden><header class="folio"><small id="folio"></small><small>Page 9</small></header>
-    <div class="cols"><div><div id="photo"></div><h2 id="head"></h2><p id="sub"></p><ul id="notes"></ul></div><div><dl id="stats"></dl><p id="medal"></p><div class="go"><button class="main" id="newsok">Open your mail</button><button id="again">Work this shift again</button><button id="pageone">Back to page 1</button></div></div></div></article>
+  <article class="paper" id="review" hidden><header class="folio"><small id="folio"></small><small>Page 9: Reviews</small></header>
+    <div class="cols"><div><div id="photo"></div><h2 id="head"></h2><p id="sub"></p><div id="report"><b>Our inspector writes</b><p id="said"></p><p id="advice"></p></div></div>
+      <div><div id="ruling"><div><small>Dignity</small><b><span id="score"></span>%</b></div><i id="stamped"></i></div><p id="medal"></p><dl id="marks"></dl><dl id="stats"></dl></div></div>
+    <div class="go"><button class="main" id="newsok">Open your mail</button><button id="again">Work this shift again</button><button id="pageone">Back to page 1</button></div></article>
 </div></section>
 
 <section id="pause" class="sheet" hidden><div class="paper"><h2 id="pausehead">Paused</h2><dl id="rules"><dt>Arm out</dt><dd>that side may go</dd><dt>Arm down</dt><dd>that side waits</dd><dt>Arm up</dt><dd>everybody freezes</dd><dt data-act="turn">Turn</dt><dd>for cars in front or behind</dd><dt data-act="swat">Swat</dt><dd>a bee or an itch, when he is not looking</dd><dt data-act="whistle">Whistle</dt><dd>drivers calm down. Then catch your breath</dd><dt data-act="smile">Smile</dt><dd>when told to, while he is looking</dd></dl><button class="main" id="resume">Keep standing</button><button id="mute"></button><button id="music"></button><button id="rumble"></button><button id="motion" hidden></button><button id="quality"></button><button id="quit">Leave your post</button></div></section>

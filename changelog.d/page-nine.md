@@ -1,0 +1,2 @@
+- Page 9 is now an official review of your shift: an inspector's opinion, four subjects marked out of five cones, twice as many numbers, and a stamp.
+- Your family has stopped writing to the newspaper. What they think is under their photograph instead.

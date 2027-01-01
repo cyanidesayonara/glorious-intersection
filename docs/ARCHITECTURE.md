@@ -61,3 +61,5 @@
 **The loading screen** moves by CSS transforms only, each in its own element, because the script is busy for most of a second at a time while it builds the city.
 
 **The shoulder boards** (`view/board.ts`) are draped over the sleeve from the collar out, a small step at a time. A stiff board stood off the shoulder in some pose or other.
+
+**Page 9** (`data/review.ts`, shown by `app/review.ts`) is written from `Shift.stats.faults`, which counts every named offense by the words that pop up on the screen. Each name needs a sentence in `OFFENSES`; `tests/review.test.ts` finds the ones without.
