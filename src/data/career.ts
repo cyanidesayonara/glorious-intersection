@@ -50,11 +50,11 @@ export function commendations(c: Career, best: Record<string, number>, family: r
   const allFirst = DAYS.every(d => (best[d.id] ?? 0) >= 4);
   return [
     { id: 'statue', title: 'Still as a Statue', detail: 'Finish any ceremony shift with 100% dignity.', earned: c.perfectCeremony },
-    { id: 'apiary', title: 'Friend of the Apiary', detail: 'Let a bee land and leave without swatting or being stung.', earned: c.beeFriend },
-    { id: 'family', title: 'Unanimous Household', detail: 'Reach The Desk with all five relatives still at home.', earned: c.unanimous || (c.promoted && complete(family)) },
-    { id: 'stamp', title: 'Bureaucrat of Distinction', detail: 'Approve 3 or more forms at The Desk.', earned: c.stamped >= 3 },
-    { id: 'nothing', title: 'Inspector of Nothing', detail: 'Press the Nothing button 6 times in the line of duty.', earned: c.nothings >= 6 },
+    { id: 'apiary', title: 'Friend of the Bees', detail: 'Let a bee land and leave without swatting or being stung.', earned: c.beeFriend },
+    { id: 'family', title: 'Full House', detail: 'Get promoted with all five relatives still at home.', earned: c.unanimous || (c.promoted && complete(family)) },
+    { id: 'stamp', title: 'Master of the Stamp', detail: 'Stamp 3 forms at The Desk.', earned: c.stamped >= 3 },
+    { id: 'nothing', title: 'Inspector of Nothing', detail: 'Press the button that does nothing 6 times.', earned: c.nothings >= 6 },
     { id: 'flawless', title: 'Order of Total Stillness', detail: `Earn First Class on all ${DAYS.length} shifts.`, earned: allFirst },
-    { id: 'drawer', title: 'Owner of a Full Drawer', detail: `Win all ${DAYS.length} prizes, by working every shift without a mark.`, earned: DAYS.every(d => prizes.includes(d.id)) },
+    { id: 'drawer', title: 'A Full Drawer', detail: `Win all ${DAYS.length} prizes, by working every shift without a mistake.`, earned: DAYS.every(d => prizes.includes(d.id)) },
   ];
 }

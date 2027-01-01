@@ -1,0 +1,5 @@
+- The row for the bun no longer offers a mustache. It is still not allowed, but now it is not allowed in the right place.
+- The form on a phone no longer hides your face, and the full figure is no longer cut off at the cap.
+- Blowing the whistle now brings it to your lips, on its cord, with puffed cheeks. If a hand is free, it helps.
+- Swatting hits what it aims at. So does the bee: a stung nose swells up, and takes most of a minute to go down.
+- The shoulder boards lie on the shoulder in every pose, and fair hair stays fair in the shade.

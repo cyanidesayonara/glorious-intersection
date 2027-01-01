@@ -24,6 +24,6 @@ it('lets every line be read, and forgets the bee when it has gone', () => {
       d.update(1 / 60); now += 1 / 60; expect(/bee/.test(hint) && d.bee === 'gone').toBe(false); if ((think -= 1 / 60) > 0) continue; think = 0.4 + r() * 0.8;
       if (d.form && !d.form.stamped) d.stamp(); else if (r() < 0.12) d.nothing(); if (r() < 0.3 && (d.bee !== 'on' || brave)) d.press();
     }
-    expect(cut, `seed ${seed}`).toEqual([]); expect(d.over).toBe(true); expect(now).toBeLessThan(80); for (const w of [/Congratulations/, /Approved/, /may sit/, /by a cone/, /settling in/]) expect(heard.some(h => w.test(h)), `seed ${seed} ${w}`).toBe(true);
+    expect(cut, `seed ${seed}`).toEqual([]); expect(d.over).toBe(true); expect(now).toBeLessThan(80); for (const w of [/Congratulations/, /Approved/, /may sit/, /A cone has/, /settling in/]) expect(heard.some(h => w.test(h)), `seed ${seed} ${w}`).toBe(true);
   }
 });

@@ -9,6 +9,7 @@
 - His gaze is announced: the arch sign, glowing eyes, and a yellow label about half a second before he looks back. Is that fair, or now too easy? Five set pieces (Endless Rush Hour, roundabout, drought, exchange, parade) hang their own banner over the sign, so only the eyes and the label tell you there.
 - The new uniform, the women's faces and the builds: do they look right to you? Which face is the least convincing? No. 3 as a woman is the weakest to our eyes.
 - The film about you: do you care about No. 7 after it? Is half a minute too long? It is made of the game itself, so any line or shot is cheap to change.
+- The words: every line was written again. Which ones are still stiff, and which are not funny? The title screen now leaves the bee out. Does it still make you want to press the button?
 - Names: the State of Inertia, its capital Standstill, General Gridlock, The Stationary Times, and Admiral Bubbles. All of them live in `src/data/names.ts`.
 - Listen to the orchestra. It was silent in every version before this one, so nobody has heard it yet. Is it funny, too loud, too much? Would a recorded one be funnier?
 - Cars now have engines, heard from their side. Do they help in No Fog, or only annoy?

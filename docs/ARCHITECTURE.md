@@ -55,3 +55,9 @@
 **Press photographs** stay on the graphics card until the shift is over (`Stage.expose`, `Stage.negative`). Fetching a picture makes everything wait, so nothing may be fetched during a shift, and nobody is photographed twice for the same offense.
 
 **Ordinary hands** (`tests/human.test.ts`) play every shift knowing only what the screen shows, a third or three quarters of a second late, on a controller and on keys. `npx vitest run tests/human.test.ts --silent=false --reporter=verbose` prints the dignity each shift leaves, which is the quickest look at what a change did to the difficulty. It says nothing about feel.
+
+**Buttons are taught one at a time.** The title screen shows the arms and turning. `TAUGHT` in `data/days.ts` says which shift explains each of the others, and `Hud.hint` shows a button the moment a hint first names it (`knows-swat` and so on, on the body). Until then the touch button, its line on the pause screen and anything on paper about the bee stay hidden. `tests/copy.test.ts` keeps the first screens from giving it away.
+
+**The loading screen** moves by CSS transforms only, each in its own element, because the script is busy for most of a second at a time while it builds the city.
+
+**The shoulder boards** (`view/board.ts`) are draped over the sleeve from the collar out, a small step at a time. A stiff board stood off the shoulder in some pose or other.

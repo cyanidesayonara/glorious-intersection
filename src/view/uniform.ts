@@ -8,6 +8,7 @@ import { Dye } from './dye';
 import { Arms, Glove, ss, Tube, V } from './limbs';
 import { pinned } from './prizes';
 import { Skirt } from './skirt';
+import { Board } from './board';
 import { live, weld } from './weld';
 
 export interface UniformColors { coat: number; trim: number }
@@ -17,10 +18,10 @@ const between = (a: number, b: number, n: number) => Array.from({ length: n + 1 
 
 const TMP = V();
 export class Uniform {
-  readonly root = new THREE.Group(); readonly arms: Arms; readonly shoulder: Cut['shoulder']; private boards: THREE.Group[] = []; private legs: [Tube, Tube]; private shoes: THREE.Group[] = []; private skirt: Skirt; private bob = live(new THREE.Group()); private swing = { x: 0, z: 0, vx: 0, vz: 0 }; private last = ''; private chest: THREE.Group | null = null; private cut: Cut;
+  readonly root = new THREE.Group(); readonly arms: Arms; readonly shoulder: Cut['shoulder']; private boards: Board[] = []; private legs: [Tube, Tube]; private shoes: THREE.Group[] = []; private skirt: Skirt; private bob = live(new THREE.Group()); private cord!: THREE.Mesh; private slack!: Float32Array; private hung = V(); private tip = V(); private bitten = new THREE.Quaternion(); private held = 0; private swing = { x: 0, z: 0, vx: 0, vz: 0 }; private last = ''; private chest: THREE.Group | null = null; private cut: Cut;
   constructor(glove: ArrayBuffer, colors: UniformColors, readonly build: Build = REGULAR) {
     const cut = this.cut = new Cut(build), over = build.woman ? -1 : 1; this.shoulder = cut.shoulder;
-    const wool = cloth(colors.coat, 'twill', 1, 0.55), trim = cloth(colors.trim, 'felt', 1, 0.5), linen = cloth(0xe6e3da, 'twill', 2, 0.25), silk = cloth(colors.trim, 'twill', 1.6, 0.3), hide = this.leather(), steel = new THREE.MeshStandardMaterial({ color: 0xc6cbd2, metalness: 1, roughness: 0.24 }), black = patent(), br = brass(); silk.roughness = 0.5; silk.color.multiplyScalar(0.72);
+    const wool = cloth(colors.coat, 'twill', 1, 0.55), trim = cloth(colors.trim, 'felt', 1, 0.5), linen = cloth(0xe6e3da, 'twill', 2, 0.25), silk = cloth(colors.trim, 'twill', 1.6, 0.3), hide = this.leather(), steel = new THREE.MeshStandardMaterial({ color: 0xc6cbd2, metalness: 1, roughness: 0.36 }), black = patent(), br = brass(); silk.roughness = 0.5; silk.color.multiplyScalar(0.72);
     for (const m of [wool, trim, linen, silk, hide]) m.side = THREE.DoubleSide;
     const add = (g: THREE.BufferGeometry, m: THREE.Material, at?: THREE.Vector3, to: THREE.Object3D = this.root) => { const o = new THREE.Mesh(g, m); if (at) o.position.copy(at); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
     /** A piece of cloth with a thickness: its rim is folded down to whatever it lies on. */
@@ -58,14 +59,14 @@ export class Uniform {
       stitch(between(0.12, 0.98, 14).map(v => cut.front(s * (edge(v) - 0.5), mix(OPEN, LAPEL, v) + v * 1.1, 0.62 + top)));
       // The collar meets the lapel in a notch and goes round behind the neck.
       const fall = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = ss(1.7, 0.5, a), y = mix(155.6, 148.2, f), T = V(Math.sin(a) * (NX + 1.35), y + 0.4, COLLAR.at + Math.cos(a) * (NZ + 1.35)), low = cut.coat(mix(a, cut.angle(9.4, 145.8), f), mix(153.0, 145.8, f), 0.34, V(), true); T.lerp(low, v); T.x += Math.sin(a) * Math.sin(v * Math.PI) * 0.7; T.z += Math.cos(a) * Math.sin(v * Math.PI) * 0.7; T.y += Math.sin(v * Math.PI) * 0.5; o.copy(T).add(V(Math.sin(a) * lift, lift * 0.5, Math.cos(a) * lift)); o.x *= s; };
-      panel(36, 8, [24, 5], 0.3, wool, (u, v, lift, o) => fall(mix(0.62, Math.PI, u), v, lift, o)); stitch(between(0.02, 1, 24).map(u => { const o = V(); fall(mix(0.62, Math.PI, u), 0.9, 0.36, o); return o; }));
+      panel(36, 8, [24, 5], 0.3, wool, (u, v, lift, o) => fall(mix(0.62, Math.PI + (s > 0 ? 0.05 : 0.02), u), v, lift + (s > 0 ? 0.1 * ss(0.8, 1, u) : 0), o)); /* The halves overlap at the back, or the shirt shows between them. */ stitch(between(0.02, 1, 24).map(u => { const o = V(); fall(mix(0.62, Math.PI, u), 0.9, 0.36, o); return o; }));
       crest[s > 0 ? 0 : 1] = between(Math.PI, 0.84, 16).map(a => { const o = V(); fall(a, 0.03, 0.42, o); return o; });
       const patch = V(); panel(8, 4, [4, 3], 0.12, trim, (u, v, lift, o) => fall(mix(0.7, 1.12, u), mix(0.2, 0.86, v), 0.36 + lift, o)); fall(0.91, 0.55, 0.62, patch); { const c = new THREE.Group(); c.position.copy(patch); c.quaternion.setFromUnitVectors(V(0, 0, 1), V(s * 0.45, 0.55, 0.75).normalize()); this.root.add(c); add(new THREE.ConeGeometry(0.5, 1.35, 20), br, V(0, 0.1, 0), c).scale.z = 0.5; add(new THREE.BoxGeometry(1.35, 0.2, 0.4), br, V(0, -0.6, 0), c); }
       // Shirt collar.
       const pt = (a: number, v: number, lift: number, o: THREE.Vector3) => { const f = Math.exp(-(((a - 0.42) / 0.34) ** 2)), y = 157.3 - 2 * ss(-0.4, 1, Math.cos(a)), r = 0.3 + v * 0.8 + lift; o.set(s * Math.sin(a) * (NX + r), y - v * (3.2 + 2.6 * f), COLLAR.at + Math.cos(a) * (NZ + r) + v * f * 0.8); if (v > 0) above(o, 0.12 + 0.3 * v + lift); };
       panel(40, 6, [22, 4], 0.22, linen, (u, v, lift, o) => pt(mix(0.09 + v * 0.13, Math.PI, u), v, lift, o));
     }
-    add(surface(60, 4, (u, v, o) => { const a = u * TAU; o.set(Math.sin(a) * (COLLAR.x * cut.neck + 0.15), mix(152.6, 157 - 2 * ss(-0.4, 1, Math.cos(a)), v), COLLAR.at + Math.cos(a) * (COLLAR.z * cut.neck + 0.15)); }, [22, 4]), linen);
+    add(surface(60, 4, (u, v, o) => { const a = u * TAU; o.set(Math.sin(a) * (COLLAR.x * cut.neck + 0.15), mix(152.6 + 1.8 * ss(0.3, -0.6, Math.cos(a)), 157 - 2 * ss(-0.4, 1, Math.cos(a)), v), COLLAR.at + Math.cos(a) * (COLLAR.z * cut.neck + 0.15)); }, [22, 4]), linen);
     for (const y of [117.6, 110.2]) button(cut.front(0, y, 0.35), cut.facing(0, y), 1.02);
 
     // Pockets that nothing may be kept in.
@@ -101,17 +102,17 @@ export class Uniform {
     { const cordage = cloth(0x1b2233, 'twill', 1, 0.8), KNOT = 142, end = cut.front(0, KNOT, 1.35), half = (i: 0 | 1) => [...crest[i], ...[[3.1, 146.4, 1.05], [1.4, 143.7, 1.2]].map(([x, y, g]) => cut.front((i ? -1 : 1) * x!, y!, g!)), end.clone()], round = new THREE.CatmullRomCurve3([...half(0).reverse(), ...half(1).slice(1)]);
       // One loop, all the way round: up one side, behind the neck in the fold of the collar, and down the other.
       const ease = (P: THREE.Vector3[]) => P.map((p, i) => { if (p.y > 149.5) return p; const o = V(); let n = 0; for (let k = -4; k <= 4; k++) { const q = P[i + k]; if (q && P[i - k]) { o.add(q); n++; } } return n ? o.divideScalar(n) : p; });
-      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ease(round.getSpacedPoints(110).map(p => above(p, 0.36)))), 220, 0.21, 8), cordage);
-      const g = this.bob; g.position.copy(end); this.root.add(g); const lean = -Math.atan2(cut.front(0, 135, 1.5).z - end.z, 7), hang = new THREE.Group(); hang.rotation.x = lean; g.add(hang);
+      this.cord = live(add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ease(round.getSpacedPoints(110).map(p => above(p, 0.36)))), 220, 0.21, 8), cordage)); this.cord.frustumCulled = false; this.slack = Float32Array.from(this.cord.geometry.getAttribute('position').array);
+      const g = this.bob; g.position.copy(end); this.hung.copy(end); this.root.add(g); const lean = -Math.atan2(cut.front(0, 135, 1.5).z - end.z, 7), hang = new THREE.Group(); hang.rotation.x = lean; g.add(hang);
       add(new THREE.SphereGeometry(0.42, 16, 12), cordage, V(), g).scale.y = 1.3; add(new THREE.CylinderGeometry(0.2, 0.2, 1.7, 10), cordage, V(0, -0.9, 0), hang); const loop = add(new THREE.TorusGeometry(0.42, 0.09, 8, 20), steel, V(0, -2, 0), hang); loop.rotation.y = 0.5;
       // It hangs from the round end, so that the end for the mouth is the first thing a hand finds.
-      const w = new THREE.Group(); w.position.set(0, -3.9, 0.35); w.rotation.set(0, -0.35, Math.PI - 0.1); const lug = add(new THREE.TorusGeometry(0.36, 0.12, 8, 20), steel, V(0, -1.42, 0), w); lug.rotation.y = Math.PI / 2; hang.add(w); const barrel = add(new THREE.CylinderGeometry(1.2, 1.2, 1.5, 32), steel, V(), w); barrel.rotation.x = Math.PI / 2; for (const z of [-0.75, 0.75]) add(new THREE.TorusGeometry(1.12, 0.1, 8, 32), steel, V(0, 0, z), w); add(new THREE.TorusGeometry(0.62, 0.07, 8, 28), steel, V(0, 0, 0.77), w); add(new THREE.BoxGeometry(1.05, 2.9, 1.25), steel, V(0.66, 1.35, 0), w); add(new THREE.BoxGeometry(0.75, 0.34, 1.27), black, V(0.42, 1.05, 0), w); }
+      const w = new THREE.Group(); w.position.set(0, -3.9, 0.35); w.rotation.set(0, -0.35, Math.PI - 0.1); const lug = add(new THREE.TorusGeometry(0.36, 0.12, 8, 20), steel, V(0, -1.42, 0), w); lug.rotation.y = Math.PI / 2; hang.add(w); hang.updateMatrix(); w.updateMatrix(); const inBob = hang.matrix.clone().multiply(w.matrix); this.tip = V(0.66, 2.3, 0).applyMatrix4(inBob); this.bitten = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0.985, 0.17), V(0, 0.17, -0.985), V(-1, 0, 0))).multiply(new THREE.Quaternion().setFromRotationMatrix(inBob).invert()); const barrel = add(new THREE.CylinderGeometry(1.2, 1.2, 1.5, 32), steel, V(), w); barrel.rotation.x = Math.PI / 2; for (const z of [-0.75, 0.75]) add(new THREE.TorusGeometry(1.12, 0.1, 8, 32), steel, V(0, 0, z), w); add(new THREE.TorusGeometry(0.62, 0.07, 8, 28), steel, V(0, 0, 0.77), w); add(new THREE.BoxGeometry(1.05, 2.9, 1.25), steel, V(0.66, 1.35, 0), w); add(new THREE.BoxGeometry(0.75, 0.34, 1.27), black, V(0.42, 1.05, 0), w); }
 
     // Shoulder boards, shaped to the shoulder under them, for keeping the leather from sliding off. They turn about their inner end when the arm goes up.
     for (const s of [-1, 1]) {
-      const g = live(new THREE.Group()), S = this.shoulder, r = 6.3 * cut.limb, x0 = Math.max(S.x - 7.4, cut.coat(Math.PI / 2, 153, 0, V(), true).x - 0.7), x1 = S.x + 1.6, zc = -3.1, n = 30, strap = s < 0 ? Math.max(...between(0.46, 0.54, 12).map(bulk)) + 0.6 : 0; this.root.add(g); this.boards[s > 0 ? 0 : 1] = g;
+      const g = live(new THREE.Group()), S = this.shoulder, r = 6.3 * cut.limb, x0 = Math.max(S.x - 7.4, cut.coat(Math.PI / 2, 153, 0, V(), true).x - 0.7), x1 = S.x + 1.6, zc = -3.1, n = 30, strap = s < 0 ? Math.max(...between(0.46, 0.54, 12).map(bulk)) + 0.6 : 0; this.root.add(g);
       const hs = between(x0, x1, n).map(x => { let h = 0; for (const z of [-1.6, 0, 1.6]) { const q = r * r - (x - S.x) ** 2 - (zc + z - S.z) ** 2; h = Math.max(h, cut.roof(x, zc + z) + strap * ss(4.4, 2.3, Math.abs(x - X1)), q > 0 ? S.y + Math.sqrt(q) : 0); } return h; }), flat = hs.map((_, i) => { let a = 0, w = 0; for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j > n) continue; a += hs[j]!; w++; } return Math.max(a / w, hs[i]! - 0.45) + 0.05; }), top = (u: number) => { const f = u * n, i = Math.min(n - 1, Math.floor(f)); return mix(flat[i]!, flat[i + 1]!, f - i); };
-      const pivot = V(s * x0, top(0), zc); g.position.copy(pivot); const lay = (grow: number, up: number, m: THREE.Material) => { const b = panel(24, 6, [9, 4], 0.24, m, (u, v, lift, o) => { const t = v * 2 - 1, half = (1.05 + 1.2 * ss(0, 0.16, u) + 0.25 * u) + grow, x = mix(x0 - grow, x1 + grow, u); o.set(s * x, top(Math.min(1, Math.max(0, (x - x0) / (x1 - x0)))) + up + (lift < 0 ? -0.35 : lift) - 0.5 * t * t, zc + t * half); }); b.position.sub(pivot); g.add(b); };
+      const pivot = V(s * x0, top(0), zc); g.position.copy(pivot); const board = this.boards[s > 0 ? 0 : 1] = new Board(g, s, x1 - x0, top, k => { const x = mix(x0, x1, k); return Math.max(...[-1.6, 0, 1.6].map(z => cut.roof(x, zc + z))) + Math.max(0, strap - 0.5) * ss(4.4, 2.3, Math.abs(x - X1)); }, r); const lay = (grow: number, up: number, m: THREE.Material) => { const b = panel(24, 6, [9, 4], 0.24, m, (u, v, lift, o) => { const t = v * 2 - 1, half = (1.05 + 1.2 * ss(0, 0.16, u) + 0.25 * u) + grow, x = mix(x0 - grow, x1 + grow, u); o.set(s * x, top(Math.min(1, Math.max(0, (x - x0) / (x1 - x0)))) + up + (lift < 0 ? -0.35 : lift) - 0.5 * t * t, zc + t * half); }); b.geometry.translate(-pivot.x, -pivot.y, -pivot.z); g.add(live(b)); board.add(b); };
       lay(0.24, 0, trim); lay(0, 0.2, wool); button(V(s * 1.5, top(1.5 / (x1 - x0)) - pivot.y + 0.42, 0), V(0, 1, 0), 0.62, g);
     }
 
@@ -131,10 +132,10 @@ export class Uniform {
       wall(-1.4, 11.8, 0, kid, 20); wall(-1.4, 11.8, -0.22, kid, 8); for (const y of [4.6, 8.4]) wall(y, y + 1.7, 0.09, trim, 4); const lip = add(new THREE.TorusGeometry(r(11.8) - 0.1, 0.24, 8, 56), kid, V(0, 11.8, 0), c); lip.rotation.x = Math.PI / 2; lip.scale.y = 1.04; const s0 = add(new THREE.TorusGeometry(3.5, 0.14, 6, 40), kid, V(0, 0.6, 0), c); s0.rotation.x = Math.PI / 2;
     }
     const threads = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.27, 4, 1, true), new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.coat).lerp(new THREE.Color(0xffffff), 0.35), roughness: 0.8 }), sew.length); sew.forEach((m, i) => threads.setMatrixAt(i, m)); threads.receiveShadow = true; threads.frustumCulled = false; this.root.add(threads);
-    this.stance(0, 0, 0); this.rest(0, 0); this.rest(1, 0); weld(this.root);
+    this.stance(0, 0, 0); weld(this.root);
   }
   private leather() { const m = cloth(LEATHER, 'felt', 1.5, 0.25); m.roughness = 0.42; m.sheen = 0; m.clearcoat = 0.35; m.clearcoatRoughness = 0.35; return m; }
-  private rest(i: 0 | 1, up: number) { const s = i ? -1 : 1, b = this.boards[i]!; b.userData.at ??= b.position.clone(); b.position.copy(b.userData.at as THREE.Vector3); b.position.x -= s * up * 0.12; b.position.y += up * 0.12; b.rotation.set(0, 0, s * Math.atan(up / 9)); }
+
 
   /** Pins what he has won to his chest, in the order it was won. */
   wear(prizes: readonly string[]) {
@@ -160,11 +161,17 @@ export class Uniform {
     if (s.x > 0) { s.x = 0; s.vx *= -0.35; } s.x = Math.max(-0.7, s.x); s.z = THREE.MathUtils.clamp(s.z, -0.6, 0.6); this.bob.rotation.set(s.x, 0, s.z);
   }
 
+  /** Brings the whistle to the lips, `k` of the way, and the cord with it: the lower it hangs, the further it has to come. */
+  hold(k: number, lips: THREE.Vector3) {
+    if (!k && !this.held) return; this.held = k; const b = this.bob; b.quaternion.slerp(this.bitten, k); b.position.copy(this.hung).lerp(TMP.copy(this.tip).applyQuaternion(this.bitten).negate().add(lips), k); b.position.z += Math.sin(k * Math.PI) * 4;
+    const d = b.position.clone().sub(this.hung), p = this.cord.geometry.getAttribute('position') as THREE.BufferAttribute, q = this.slack; for (let i = 0; i < p.count; i++) { const y = q[i * 3 + 1]!, w = Math.min(1, Math.max(0, (153.5 - y) / (153.5 - this.hung.y))), sag = Math.sin(w * Math.PI) * k; p.setXYZ(i, q[i * 3]! + d.x * w, y + d.y * w - sag * 2.5, q[i * 3 + 2]! + d.z * w + sag * 3); } p.needsUpdate = true;
+  }
+
   /** How far the front of the jacket is at a height. */
   readonly front = (y: number) => this.cut.coat(0, y, 0, V(), true).z;
   get side() { return this.cut.side; }
   /** Places a hand; see Arms. */
-  arm(...[i, ...rest]: Parameters<Arms['place']>) { this.rest(i, this.arms.place(i, ...rest)); }
+  arm(...[i, ...rest]: Parameters<Arms['place']>) { const up = this.arms.place(i, ...rest); this.boards[i]!.drape(...this.arms.upper[i], up); }
 }
 
 /** Ankle at the origin, eleven centimeters above the ground. */

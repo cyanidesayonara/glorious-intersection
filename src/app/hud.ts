@@ -13,6 +13,7 @@ const KEYS: Record<string, Record<string, string>> = {
   keys: { outL: 'hold KeyA', outR: 'hold the right arrow', up: 'hold KeyW', turnL: 'KeyQ', turnR: 'KeyE', swat: 'Space', light: 'Space', whistle: 'KeyF', smile: 'KeyC', stamp: 'KeyR', nothing: 'KeyG' },
   touch: { outL: 'slide your left thumb left', outR: 'slide your right thumb right', up: 'slide a thumb up', turnL: 'the left', turnR: 'the right Turn button', swat: 'Swat', light: 'Light', whistle: 'Whistle', smile: 'the Smile button (touch again to stop)', stamp: 'Stamp', nothing: 'Nothing' },
 };
+const LATER = ['swat', 'whistle', 'smile'];
 /** With a phone in the hands, these are things to do and not buttons to press. */
 const MOVES: readonly (readonly [RegExp, string])[] = [
   [/Turn with \{turnL\} or \{turnR\}/, 'Turn yourself, phone and all,'],
@@ -29,7 +30,11 @@ export const percent = (d: number) => String(d > 0 ? Math.max(1, Math.round(d)) 
 export class Hud {
   letters: Record<string, string> = {}; device = 'keys'; padStyle = 'xbox'; motion = false; private raw = ''; private speech = 0; private lane = new Lane(); private gym = false; private chips = [...document.querySelectorAll<HTMLElement>('.chip')];
   say(t: string, secs = 5) { if (t) $('speech').textContent = t; $('speaker').classList.toggle('on', !!t); this.speech = secs; }
-  hint(raw: string) { this.raw = raw; const e = $('hint'); e.hidden = !raw; e.textContent = (this.motion ? MOVES.reduce((t, [a, b]) => t.replace(a, b), raw) : raw).replace(/\{(\w+)\}/g, (_, n: string) => this.key(n)).replace(/^(.+): \1$/, '$1'); }
+  /** Which buttons the player has been told about. The rest stay out of sight, so that a bee is still a surprise. */
+  learn(names: readonly string[]) { for (const n of LATER) document.body.classList.toggle(`knows-${n}`, names.includes(n)); }
+  /** The rules on the pause screen name the key as well, except on glass, where the button says it. */
+  rules() { for (const e of document.querySelectorAll<HTMLElement>('#rules [data-act]')) { const n = e.dataset.act!; e.querySelectorAll('kbd').forEach(k => k.remove()); if (this.device !== 'touch') for (const k of n === 'turn' ? ['turnL', 'turnR'] : [n]) { const b = document.createElement('kbd'); b.textContent = this.key(k); e.append(b); } } }
+  hint(raw: string) { this.raw = raw; for (const n of LATER) if (raw.includes(`{${n}}`)) document.body.classList.add(`knows-${n}`); const e = $('hint'); e.hidden = !raw; e.textContent = (this.motion ? MOVES.reduce((t, [a, b]) => t.replace(a, b), raw) : raw).replace(/\{(\w+)\}/g, (_, n: string) => this.key(n)).replace(/^(.+): \1$/, '$1'); }
   private key(n: string) { const k = this.device === 'pad' && this.padStyle === 'ps' ? 'ps' : this.device; return (k === 'touch' && this.gym && { turnL: 'Left leg', turnR: 'Right leg', swat: 'Squat', smile: 'Smile' }[n]) || (KEYS[k]?.[n] ?? n).replace(/Key([A-Z])/, (c, l: string) => this.letters[c] ?? l); }
   rename(device: string, padStyle = this.padStyle, motion = this.motion) { this.device = device; this.padStyle = padStyle; this.motion = motion; this.hint(this.raw); }
   pop(t: string, bad = false) { const e = document.createElement('div'); e.className = `pop${bad ? ' bad' : ''}`; e.textContent = t; e.style.setProperty('--dx', `${(Math.random() - 0.5) * 90}px`); e.style.top = `${($('pops').childElementCount % 3) * 44}px`; $('pops').append(e); setTimeout(() => e.remove(), 1400); }

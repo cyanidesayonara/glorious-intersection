@@ -78,8 +78,8 @@ export class Setpieces {
       g.fillStyle = '#f1eee6'; g.textAlign = 'center';
       fit(g, 'HEAD OUT FOR POLISHING', '400 {s}px "Bowlby One", Impact, sans-serif', h * 0.3, w * 0.88);
       g.fillText('HEAD OUT FOR POLISHING', w / 2, h * 0.46);
-      fit(g, 'PLEASE ACT WATCHED ANYWAY', '700 {s}px "Archivo Variable", Arial', h * 0.2, w * 0.88);
-      g.fillText('PLEASE ACT WATCHED ANYWAY', w / 2, h * 0.78);
+      fit(g, 'PLEASE BEHAVE ANYWAY', '700 {s}px "Archivo Variable", Arial', h * 0.2, w * 0.88);
+      g.fillText('PLEASE BEHAVE ANYWAY', w / 2, h * 0.78);
     }, { px: 48 });
     mSign.position.set(0, 26.8, -64.9); M.add(mSign);
 
