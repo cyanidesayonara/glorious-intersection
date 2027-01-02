@@ -10,7 +10,7 @@
 - The new uniform, the women's faces and the builds: do they look right to you? Which face is the least convincing? No. 3 as a woman is the weakest to our eyes.
 - The film about you: do you care about No. 7 after it? Is half a minute too long? It is made of the game itself, so any line or shot is cheap to change.
 - The words: every line was written again. Which ones are still stiff, and which are not funny? The title screen now leaves the bee out. Does it still make you want to press the button?
-- Page 9: is the inspector funny after the fifth shift, or only the first? Are fifteen numbers too many? Does the stamp land well?
+- Page 9: is the inspector funny after the fifth shift, or only the first? Are fourteen numbers too many? Does the stamp land well?
 - The baton: does hitting your own nose with it look and sound right, and can you still see what the left arm is doing?
 - The promo films (`tools/promo`): nobody has heard their sound yet. Which version would you post first?
 - Names: the State of Inertia, its capital Standstill, General Gridlock, The Stationary Times, and Admiral Bubbles. All of them live in `src/data/names.ts`.
