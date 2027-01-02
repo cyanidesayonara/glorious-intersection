@@ -14,16 +14,18 @@ export class Glove {
     const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as GloveHeader; let at = 4 + n; const s = left ? 1 : -1;
     const pos = new Float32Array(buf.slice(at, at + h.vertices * 12)); at += h.vertices * 12; const idx = new Uint16Array(buf.slice(at, at + h.indices * 2)); at += h.indices * 2 + (h.indices % 2) * 2;
     const si = new Uint8Array(buf.slice(at, at + h.vertices * 4)); at += h.vertices * 4; const sw = new Uint8Array(buf.slice(at, at + h.vertices * 4));
-    if (!left) { for (let i = 0; i < pos.length; i += 3) pos[i] = -pos[i]!; for (let i = 0; i < idx.length; i += 3) { const t = idx[i]!; idx[i] = idx[i + 1]!; idx[i + 1] = t; } }
+    // The file holds a left hand with its palm toward +X and its thumb toward -Z. Here the back is +X on the left and -X on the right, and the thumb is +Z on both.
+    const at3 = (j: readonly number[]) => V(-j[0]! * s, j[1]!, -j[2]!); for (let i = 0; i < pos.length; i += 3) { pos[i] = -pos[i]! * s; pos[i + 2] = -pos[i + 2]!; }
+    if (!left) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i]!; idx[i] = idx[i + 1]!; idx[i + 1] = t; } }
     const g = new THREE.BufferGeometry(), uv = new Float32Array(h.vertices * 2); for (let i = 0; i < h.vertices; i++) { uv[i * 2] = pos[i * 3 + 2]! * 0.09 + pos[i * 3]! * 0.05; uv[i * 2 + 1] = pos[i * 3 + 1]! * 0.09; }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
-    const J = h.joints.map(j => V(j[0]! * s, j[1]!, j[2]!)), bones = J.map(() => new THREE.Bone()); bones[0]!.position.copy(J[0]!);
-    for (let k = 1; k < 16; k++) { const f = Math.floor((k - 1) / 3), j = (k - 1) % 3, parent = j ? k - 1 : 0; bones[parent]!.add(bones[k]!); bones[k]!.position.copy(J[k]!).sub(J[parent]!); const to = j < 2 ? J[k + 1]! : V(h.tips[f]![0]! * s, h.tips[f]![1]!, h.tips[f]![2]!); const dir = to.clone().sub(J[k]!).normalize(); this.fingers.push({ bone: bones[k]!, finger: f, joint: j, axis: f ? V(1, 0, 0).cross(dir).normalize() : dir.clone().cross(V(0.35, 0, -1)).normalize() }); }
+    const J = h.joints.map(at3), bones = J.map(() => new THREE.Bone()); bones[0]!.position.copy(J[0]!);
+    for (let k = 1; k < 16; k++) { const f = Math.floor((k - 1) / 3), j = (k - 1) % 3, parent = j ? k - 1 : 0; bones[parent]!.add(bones[k]!); bones[k]!.position.copy(J[k]!).sub(J[parent]!); const to = j < 2 ? J[k + 1]! : at3(h.tips[f]!); const dir = to.clone().sub(J[k]!).normalize(); this.fingers.push({ bone: bones[k]!, finger: f, joint: j, axis: f ? V(1, 0, 0).cross(dir).normalize() : /* Across the palm. */ dir.clone().cross(V(-0.6, 0, -s)).normalize() }); }
     this.mesh = new THREE.SkinnedMesh(g, mat); this.mesh.add(bones[0]!); this.mesh.bind(new THREE.Skeleton(bones)); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.sign = left ? 1 : -1;
   }
   private sign: number;
   /** 0 is a flat salute, 1 a fist. */
-  curl(c: number, thumb = c, close = 0) { for (const f of this.fingers) { const a = f.finger ? (c * (f.joint === 0 ? 1.25 : f.joint === 1 ? 1.65 : 1.0) + 0.05) * (1 + (f.finger - 2.5) * 0.05 * (1 - c)) : thumb * 0.55 + (f.joint ? 0.1 : 0); f.bone.quaternion.setFromAxisAngle(f.axis, a * this.sign); if (f.finger && !f.joint) f.bone.quaternion.premultiply(tq.setFromAxisAngle(tx, (f.finger - 2.6) * -0.13 * close * this.sign)); } }
+  curl(c: number, thumb = c, close = 0) { for (const f of this.fingers) { const a = f.finger ? (c * (f.joint === 0 ? 1.25 : f.joint === 1 ? 1.65 : 1.0) + 0.05) * (1 + (f.finger - 2.5) * 0.05 * (1 - c)) : thumb * 0.55 + (f.joint ? 0.1 : 0); f.bone.quaternion.setFromAxisAngle(f.axis, a * this.sign); if (f.finger && !f.joint) f.bone.quaternion.premultiply(tq.setFromAxisAngle(tx, (f.finger - 2.6) * -0.13 * close)); } }
 }
 
 /** A tube of cloth over two bones. `r` is its radius at a distance from its own top, `long` how far it hangs past the second joint. */

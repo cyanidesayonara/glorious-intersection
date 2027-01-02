@@ -60,6 +60,8 @@ export class Sound {
   screech() { this.tone(1300, 0.28, 'sawtooth', 0.03, 1000); }
   sting() { this.tone(520, 0.75, 'sawtooth', 0.14, 1250); this.tone(530, 0.75, 'square', 0.05, 1260); }
   slap() { this.hiss(0.08, 2600, 0.7, 'highpass'); this.tone(240, 0.06, 'triangle', 0.2, 100); }
+  /** A baton on a nose. The nose is hollow. */
+  bonk() { this.hiss(0.05, 2600, 0.45, 'highpass'); this.tone(620, 0.09, 'triangle', 0.3, 440); this.tone(1240, 0.05, 'sine', 0.12, 900); this.tone(210, 0.07, 'triangle', 0.2, 90); }
   tut() { this.tone(147, 0.22, 'sawtooth', 0.14, 140); this.tone(139, 0.4, 'sawtooth', 0.14, 104, 0.2); }
   good() { this.tone(660, 0.07, 'triangle', 0.1); this.tone(990, 0.12, 'triangle', 0.1, 990, 0.07); }
   beat() { this.tone(196, 0.12, 'triangle', 0.22, 150); this.hiss(0.05, 3000, 0.1, 'highpass', 0.3); }

@@ -1,6 +1,7 @@
 // What a traffic conductor wears: a jacket, a tie, white leather and white gauntlets, all of it meant to be seen from a car.
 // No medals. Those are for people who do not direct traffic. See cut.ts for the measurements and body.ts for the General.
 // Centimeters, feet at y = 0, facing +Z like the head model.
+import { baton } from './baton';
 import * as THREE from 'three';
 import { brass, cloth, patent, surface } from './cloth';
 import { COLLAR, Cut, HEM, NECK, REGULAR, type Build } from './cut';
@@ -18,7 +19,7 @@ const between = (a: number, b: number, n: number) => Array.from({ length: n + 1 
 
 const TMP = V();
 export class Uniform {
-  readonly root = new THREE.Group(); readonly arms: Arms; readonly shoulder: Cut['shoulder']; private boards: Board[] = []; private legs: [Tube, Tube]; private shoes: THREE.Group[] = []; private skirt: Skirt; private bob = live(new THREE.Group()); private cord!: THREE.Mesh; private slack!: Float32Array; private hung = V(); private tip = V(); private bitten = new THREE.Quaternion(); private held = 0; private swing = { x: 0, z: 0, vx: 0, vz: 0 }; private last = ''; private chest: THREE.Group | null = null; private cut: Cut;
+  readonly root = new THREE.Group(); readonly arms: Arms; readonly baton: THREE.Group; readonly shoulder: Cut['shoulder']; private boards: Board[] = []; private legs: [Tube, Tube]; private shoes: THREE.Group[] = []; private skirt: Skirt; private bob = live(new THREE.Group()); private cord!: THREE.Mesh; private slack!: Float32Array; private hung = V(); private tip = V(); private bitten = new THREE.Quaternion(); private held = 0; private swing = { x: 0, z: 0, vx: 0, vz: 0 }; private last = ''; private chest: THREE.Group | null = null; private cut: Cut;
   constructor(glove: ArrayBuffer, colors: UniformColors, readonly build: Build = REGULAR) {
     const cut = this.cut = new Cut(build), over = build.woman ? -1 : 1; this.shoulder = cut.shoulder;
     const wool = cloth(colors.coat, 'twill', 1, 0.55), trim = cloth(colors.trim, 'felt', 1, 0.5), linen = cloth(0xe6e3da, 'twill', 2, 0.25), silk = cloth(colors.trim, 'twill', 1.6, 0.3), hide = this.leather(), steel = new THREE.MeshStandardMaterial({ color: 0xc6cbd2, metalness: 1, roughness: 0.36 }), black = patent(), br = brass(); silk.roughness = 0.5; silk.color.multiplyScalar(0.72);
@@ -132,6 +133,7 @@ export class Uniform {
       wall(-1.4, 11.8, 0, kid, 20); wall(-1.4, 11.8, -0.22, kid, 8); for (const y of [4.6, 8.4]) wall(y, y + 1.7, 0.09, trim, 4); const lip = add(new THREE.TorusGeometry(r(11.8) - 0.1, 0.24, 8, 56), kid, V(0, 11.8, 0), c); lip.rotation.x = Math.PI / 2; lip.scale.y = 1.04; const s0 = add(new THREE.TorusGeometry(3.5, 0.14, 6, 40), kid, V(0, 0.6, 0), c); s0.rotation.x = Math.PI / 2;
     }
     const threads = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.27, 4, 1, true), new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.coat).lerp(new THREE.Color(0xffffff), 0.35), roughness: 0.8 }), sew.length); sew.forEach((m, i) => threads.setMatrixAt(i, m)); threads.receiveShadow = true; threads.frustumCulled = false; this.root.add(threads);
+    this.baton = baton(colors.trim); this.arms.gloves[0].mesh.add(this.baton);
     this.stance(0, 0, 0); weld(this.root);
   }
   private leather() { const m = cloth(LEATHER, 'felt', 1.5, 0.25); m.roughness = 0.42; m.sheen = 0; m.clearcoat = 0.35; m.clearcoatRoughness = 0.35; return m; }
